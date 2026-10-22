@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { ColDef, ValueFormatterParams, ValueGetterParams } from "ag-grid-community";
 import { useDraftStore } from "../editing/draftStore";
-import { evaluateRowForPeriod, type FinancialGridRowData } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
+import {
+	buildPeriodColumn,
+	evaluateRowForPeriod,
+	formatCommonSizePercent,
+	type FinancialGridRowData,
+} from "../components/FinancialStatementGrid/financialGridColumnBuilder";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
-import { INCOME_STATEMENT_TEMPLATE, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
+import { BALANCE_SHEET_TEMPLATE, INCOME_STATEMENT_TEMPLATE, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
 import type { Period } from "../types/financialSpread";
 
 const PERIOD: Period = { periodId: "period-1", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
@@ -15,6 +21,21 @@ function findRow(code: string, template: FinancialGridRowData[] = INCOME_STATEME
 	const row = template.find((r) => r.code === code);
 	if (!row) throw new Error(`No template row for ${code}`);
 	return row;
+}
+
+/** `ColDef.valueGetter`/`valueFormatter` are typed as `string | Func`, since AG Grid also
+ * accepts a dotted-path string — `buildPeriodColumn` always supplies a function, so these
+ * helpers narrow that for the tests instead of asserting through `never` at every call site. */
+function getValue(col: ColDef<FinancialGridRowData>, row: FinancialGridRowData): unknown {
+	const getter = col.valueGetter;
+	if (typeof getter !== "function") throw new Error("Expected a function valueGetter");
+	return getter({ data: row } as ValueGetterParams<FinancialGridRowData>);
+}
+
+function formatValue(col: ColDef<FinancialGridRowData>, row: FinancialGridRowData, value: unknown): string {
+	const formatter = col.valueFormatter;
+	if (typeof formatter !== "function") throw new Error("Expected a function valueFormatter");
+	return formatter({ data: row, value } as ValueFormatterParams<FinancialGridRowData>);
 }
 
 describe("financialGridColumnBuilder: evaluateRowForPeriod", () => {
@@ -80,5 +101,107 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod", () => {
 		expect(totalAssets).toBe(655_000);
 		expect(totalLiabilities).toBe(295_000);
 		expect(netWorth).toBe(360_000);
+	});
+});
+
+describe("financialGridColumnBuilder: formatCommonSizePercent", () => {
+	it("formats a plain line item as a percentage of a positive base", () => {
+		// COGS 700,000 / Net Revenue 1,250,000 = 56.0%
+		expect(formatCommonSizePercent(700_000, 1_250_000)).toBe("56.0%");
+	});
+
+	it("formats a value larger than the base (over 100%)", () => {
+		expect(formatCommonSizePercent(1_500_000, 1_250_000)).toBe("120.0%");
+	});
+
+	it("formats a negative raw value (e.g. a net loss) as a negative percentage", () => {
+		expect(formatCommonSizePercent(-62_500, 1_250_000)).toBe("-5.0%");
+	});
+
+	it("returns a blank string when the base value is zero, rather than Infinity", () => {
+		expect(formatCommonSizePercent(700_000, 0)).toBe("");
+	});
+
+	it("returns a blank string when the base value is null (not yet entered for this period)", () => {
+		expect(formatCommonSizePercent(700_000, null)).toBe("");
+	});
+
+	it("returns a blank string when the raw cell value itself is null/empty", () => {
+		expect(formatCommonSizePercent(null, 1_250_000)).toBe("");
+		expect(formatCommonSizePercent("", 1_250_000)).toBe("");
+	});
+
+	it("returns a blank string (not NaN%) for a non-numeric raw value", () => {
+		expect(formatCommonSizePercent("not-a-number", 1_250_000)).toBe("");
+	});
+});
+
+describe("financialGridColumnBuilder: buildPeriodColumn common-size valueFormatter", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("Income Statement: formats COGS as % of Net Revenue when isVerticalAnalysis is on, and as currency when off", () => {
+		seedCell("NET_REVENUE", 1_250_000);
+		seedCell("COGS", 700_000);
+
+		const cogsRow = findRow("COGS");
+		const colOn = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", true);
+		const colOff = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false);
+
+		// valueGetter must return the same raw dollar amount regardless of the toggle —
+		// editing/draft-store logic must never see a percentage.
+		const rawOn = getValue(colOn, cogsRow);
+		const rawOff = getValue(colOff, cogsRow);
+		expect(rawOn).toBe(700_000);
+		expect(rawOff).toBe(700_000);
+
+		expect(formatValue(colOn, cogsRow, rawOn)).toBe("56.0%");
+		expect(formatValue(colOff, cogsRow, rawOff)).toBe((700_000).toLocaleString(undefined, { style: "currency", currency: "USD" }));
+	});
+
+	it("Balance Sheet: formats Cash as % of the calculated Total Assets row", () => {
+		seedCell("CASH", 85_000);
+		seedCell("AR", 45_000);
+		seedCell("INVENTORY", 120_000);
+		seedCell("FIXED_ASSETS", 250_000);
+		// Total Assets = 85,000 + 45,000 + 120,000 + 250,000 = 500,000
+
+		const cashRow = findRow("CASH", BALANCE_SHEET_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, BALANCE_SHEET_TEMPLATE, "BalanceSheet", true);
+		const raw = getValue(col, cashRow);
+		expect(raw).toBe(85_000);
+		// 85,000 / 500,000 = 17.0%
+		expect(formatValue(col, cashRow, raw)).toBe("17.0%");
+	});
+
+	it("Balance Sheet: shows a blank cell (not NaN%/Infinity%) when Total Assets is zero for the period", () => {
+		seedCell("CASH", 85_000);
+		// Every contributing line is seeded so the base resolves to a real, explicit zero
+		// (rather than null from an un-seeded row, which would also format blank but for a
+		// different reason) — this isolates the "base is exactly 0" edge case.
+		seedCell("AR", 0);
+		seedCell("INVENTORY", 0);
+		seedCell("FIXED_ASSETS", -85_000);
+
+		const cashRow = findRow("CASH", BALANCE_SHEET_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, BALANCE_SHEET_TEMPLATE, "BalanceSheet", true);
+		const raw = getValue(col, cashRow);
+		expect(formatValue(col, cashRow, raw)).toBe("");
+	});
+
+	it("does not reformat a statement type with no configured common-size base (e.g. PersonalFinancialStatement)", () => {
+		seedCell("PFS_CASH", 85_000);
+		const cashRow = findRow("PFS_CASH", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE, "PersonalFinancialStatement", true);
+		const raw = getValue(col, cashRow);
+		expect(formatValue(col, cashRow, raw)).toBe((85_000).toLocaleString(undefined, { style: "currency", currency: "USD" }));
 	});
 });

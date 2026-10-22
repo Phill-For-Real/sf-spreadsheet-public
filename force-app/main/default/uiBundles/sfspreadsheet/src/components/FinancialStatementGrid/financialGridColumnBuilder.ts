@@ -119,6 +119,53 @@ function formatCurrency(value: unknown): string {
 }
 
 /**
+ * Common-size ("vertical") analysis: the row Financial_Line_Item__mdt code
+ * whose value is the percentage base for each statement type — Total
+ * Revenue for the Income Statement, Total Assets for the Balance Sheet, per
+ * the feature spec (ideas/inprocess/common_size_analysis_prompt.md).
+ * Statement types with no entry here (e.g. PersonalFinancialStatement)
+ * simply never render in common-size mode — the toggle has no effect on
+ * them and their columns keep showing currency.
+ */
+export const COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE: Record<string, string> = {
+	IncomeStatement: "NET_REVENUE",
+	BalanceSheet: "TOTAL_ASSETS",
+};
+
+/**
+ * Resolves the current value of a statement's common-size base row (e.g.
+ * Net Revenue, Total Assets) for one period, the same way any other cell's
+ * value is resolved — through the draft store for a plain line item, or
+ * through `evaluateRowForPeriod` when the base row is itself calculated
+ * (as Total Assets is). Returns null when the statement type has no
+ * configured base, the base row isn't part of this template, or the base
+ * value hasn't been entered/can't be computed yet.
+ */
+function getCommonSizeBaseValueForPeriod(statementType: string, period: Period, allRows: FinancialGridRowData[]): number | null {
+	const baseCode = COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE[statementType];
+	if (!baseCode) return null;
+	const baseRow = allRows.find((row) => row.code === baseCode);
+	if (!baseRow) return null;
+	return baseRow.isCalculated ? evaluateRowForPeriod(baseRow, period, allRows) : getRowValueForPeriod(period, baseRow.code);
+}
+
+/**
+ * Formats a raw cell value as a percentage of the statement's common-size
+ * base (e.g. "56.0%" for COGS over Net Revenue). Division-by-zero and
+ * missing-base are both edge cases the feature spec calls out explicitly —
+ * handled here by returning "" (a blank cell) rather than NaN/Infinity,
+ * matching the null-safety pattern `getRowValueForPeriod`/
+ * `evaluateRowForPeriod` already use elsewhere in this file.
+ */
+export function formatCommonSizePercent(rawValue: unknown, baseValue: number | null): string {
+	if (rawValue === null || rawValue === undefined || rawValue === "") return "";
+	const num = Number(rawValue);
+	if (Number.isNaN(num)) return "";
+	if (baseValue === null || baseValue === 0) return "";
+	return `${((num / baseValue) * 100).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+}
+
+/**
  * Builds one AG Grid column per period. Non-editable rows (SectionHeader,
  * Subtotal, Total) never enter edit mode regardless of period, matching the
  * flat grid's rule that read-only cells are enforced at the grid level, not
@@ -127,8 +174,23 @@ function formatCurrency(value: unknown): string {
  * the period as the "record" and the line item code as the "field" — see
  * editing/financialSaveCoordinator.ts's header comment for why that key
  * convention is safe to reuse from the flat-grid editing engine unchanged.
+ *
+ * `isVerticalAnalysis` (the common-size toggle) is purely a display-layer
+ * concern: it only swaps `valueFormatter`'s output between a dollar string
+ * and a percent-of-base string. `valueGetter`/`valueSetter` always read and
+ * write the raw dollar amount through the draft store, completely
+ * unaffected by the toggle — so editing, validation, and dirty/error
+ * tracking all keep working against real dollar values, and AG Grid's
+ * built-in cell editor shows/accepts that same raw value when a cell is
+ * double-clicked, toggle on or off (see FinancialStatementGrid.tsx's header
+ * comment for why no custom cellEditor/valueParser is needed for this).
  */
-export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[]): ColDef<FinancialGridRowData> {
+export function buildPeriodColumn(
+	period: Period,
+	allRows: FinancialGridRowData[],
+	statementType: string,
+	isVerticalAnalysis: boolean,
+): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
 		headerName: period.label,
@@ -166,7 +228,14 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 			);
 			return true;
 		},
-		valueFormatter: (params) => formatCurrency(params.value),
+		valueFormatter: (params) => {
+			const row = params.data;
+			if (isVerticalAnalysis && row && row.rowType !== "SectionHeader" && COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE[statementType]) {
+				const baseValue = getCommonSizeBaseValueForPeriod(statementType, period, allRows);
+				return formatCommonSizePercent(params.value, baseValue);
+			}
+			return formatCurrency(params.value);
+		},
 		cellEditor: "agNumberCellEditor",
 		tooltipValueGetter: (params) => {
 			const row = params.data;
@@ -177,7 +246,15 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 	};
 }
 
-export function buildFinancialColumnDefs(periods: Period[], templateRows: LineItemTemplateRow[]): ColDef<FinancialGridRowData>[] {
+export function buildFinancialColumnDefs(
+	periods: Period[],
+	templateRows: LineItemTemplateRow[],
+	statementType: string,
+	isVerticalAnalysis = false,
+): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
-	return [buildLineItemLabelColumn(), ...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows))];
+	return [
+		buildLineItemLabelColumn(),
+		...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis)),
+	];
 }

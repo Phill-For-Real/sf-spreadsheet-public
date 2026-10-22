@@ -14,6 +14,14 @@ export interface FinancialStatementGridProps {
 	templateRows: LineItemTemplateRow[];
 	periods: Period[];
 	loading: boolean;
+	/**
+	 * Common-size ("vertical") analysis toggle, owned by
+	 * FinancialStatementWorkbench.tsx and threaded straight through to
+	 * `buildFinancialColumnDefs`/`buildPeriodColumn` — see that file's
+	 * header comment for why this only ever changes `valueFormatter`'s
+	 * output, never `valueGetter`/`valueSetter` or draft-store data.
+	 */
+	isVerticalAnalysis?: boolean;
 }
 
 /**
@@ -31,15 +39,15 @@ export interface FinancialStatementGridProps {
  * line items x a handful of periods) doesn't carry the same "thousands of
  * cells" case that motivated building that machinery for SpreadsheetGrid.
  */
-export function FinancialStatementGrid({ statementType, templateRows, periods, loading }: FinancialStatementGridProps) {
+export function FinancialStatementGrid({ statementType, templateRows, periods, loading, isVerticalAnalysis = false }: FinancialStatementGridProps) {
 	const rowData: FinancialGridRowData[] = useMemo(
 		() => [...templateRows].sort((a, b) => a.sortOrder - b.sortOrder),
 		[templateRows],
 	);
 
 	const columnDefs: ColDef<FinancialGridRowData>[] = useMemo(
-		() => buildFinancialColumnDefs(periods, templateRows),
-		[periods, templateRows],
+		() => buildFinancialColumnDefs(periods, templateRows, statementType, isVerticalAnalysis),
+		[periods, templateRows, statementType, isVerticalAnalysis],
 	);
 
 	const drafts = useDraftStore((s) => s.drafts);
