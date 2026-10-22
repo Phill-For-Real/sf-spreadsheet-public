@@ -78,8 +78,8 @@ function LineItemLabelCellRenderer(
  * standard AG Grid mechanism for passing extra props to a custom renderer.
  */
 export function buildLineItemLabelColumn(
-	collapsedSectionCodes: ReadonlySet<string>,
-	onToggleSection: (code: string) => void,
+	collapsedSectionCodes: ReadonlySet<string> = new Set(),
+	onToggleSection: (code: string) => void = () => {},
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: "__lineItemLabel",
@@ -172,11 +172,188 @@ export function evaluateRowForPeriod(
 	}
 }
 
+/**
+ * Resolves one row's current value for one period, dispatching to the
+ * correct strategy for the row type — the same branch `buildPeriodColumn`'s
+ * `valueGetter` uses (plain draft-store lookup for a LineItem,
+ * `evaluateRowForPeriod` for a calculated Subtotal/Total). Factored out so
+ * the variance columns (below) can resolve "the number this row shows for
+ * period X" identically to how the period's own column resolves it,
+ * instead of re-deriving the branch and risking drift between the two.
+ */
+function resolveRowValueForPeriod(row: FinancialGridRowData, period: Period, allRows: FinancialGridRowData[]): number | null {
+	if (row.rowType === "SectionHeader") return null;
+	if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows);
+	return getRowValueForPeriod(period, row.code);
+}
+
 function formatCurrency(value: unknown): string {
 	if (value === null || value === undefined || value === "") return "";
 	const num = Number(value);
 	if (Number.isNaN(num)) return "";
 	return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+}
+
+/** Signed currency string for variance $ display, e.g. "+$12,345" / "-$3,000". */
+function formatSignedCurrency(value: number): string {
+	const formatted = Math.abs(value).toLocaleString(undefined, { style: "currency", currency: "USD" });
+	if (value > 0) return `+${formatted}`;
+	if (value < 0) return `-${formatted}`;
+	return formatted;
+}
+
+/** Signed percentage string for variance % display, e.g. "+12.3%" / "-4.0%". */
+function formatSignedPercent(value: number): string {
+	const pct = value * 100;
+	const formatted = `${Math.abs(pct).toFixed(1)}%`;
+	if (pct > 0) return `+${formatted}`;
+	if (pct < 0) return `-${formatted}`;
+	return formatted;
+}
+
+/** One variance column's computed result: absolute $ change and % change, or null for either when there is nothing to compare (no prior period, missing data, or a zero-valued prior period for the % leg). */
+export interface VarianceResult {
+	absolute: number | null;
+	percent: number | null;
+}
+
+/**
+ * Computes the variance between two sequence-adjacent periods for one row.
+ * Returns `{ absolute: null, percent: null }` (never `NaN`/`Infinity`) for
+ * SectionHeader rows, when either side's value can't be resolved, or — for
+ * the percent leg only — when the prior period's value is exactly 0 (a
+ * division by zero that would otherwise yield `Infinity` or `NaN`); the
+ * absolute leg is still reported in that case since `Value(N) - 0` is
+ * well-defined.
+ */
+export function computeVariance(
+	row: FinancialGridRowData,
+	priorPeriod: Period,
+	currentPeriod: Period,
+	allRows: FinancialGridRowData[],
+): VarianceResult {
+	if (row.rowType === "SectionHeader") return { absolute: null, percent: null };
+
+	const priorValue = resolveRowValueForPeriod(row, priorPeriod, allRows);
+	const currentValue = resolveRowValueForPeriod(row, currentPeriod, allRows);
+	if (priorValue === null || currentValue === null) return { absolute: null, percent: null };
+
+	const absolute = currentValue - priorValue;
+	const percent = priorValue === 0 ? null : absolute / Math.abs(priorValue);
+	return { absolute, percent };
+}
+
+/**
+ * Cell renderer for a variance column: stacks the $ change above the %
+ * change, colored green for a positive variance and red for negative
+ * (neutral/gray at exactly zero or when there's nothing to show). Must
+ * return JSX, not a raw DOM node — see this file's header comment on
+ * `buildLineItemLabelColumn` for why a raw-DOM-node `cellRenderer` crashes
+ * under `ag-grid-react`.
+ */
+function VarianceCellRenderer(params: CustomCellRendererProps<FinancialGridRowData, VarianceResult | null>) {
+	const result = params.value;
+	if (!result || result.absolute === null) return null;
+
+	const colorClass = result.absolute > 0 ? "text-green-700" : result.absolute < 0 ? "text-red-700" : "text-gray-500";
+
+	return (
+		<div className={`flex flex-col items-end leading-tight ${colorClass}`}>
+			<span>{formatSignedCurrency(result.absolute)}</span>
+			<span className="text-xs opacity-80">{result.percent === null ? "—" : formatSignedPercent(result.percent)}</span>
+		</div>
+	);
+}
+
+/**
+ * Builds one read-only variance column inserted between two
+ * sequence-adjacent periods (`priorPeriod` immediately before
+ * `currentPeriod`). Shows the $ and % change in `currentPeriod` relative to
+ * `priorPeriod` for every row, resolving each side via
+ * `resolveRowValueForPeriod` so calculated Subtotal/Total rows are diffed
+ * using the same live formula evaluation the period columns themselves
+ * use, not a stale/independent calculation.
+ *
+ * Deliberately omits `valueSetter` and sets `editable: false` (not just a
+ * callback that happens to return false) so AG Grid never offers an edit
+ * affordance for this column and a variance value can never be written
+ * into the draft store.
+ */
+export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, allRows: FinancialGridRowData[]): ColDef<FinancialGridRowData> {
+	return {
+		colId: `__variance_${priorPeriod.periodId}_${currentPeriod.periodId}`,
+		headerName: `Δ ${priorPeriod.label} → ${currentPeriod.label}`,
+		headerTooltip: `Variance: ${currentPeriod.label} vs. ${priorPeriod.label}`,
+		resizable: true,
+		sortable: false,
+		filter: false,
+		editable: false,
+		minWidth: 130,
+		type: "rightAligned",
+		cellClass: () => ["spreadsheet-cell--readonly", "financial-grid-variance-cell"],
+		valueGetter: (params: ValueGetterParams<FinancialGridRowData>) => {
+			const row = params.data;
+			if (!row) return null;
+			return computeVariance(row, priorPeriod, currentPeriod, allRows);
+		},
+		cellRenderer: VarianceCellRenderer,
+		// No valueFormatter: the custom cellRenderer owns display. AG Grid still
+		// calls tooltipValueGetter/clipboard formatting against the raw value, so
+		// keep it as the VarianceResult object rather than a pre-formatted string.
+		tooltipValueGetter: (params) => {
+			const result = params.value as VarianceResult | null;
+			if (!result || result.absolute === null) return undefined;
+			const pctText = result.percent === null ? "n/a (prior period was zero)" : formatSignedPercent(result.percent);
+			return `${formatSignedCurrency(result.absolute)} (${pctText})`;
+		},
+	};
+}
+
+/**
+ * Common-size ("vertical") analysis: the row Financial_Line_Item__mdt code
+ * whose value is the percentage base for each statement type — Total
+ * Revenue for the Income Statement, Total Assets for the Balance Sheet, per
+ * the feature spec (ideas/completed/common_size_analysis_prompt.md).
+ * Statement types with no entry here (e.g. PersonalFinancialStatement)
+ * simply never render in common-size mode — the toggle has no effect on
+ * them and their columns keep showing currency.
+ */
+export const COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE: Record<string, string> = {
+	IncomeStatement: "NET_REVENUE",
+	BalanceSheet: "TOTAL_ASSETS",
+};
+
+/**
+ * Resolves the current value of a statement's common-size base row (e.g.
+ * Net Revenue, Total Assets) for one period, the same way any other cell's
+ * value is resolved — through the draft store for a plain line item, or
+ * through `evaluateRowForPeriod` when the base row is itself calculated
+ * (as Total Assets is). Returns null when the statement type has no
+ * configured base, the base row isn't part of this template, or the base
+ * value hasn't been entered/can't be computed yet.
+ */
+function getCommonSizeBaseValueForPeriod(statementType: string, period: Period, allRows: FinancialGridRowData[]): number | null {
+	const baseCode = COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE[statementType];
+	if (!baseCode) return null;
+	const baseRow = allRows.find((row) => row.code === baseCode);
+	if (!baseRow) return null;
+	return baseRow.isCalculated ? evaluateRowForPeriod(baseRow, period, allRows) : getRowValueForPeriod(period, baseRow.code);
+}
+
+/**
+ * Formats a raw cell value as a percentage of the statement's common-size
+ * base (e.g. "56.0%" for COGS over Net Revenue). Division-by-zero and
+ * missing-base are both edge cases the feature spec calls out explicitly —
+ * handled here by returning "" (a blank cell) rather than NaN/Infinity,
+ * matching the null-safety pattern `getRowValueForPeriod`/
+ * `evaluateRowForPeriod` already use elsewhere in this file.
+ */
+export function formatCommonSizePercent(rawValue: unknown, baseValue: number | null): string {
+	if (rawValue === null || rawValue === undefined || rawValue === "") return "";
+	const num = Number(rawValue);
+	if (Number.isNaN(num)) return "";
+	if (baseValue === null || baseValue === 0) return "";
+	return `${((num / baseValue) * 100).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 }
 
 /**
@@ -188,8 +365,23 @@ function formatCurrency(value: unknown): string {
  * the period as the "record" and the line item code as the "field" — see
  * editing/financialSaveCoordinator.ts's header comment for why that key
  * convention is safe to reuse from the flat-grid editing engine unchanged.
+ *
+ * `isVerticalAnalysis` (the common-size toggle) is purely a display-layer
+ * concern: it only swaps `valueFormatter`'s output between a dollar string
+ * and a percent-of-base string. `valueGetter`/`valueSetter` always read and
+ * write the raw dollar amount through the draft store, completely
+ * unaffected by the toggle — so editing, validation, and dirty/error
+ * tracking all keep working against real dollar values, and AG Grid's
+ * built-in cell editor shows/accepts that same raw value when a cell is
+ * double-clicked, toggle on or off (see FinancialStatementGrid.tsx's header
+ * comment for why no custom cellEditor/valueParser is needed for this).
  */
-export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[]): ColDef<FinancialGridRowData> {
+export function buildPeriodColumn(
+	period: Period,
+	allRows: FinancialGridRowData[],
+	statementType: string,
+	isVerticalAnalysis: boolean,
+): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
 		headerName: period.label,
@@ -227,7 +419,14 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 			);
 			return true;
 		},
-		valueFormatter: (params) => formatCurrency(params.value),
+		valueFormatter: (params) => {
+			const row = params.data;
+			if (isVerticalAnalysis && row && row.rowType !== "SectionHeader" && COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE[statementType]) {
+				const baseValue = getCommonSizeBaseValueForPeriod(statementType, period, allRows);
+				return formatCommonSizePercent(params.value, baseValue);
+			}
+			return formatCurrency(params.value);
+		},
 		cellEditor: "agNumberCellEditor",
 		tooltipValueGetter: (params) => {
 			const row = params.data;
@@ -238,15 +437,38 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 	};
 }
 
+/**
+ * Builds the full column set: the pinned label column (with collapse/expand
+ * chevrons for SectionHeader rows, driven by `collapsedSectionCodes`/
+ * `onToggleSection` — see lineItemHierarchy.ts for why this is Community-AG-
+ * Grid row filtering rather than Enterprise Tree Data), then one column per
+ * period interleaved with one read-only variance column between every pair
+ * of sequence-adjacent periods (none before the first period, since there's
+ * no prior period to diff against). Periods are sorted by `sequence` first
+ * so "adjacent" means adjacent in that order, not in whatever order the
+ * caller happened to pass them in. `statementType`/`isVerticalAnalysis` are
+ * threaded through to each period column for the common-size (%) toggle —
+ * see buildPeriodColumn's header comment — and have no effect on the
+ * variance columns, which always show a $ / % change regardless of
+ * common-size mode.
+ */
 export function buildFinancialColumnDefs(
 	periods: Period[],
 	templateRows: LineItemTemplateRow[],
+	statementType: string,
+	isVerticalAnalysis = false,
 	collapsedSectionCodes: ReadonlySet<string> = new Set(),
 	onToggleSection: (code: string) => void = () => {},
 ): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
-	return [
-		buildLineItemLabelColumn(collapsedSectionCodes, onToggleSection),
-		...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows)),
-	];
+
+	const columns: ColDef<FinancialGridRowData>[] = [buildLineItemLabelColumn(collapsedSectionCodes, onToggleSection)];
+	sortedPeriods.forEach((period, index) => {
+		if (index > 0) {
+			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows));
+		}
+		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis));
+	});
+
+	return columns;
 }

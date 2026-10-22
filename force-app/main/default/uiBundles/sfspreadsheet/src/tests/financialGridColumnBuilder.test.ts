@@ -1,11 +1,24 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { ColDef, ValueFormatterParams, ValueGetterParams } from "ag-grid-community";
 import { useDraftStore } from "../editing/draftStore";
-import { evaluateRowForPeriod, type FinancialGridRowData } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
+import {
+	buildFinancialColumnDefs,
+	buildPeriodColumn,
+	computeVariance,
+	evaluateRowForPeriod,
+	formatCommonSizePercent,
+	type FinancialGridRowData,
+} from "../components/FinancialStatementGrid/financialGridColumnBuilder";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
-import { INCOME_STATEMENT_TEMPLATE, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
+import { BALANCE_SHEET_TEMPLATE, INCOME_STATEMENT_TEMPLATE, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
 import type { Period } from "../types/financialSpread";
 
 const PERIOD: Period = { periodId: "period-1", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
+const PRIOR_PERIOD: Period = { periodId: "period-0", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 0 };
+
+function seedCellForPeriod(period: Period, code: string, value: number) {
+	useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: code }, value);
+}
 
 function seedCell(code: string, value: number) {
 	useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: PERIOD.periodId, fieldApiName: code }, value);
@@ -15,6 +28,21 @@ function findRow(code: string, template: FinancialGridRowData[] = INCOME_STATEME
 	const row = template.find((r) => r.code === code);
 	if (!row) throw new Error(`No template row for ${code}`);
 	return row;
+}
+
+/** `ColDef.valueGetter`/`valueFormatter` are typed as `string | Func`, since AG Grid also
+ * accepts a dotted-path string — `buildPeriodColumn` always supplies a function, so these
+ * helpers narrow that for the tests instead of asserting through `never` at every call site. */
+function getValue(col: ColDef<FinancialGridRowData>, row: FinancialGridRowData): unknown {
+	const getter = col.valueGetter;
+	if (typeof getter !== "function") throw new Error("Expected a function valueGetter");
+	return getter({ data: row } as ValueGetterParams<FinancialGridRowData>);
+}
+
+function formatValue(col: ColDef<FinancialGridRowData>, row: FinancialGridRowData, value: unknown): string {
+	const formatter = col.valueFormatter;
+	if (typeof formatter !== "function") throw new Error("Expected a function valueFormatter");
+	return formatter({ data: row, value } as ValueFormatterParams<FinancialGridRowData>);
 }
 
 describe("financialGridColumnBuilder: evaluateRowForPeriod", () => {
@@ -80,5 +108,192 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod", () => {
 		expect(totalAssets).toBe(655_000);
 		expect(totalLiabilities).toBe(295_000);
 		expect(netWorth).toBe(360_000);
+	});
+});
+
+describe("financialGridColumnBuilder: formatCommonSizePercent", () => {
+	it("formats a plain line item as a percentage of a positive base", () => {
+		// COGS 700,000 / Net Revenue 1,250,000 = 56.0%
+		expect(formatCommonSizePercent(700_000, 1_250_000)).toBe("56.0%");
+	});
+
+	it("formats a value larger than the base (over 100%)", () => {
+		expect(formatCommonSizePercent(1_500_000, 1_250_000)).toBe("120.0%");
+	});
+
+	it("formats a negative raw value (e.g. a net loss) as a negative percentage", () => {
+		expect(formatCommonSizePercent(-62_500, 1_250_000)).toBe("-5.0%");
+	});
+
+	it("returns a blank string when the base value is zero, rather than Infinity", () => {
+		expect(formatCommonSizePercent(700_000, 0)).toBe("");
+	});
+
+	it("returns a blank string when the base value is null (not yet entered for this period)", () => {
+		expect(formatCommonSizePercent(700_000, null)).toBe("");
+	});
+
+	it("returns a blank string when the raw cell value itself is null/empty", () => {
+		expect(formatCommonSizePercent(null, 1_250_000)).toBe("");
+		expect(formatCommonSizePercent("", 1_250_000)).toBe("");
+	});
+
+	it("returns a blank string (not NaN%) for a non-numeric raw value", () => {
+		expect(formatCommonSizePercent("not-a-number", 1_250_000)).toBe("");
+	});
+});
+
+describe("financialGridColumnBuilder: buildPeriodColumn common-size valueFormatter", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("Income Statement: formats COGS as % of Net Revenue when isVerticalAnalysis is on, and as currency when off", () => {
+		seedCell("NET_REVENUE", 1_250_000);
+		seedCell("COGS", 700_000);
+
+		const cogsRow = findRow("COGS");
+		const colOn = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", true);
+		const colOff = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false);
+
+		// valueGetter must return the same raw dollar amount regardless of the toggle —
+		// editing/draft-store logic must never see a percentage.
+		const rawOn = getValue(colOn, cogsRow);
+		const rawOff = getValue(colOff, cogsRow);
+		expect(rawOn).toBe(700_000);
+		expect(rawOff).toBe(700_000);
+
+		expect(formatValue(colOn, cogsRow, rawOn)).toBe("56.0%");
+		expect(formatValue(colOff, cogsRow, rawOff)).toBe((700_000).toLocaleString(undefined, { style: "currency", currency: "USD" }));
+	});
+
+	it("Balance Sheet: formats Cash as % of the calculated Total Assets row", () => {
+		seedCell("CASH", 85_000);
+		seedCell("AR", 45_000);
+		seedCell("INVENTORY", 120_000);
+		seedCell("FIXED_ASSETS", 250_000);
+		// Total Assets = 85,000 + 45,000 + 120,000 + 250,000 = 500,000
+
+		const cashRow = findRow("CASH", BALANCE_SHEET_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, BALANCE_SHEET_TEMPLATE, "BalanceSheet", true);
+		const raw = getValue(col, cashRow);
+		expect(raw).toBe(85_000);
+		// 85,000 / 500,000 = 17.0%
+		expect(formatValue(col, cashRow, raw)).toBe("17.0%");
+	});
+
+	it("Balance Sheet: shows a blank cell (not NaN%/Infinity%) when Total Assets is zero for the period", () => {
+		seedCell("CASH", 85_000);
+		// Every contributing line is seeded so the base resolves to a real, explicit zero
+		// (rather than null from an un-seeded row, which would also format blank but for a
+		// different reason) — this isolates the "base is exactly 0" edge case.
+		seedCell("AR", 0);
+		seedCell("INVENTORY", 0);
+		seedCell("FIXED_ASSETS", -85_000);
+
+		const cashRow = findRow("CASH", BALANCE_SHEET_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, BALANCE_SHEET_TEMPLATE, "BalanceSheet", true);
+		const raw = getValue(col, cashRow);
+		expect(formatValue(col, cashRow, raw)).toBe("");
+	});
+
+	it("does not reformat a statement type with no configured common-size base (e.g. PersonalFinancialStatement)", () => {
+		seedCell("PFS_CASH", 85_000);
+		const cashRow = findRow("PFS_CASH", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE, "PersonalFinancialStatement", true);
+		const raw = getValue(col, cashRow);
+		expect(formatValue(col, cashRow, raw)).toBe((85_000).toLocaleString(undefined, { style: "currency", currency: "USD" }));
+	});
+});
+
+describe("financialGridColumnBuilder: computeVariance", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("computes $ and % variance for a plain line item between two periods", () => {
+		seedCellForPeriod(PRIOR_PERIOD, "NET_REVENUE", 1_000_000);
+		seedCellForPeriod(PERIOD, "NET_REVENUE", 1_250_000);
+
+		const result = computeVariance(findRow("NET_REVENUE"), PRIOR_PERIOD, PERIOD, INCOME_STATEMENT_TEMPLATE);
+
+		expect(result.absolute).toBe(250_000);
+		expect(result.percent).toBeCloseTo(0.25);
+	});
+
+	it("computes variance for a calculated subtotal row (Gross Profit), resolving each side via the formula rather than a raw lookup", () => {
+		seedCellForPeriod(PRIOR_PERIOD, "NET_REVENUE", 1_000_000);
+		seedCellForPeriod(PRIOR_PERIOD, "COGS", 600_000);
+		seedCellForPeriod(PERIOD, "NET_REVENUE", 1_250_000);
+		seedCellForPeriod(PERIOD, "COGS", 700_000);
+
+		// Prior Gross Profit = 1,000,000 - 600,000 = 400,000
+		// Current Gross Profit = 1,250,000 - 700,000 = 550,000
+		const result = computeVariance(findRow("GROSS_PROFIT"), PRIOR_PERIOD, PERIOD, INCOME_STATEMENT_TEMPLATE);
+
+		expect(result.absolute).toBe(150_000);
+		expect(result.percent).toBeCloseTo(0.375);
+	});
+
+	it("returns null for both legs when there is no prior period value to compare against (e.g. the leading period)", () => {
+		seedCellForPeriod(PERIOD, "NET_REVENUE", 1_250_000);
+		// PRIOR_PERIOD's NET_REVENUE is never seeded — simulates "no data for the period before the first one."
+
+		const result = computeVariance(findRow("NET_REVENUE"), PRIOR_PERIOD, PERIOD, INCOME_STATEMENT_TEMPLATE);
+
+		expect(result.absolute).toBeNull();
+		expect(result.percent).toBeNull();
+	});
+
+	it("returns null for % (not NaN/Infinity) when the prior period's value is zero, while still reporting the $ change", () => {
+		seedCellForPeriod(PRIOR_PERIOD, "NET_REVENUE", 0);
+		seedCellForPeriod(PERIOD, "NET_REVENUE", 500_000);
+
+		const result = computeVariance(findRow("NET_REVENUE"), PRIOR_PERIOD, PERIOD, INCOME_STATEMENT_TEMPLATE);
+
+		expect(result.absolute).toBe(500_000);
+		expect(result.percent).toBeNull();
+	});
+
+	it("returns null for both legs on a SectionHeader row", () => {
+		const result = computeVariance(findRow("IS_REVENUE_HEADER"), PRIOR_PERIOD, PERIOD, INCOME_STATEMENT_TEMPLATE);
+
+		expect(result.absolute).toBeNull();
+		expect(result.percent).toBeNull();
+	});
+});
+
+describe("financialGridColumnBuilder: buildFinancialColumnDefs variance column injection", () => {
+	const THIRD_PERIOD: Period = { periodId: "period-2", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
+
+	it("inserts exactly one variance column between each pair of sequence-adjacent periods, and none before the first period", () => {
+		const columnDefs = buildFinancialColumnDefs([PERIOD, PRIOR_PERIOD, THIRD_PERIOD], INCOME_STATEMENT_TEMPLATE, "IncomeStatement");
+
+		// Expect: label, PRIOR_PERIOD, variance(PRIOR->PERIOD), PERIOD, variance(PERIOD->THIRD), THIRD_PERIOD
+		const colIds = columnDefs.map((c) => c.colId);
+		expect(colIds).toEqual(["__lineItemLabel", PRIOR_PERIOD.periodId, expect.stringContaining("__variance_"), PERIOD.periodId, expect.stringContaining("__variance_"), THIRD_PERIOD.periodId]);
+	});
+
+	it("builds variance columns that are non-editable and carry no valueSetter, so AG Grid can never create a draft from them", () => {
+		const columnDefs = buildFinancialColumnDefs([PRIOR_PERIOD, PERIOD], INCOME_STATEMENT_TEMPLATE, "IncomeStatement");
+		const varianceCol = columnDefs.find((c) => typeof c.colId === "string" && c.colId.startsWith("__variance_"));
+
+		expect(varianceCol).toBeDefined();
+		expect(varianceCol?.editable).toBe(false);
+		expect(varianceCol?.valueSetter).toBeUndefined();
 	});
 });

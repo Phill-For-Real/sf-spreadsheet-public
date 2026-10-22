@@ -4,6 +4,8 @@ import { useShallow } from "zustand/react/shallow";
 import { AlertCircle, ChevronLeft, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Switch } from "../../components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import {
 	Dialog,
@@ -65,6 +67,16 @@ export default function FinancialStatementWorkbench() {
 	const [newPeriodLabel, setNewPeriodLabel] = useState("");
 	const [newPeriodEndDate, setNewPeriodEndDate] = useState("");
 	const [newPeriodType, setNewPeriodType] = useState<PeriodType>("Historical");
+	/**
+	 * Common-size ("vertical") analysis toggle — purely a display-layer
+	 * concern threaded down to FinancialStatementGrid/buildPeriodColumn (see
+	 * financialGridColumnBuilder.ts's header comment). Never touches
+	 * draftStore data: the Income Statement renders as % of Net Revenue and
+	 * the Balance Sheet as % of Total Assets while this is on, but every
+	 * cell's underlying value getter/setter keeps reading and writing raw
+	 * dollar amounts, so toggling it never alters what gets saved.
+	 */
+	const [isVerticalAnalysis, setIsVerticalAnalysis] = useState(false);
 
 	const { modifiedRecordCount, errorCount, canUndo, canRedo } = useDraftStore(
 		useShallow((s) => ({
@@ -186,6 +198,12 @@ export default function FinancialStatementWorkbench() {
 				</Button>
 				<h1 className="text-base font-semibold text-gray-900">{spread?.label ?? "Financial Spread"}</h1>
 				<div className="ml-auto flex items-center gap-2">
+					<div className="flex items-center gap-2 pr-2">
+						<Switch id="common-size-toggle" checked={isVerticalAnalysis} onCheckedChange={setIsVerticalAnalysis} />
+						<Label htmlFor="common-size-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
+							Common-size (%) view
+						</Label>
+					</div>
 					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo} aria-label="Undo">
 						<Undo2 className="size-4" />
 					</Button>
@@ -222,7 +240,13 @@ export default function FinancialStatementWorkbench() {
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
 				{Object.entries(templatesByStatementType).map(([statementType, templateRows]) => (
 					<div key={statementType} className="h-96">
-						<FinancialStatementGrid statementType={statementType} templateRows={templateRows} periods={periods} loading={loading} />
+						<FinancialStatementGrid
+							statementType={statementType}
+							templateRows={templateRows}
+							periods={periods}
+							loading={loading}
+							isVerticalAnalysis={isVerticalAnalysis}
+						/>
 					</div>
 				))}
 			</div>
