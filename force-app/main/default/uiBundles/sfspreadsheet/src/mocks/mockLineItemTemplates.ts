@@ -34,6 +34,59 @@ export const BALANCE_SHEET_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "BalanceSheet", code: "TOTAL_LIAB_EQUITY", label: "Total Liabilities and Equity", sortOrder: 120, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "TOTAL_LIABILITIES + EQUITY" },
 ];
 
+/**
+ * Key Ratios: a read-only, calculation-only statement whose rows pull from
+ * BOTH the Income Statement and Balance Sheet for the same period, using
+ * the `PREFIX.CODE` cross-statement formula syntax (see
+ * editing/formulaEvaluator.ts's header comment and
+ * financialGridColumnBuilder.ts's STATEMENT_PREFIXES). Every row here is a
+ * ratio (Is_Calculated__c = true, Is_Editable__c = false) — there is no
+ * plain LineItem row to enter, unlike every other statement template, since
+ * nothing on this statement is ever directly keyed in.
+ *
+ * DSCR (Debt Service Coverage Ratio) approximates "cash available to
+ * service debt" as Net Income + D&A, divided by the balance sheet's
+ * long-term debt as a stand-in for annual debt service (this app has no
+ * separate "current portion of long-term debt" or "interest expense" line
+ * item yet, so LT_DEBT is the best available proxy — a real lender
+ * underwriting model would use scheduled principal + interest instead).
+ */
+export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
+	{
+		statementType: "KeyRatios",
+		code: "DSCR",
+		label: "Debt Service Coverage Ratio",
+		sortOrder: 10,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "IS.NET_INCOME + IS.DandA / BS.LT_DEBT",
+	},
+	{
+		statementType: "KeyRatios",
+		code: "CURRENT_RATIO",
+		label: "Current Ratio",
+		sortOrder: 20,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "BS.CASH + BS.AR + BS.INVENTORY / BS.AP",
+	},
+	{
+		statementType: "KeyRatios",
+		code: "DEBT_TO_EQUITY",
+		label: "Debt-to-Equity",
+		sortOrder: 30,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "BS.TOTAL_LIABILITIES / BS.EQUITY",
+	},
+];
+
 export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "PersonalFinancialStatement", code: "PFS_ASSETS_HEADER", label: "Assets", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "PersonalFinancialStatement", code: "PFS_CASH", label: "Cash on Hand and in Banks", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
@@ -51,12 +104,23 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 	BalanceSheet: BALANCE_SHEET_TEMPLATE,
 	PersonalFinancialStatement: PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
+	KeyRatios: KEY_RATIOS_TEMPLATE,
 };
 
-/** Mirrors Spread_Subject_Mapping__mdt's data records. */
+/**
+ * Mirrors Spread_Subject_Mapping__mdt's data records. KeyRatios is mapped
+ * to both subjects (per the feature spec), even though its formulas today
+ * only reference IncomeStatement/BalanceSheet codes (via IS./BS. prefixes)
+ * — codes that aren't loaded for a Contact spread (which only loads
+ * PersonalFinancialStatement). That's handled safely, not silently wrong:
+ * an unresolvable cross-statement reference (no matching loaded template)
+ * resolves to 0 on both sides of a ratio's "/", so
+ * editing/formulaEvaluator.ts's safe-division returns `null` (rendered as
+ * "—") rather than a misleading number — see financialGridColumnBuilder.ts.
+ */
 const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
-	Account: ["IncomeStatement", "BalanceSheet"],
-	Contact: ["PersonalFinancialStatement"],
+	Account: ["IncomeStatement", "BalanceSheet", "KeyRatios"],
+	Contact: ["PersonalFinancialStatement", "KeyRatios"],
 };
 
 export function getMockLineItemTemplate(statementType: string): LineItemTemplateRow[] {

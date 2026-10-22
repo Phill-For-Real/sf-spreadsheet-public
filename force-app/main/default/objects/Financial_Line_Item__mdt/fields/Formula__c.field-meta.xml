@@ -5,5 +5,5 @@
     <type>Text</type>
     <length>255</length>
     <required>false</required>
-    <description>Simple grammar only, evaluated client-side by editing/formulaEvaluator.ts: "CODE1 + CODE2 - CODE3", referencing other rows' Code__c within the same statement/period. No parentheses, no multiplication/division — a fuller expression language is an explicit non-goal. Null for plain LineItem/SectionHeader rows.</description>
+    <description>Simple grammar only, evaluated client-side by editing/formulaEvaluator.ts: "CODE1 + CODE2 - CODE3", referencing other rows' Code__c within the same statement/period. A code may be prefixed with a short statement alias and a dot (e.g. "BS.TOTAL_LIABILITIES", "IS.NET_INCOME") to reference a row in a DIFFERENT statement for the same period instead — see financialGridColumnBuilder.ts's STATEMENT_PREFIXES for the alias list. At most one "/" is allowed, dividing a numerator +/- chain by a denominator +/- chain (e.g. "BS.TOTAL_LIABILITIES / BS.TOTAL_EQUITY") for ratio rows (Key Ratios statement); a zero denominator evaluates to null rather than NaN/Infinity. No parentheses, no multiplication, no more than one "/" — a fuller expression language is an explicit non-goal. Null for plain LineItem/SectionHeader rows.</description>
 </CustomField>

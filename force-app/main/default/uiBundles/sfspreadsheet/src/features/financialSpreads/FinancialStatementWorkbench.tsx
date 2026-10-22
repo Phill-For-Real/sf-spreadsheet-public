@@ -222,7 +222,13 @@ export default function FinancialStatementWorkbench() {
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
 				{Object.entries(templatesByStatementType).map(([statementType, templateRows]) => (
 					<div key={statementType} className="h-96">
-						<FinancialStatementGrid statementType={statementType} templateRows={templateRows} periods={periods} loading={loading} />
+						<FinancialStatementGrid
+							statementType={statementType}
+							templateRows={templateRows}
+							periods={periods}
+							loading={loading}
+							templatesByStatementType={templatesByStatementType}
+						/>
 					</div>
 				))}
 			</div>

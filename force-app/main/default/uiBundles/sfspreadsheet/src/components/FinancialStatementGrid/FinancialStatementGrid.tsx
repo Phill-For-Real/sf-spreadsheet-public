@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, GridApi } from "ag-grid-community";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
-import { buildFinancialColumnDefs, type FinancialGridRowData } from "./financialGridColumnBuilder";
+import { buildFinancialColumnDefs, type FinancialGridRowData, type TemplatesByStatementType } from "./financialGridColumnBuilder";
 import { ensureGridModulesRegistered } from "../SpreadsheetGrid/gridSetup";
 import { spreadsheetGridTheme } from "../SpreadsheetGrid/gridTheme";
 import { useDraftStore } from "../../editing/draftStore";
@@ -14,6 +14,17 @@ export interface FinancialStatementGridProps {
 	templateRows: LineItemTemplateRow[];
 	periods: Period[];
 	loading: boolean;
+	/**
+	 * Every statement template loaded for this spread (keyed by
+	 * Statement_Type__c), not just this grid's own `templateRows` — needed so
+	 * a calculated row's Formula__c can resolve a `PREFIX.CODE`
+	 * cross-statement reference (e.g. a Key Ratios row referencing
+	 * `BS.TOTAL_LIABILITIES`) against a statement other than this one. See
+	 * financialGridColumnBuilder.ts's `evaluateRowForPeriod`. Optional and
+	 * defaults to `{}` so a grid with no cross-statement formulas (every
+	 * existing statement type today) doesn't need to pass it.
+	 */
+	templatesByStatementType?: TemplatesByStatementType;
 }
 
 /**
@@ -31,15 +42,15 @@ export interface FinancialStatementGridProps {
  * line items x a handful of periods) doesn't carry the same "thousands of
  * cells" case that motivated building that machinery for SpreadsheetGrid.
  */
-export function FinancialStatementGrid({ statementType, templateRows, periods, loading }: FinancialStatementGridProps) {
+export function FinancialStatementGrid({ statementType, templateRows, periods, loading, templatesByStatementType }: FinancialStatementGridProps) {
 	const rowData: FinancialGridRowData[] = useMemo(
 		() => [...templateRows].sort((a, b) => a.sortOrder - b.sortOrder),
 		[templateRows],
 	);
 
 	const columnDefs: ColDef<FinancialGridRowData>[] = useMemo(
-		() => buildFinancialColumnDefs(periods, templateRows),
-		[periods, templateRows],
+		() => buildFinancialColumnDefs(periods, templateRows, templatesByStatementType),
+		[periods, templateRows, templatesByStatementType],
 	);
 
 	const drafts = useDraftStore((s) => s.drafts);
