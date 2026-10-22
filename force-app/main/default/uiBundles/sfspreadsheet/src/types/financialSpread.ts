@@ -106,6 +106,38 @@ export interface LineValueSaveResult {
 }
 
 /**
+ * Global growth-rate assumptions for one spread's "Projected" periods,
+ * backed by `Financial_Assumption__c` (master-detail to
+ * `Financial_Spread__c` — see force-app/main/default/objects/
+ * Financial_Assumption__c for the field-level justification). One record
+ * per spread, not per period: the three drivers apply uniformly to every
+ * Projected period on the spread, per the feature spec's "global growth-
+ * rate assumptions" framing — see editing/projectionEngine.ts for how they
+ * drive the actual per-period calculation.
+ *
+ * Each driver is `number | null` (a whole/fractional percent, e.g. `5` for
+ * 5%, matching the field's Percent type) rather than a fraction, so the UI
+ * and the stored value agree on units without a conversion step. `null`
+ * means "not set yet" — a Projected period's driven line item then has no
+ * computed value (renders blank) rather than silently assuming 0% growth.
+ */
+export interface FinancialAssumptions {
+	/** The backing Financial_Assumption__c ID, or undefined if this spread has no assumptions record yet (nothing entered). */
+	assumptionId?: string;
+	spreadId: string;
+	revenueGrowthPercent: number | null;
+	cogsPercentOfRevenue: number | null;
+	opexGrowthPercent: number | null;
+}
+
+/** The three driver values alone, without record identity — the shape the assumptions panel edits and `saveAssumptions` accepts. */
+export interface AssumptionsInput {
+	revenueGrowthPercent: number | null;
+	cogsPercentOfRevenue: number | null;
+	opexGrowthPercent: number | null;
+}
+
+/**
  * The data-access contract for financial spreading, parallel to
  * RecordRepository (types/query.ts) but intentionally separate — see this
  * file's header comment. Implemented by both a real Salesforce-backed
@@ -121,4 +153,8 @@ export interface FinancialSpreadRepository {
 	createSpread(subject: SubjectRef, input: NewSpreadInput): Promise<SpreadSummary>;
 	createPeriod(spreadId: string, input: NewPeriodInput): Promise<Period>;
 	saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult>;
+	/** Loads the spread's single assumptions record, or null if nothing has been entered yet. */
+	getAssumptions(spreadId: string): Promise<FinancialAssumptions | null>;
+	/** Creates or updates the spread's single assumptions record (Create when `existingAssumptionId` is omitted, Update otherwise — same create-vs-update branching convention as `LineValueChange`). */
+	saveAssumptions(spreadId: string, input: AssumptionsInput, existingAssumptionId?: string): Promise<FinancialAssumptions>;
 }

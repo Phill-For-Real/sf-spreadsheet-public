@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import {
+	computeAllProjectedValues,
+	computeProjectedCogs,
+	computeProjectedOpex,
+	computeProjectedRevenue,
+	getProjectionDriver,
+	isProjectionDriven,
+	roundCurrency,
+	type ProjectionAssumptions,
+} from "../editing/projectionEngine";
+import type { Period } from "../types/financialSpread";
+
+const FY2023: Period = { periodId: "p-2023", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1 };
+const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 2 };
+const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 3 };
+const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 4 };
+const FY2027: Period = { periodId: "p-2027", spreadId: "spread-1", label: "FY2027", endDate: "2027-12-31", periodType: "Projected", sequence: 5 };
+
+const ALL_PERIODS = [FY2023, FY2024, FY2025, FY2026, FY2027];
+
+const ACTUALS: Record<string, Record<string, number>> = {
+	[FY2023.periodId]: { NET_REVENUE: 1_000_000, COGS: 600_000, OPEX: 200_000 },
+	[FY2024.periodId]: { NET_REVENUE: 1_480_000, COGS: 810_000, OPEX: 365_000 },
+};
+
+function actualLookup(code: string) {
+	return (periodId: string): number | null => ACTUALS[periodId]?.[code] ?? null;
+}
+
+const ASSUMPTIONS: ProjectionAssumptions = {
+	revenueGrowthPercent: 10,
+	cogsPercentOfRevenue: 60,
+	opexGrowthPercent: 5,
+};
+
+describe("projectionEngine: getProjectionDriver / isProjectionDriven", () => {
+	it("recognizes the three driven codes and nothing else", () => {
+		expect(getProjectionDriver("NET_REVENUE")).toBe("revenue");
+		expect(getProjectionDriver("COGS")).toBe("cogs");
+		expect(getProjectionDriver("OPEX")).toBe("opex");
+		expect(getProjectionDriver("DandA")).toBeUndefined();
+
+		expect(isProjectionDriven("NET_REVENUE")).toBe(true);
+		expect(isProjectionDriven("CASH")).toBe(false);
+	});
+});
+
+describe("projectionEngine: computeProjectedRevenue", () => {
+	it("returns the actual value unchanged for a non-Projected period", () => {
+		const result = computeProjectedRevenue(FY2024, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+		expect(result).toBe(1_480_000);
+	});
+
+	it("Revenue(Projected) = Revenue(previous period) * (1 + growth%) for the first projected period", () => {
+		const result = computeProjectedRevenue(FY2025, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+		expect(result).toBeCloseTo(1_480_000 * 1.1, 5);
+	});
+
+	it("chains across multiple consecutive projected periods — period 3 builds on period 2's PROJECTED value, not the last historical period", () => {
+		const fy2025 = computeProjectedRevenue(FY2025, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+		const fy2026 = computeProjectedRevenue(FY2026, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+		const fy2027 = computeProjectedRevenue(FY2027, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+
+		expect(fy2025).not.toBeNull();
+		expect(fy2026).toBeCloseTo((fy2025 as number) * 1.1, 5);
+		expect(fy2027).toBeCloseTo((fy2026 as number) * 1.1, 5);
+
+		// Regression guard: fy2027 must NOT equal a naive "skip back to FY2024" computation.
+		const wrongSkipBack = 1_480_000 * 1.1;
+		expect(fy2027).not.toBeCloseTo(wrongSkipBack, 5);
+	});
+
+	it("returns null when the revenue growth assumption is not set", () => {
+		const result = computeProjectedRevenue(FY2025, ALL_PERIODS, { ...ASSUMPTIONS, revenueGrowthPercent: null }, actualLookup("NET_REVENUE"));
+		expect(result).toBeNull();
+	});
+
+	it("returns null for the first period in the list even if marked Projected (no previous period to chain from)", () => {
+		const firstProjected: Period = { ...FY2023, periodType: "Projected" };
+		const result = computeProjectedRevenue(firstProjected, [firstProjected, FY2024], ASSUMPTIONS, actualLookup("NET_REVENUE"));
+		expect(result).toBeNull();
+	});
+});
+
+describe("projectionEngine: computeProjectedOpex", () => {
+	it("OpEx(Projected) = OpEx(previous period) * (1 + growth%), chained independently of Revenue", () => {
+		const fy2025 = computeProjectedOpex(FY2025, ALL_PERIODS, ASSUMPTIONS, actualLookup("OPEX"));
+		const fy2026 = computeProjectedOpex(FY2026, ALL_PERIODS, ASSUMPTIONS, actualLookup("OPEX"));
+
+		expect(fy2025).toBeCloseTo(365_000 * 1.05, 5);
+		expect(fy2026).toBeCloseTo((fy2025 as number) * 1.05, 5);
+	});
+
+	it("returns null when the OpEx growth assumption is not set", () => {
+		const result = computeProjectedOpex(FY2025, ALL_PERIODS, { ...ASSUMPTIONS, opexGrowthPercent: null }, actualLookup("OPEX"));
+		expect(result).toBeNull();
+	});
+});
+
+describe("projectionEngine: computeProjectedCogs", () => {
+	it("COGS(Projected) = Revenue(SAME period) * cogsPct, not chained off the previous period's COGS", () => {
+		const projectedRevenueFy2025 = computeProjectedRevenue(FY2025, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE")) as number;
+		const cogsFy2025 = computeProjectedCogs(FY2025, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+
+		expect(cogsFy2025).toBeCloseTo(projectedRevenueFy2025 * 0.6, 5);
+	});
+
+	it("returns null for a non-Projected period — COGS is only ever derived for Projected periods", () => {
+		const result = computeProjectedCogs(FY2024, ALL_PERIODS, ASSUMPTIONS, actualLookup("NET_REVENUE"));
+		expect(result).toBeNull();
+	});
+
+	it("returns null when the COGS % assumption is not set", () => {
+		const result = computeProjectedCogs(FY2025, ALL_PERIODS, { ...ASSUMPTIONS, cogsPercentOfRevenue: null }, actualLookup("NET_REVENUE"));
+		expect(result).toBeNull();
+	});
+});
+
+describe("projectionEngine: roundCurrency", () => {
+	it("rounds to currency precision (2 decimal places)", () => {
+		expect(roundCurrency(1234.5678)).toBe(1234.57);
+		expect(roundCurrency(1234.001)).toBe(1234);
+	});
+});
+
+describe("projectionEngine: computeAllProjectedValues", () => {
+	function getActualValue(periodId: string, code: string): number | null {
+		return ACTUALS[periodId]?.[code] ?? null;
+	}
+
+	it("computes Revenue/COGS/OpEx for every Projected period when all three driver codes are present in the template", () => {
+		const driverCodes = new Set(["NET_REVENUE", "COGS", "OPEX", "DandA"]);
+		const results = computeAllProjectedValues(ALL_PERIODS, driverCodes, ASSUMPTIONS, getActualValue);
+
+		const byPeriodAndCode = new Map(results.map((r) => [`${r.periodId}:${r.lineItemCode}`, r.value]));
+
+		expect(byPeriodAndCode.get(`${FY2025.periodId}:NET_REVENUE`)).toBeCloseTo(1_480_000 * 1.1, 2);
+		expect(byPeriodAndCode.get(`${FY2025.periodId}:OPEX`)).toBeCloseTo(365_000 * 1.05, 2);
+		expect(byPeriodAndCode.get(`${FY2025.periodId}:COGS`)).toBeCloseTo((1_480_000 * 1.1) * 0.6, 2);
+
+		// Only Projected periods get entries — Historical periods are never touched.
+		expect(results.some((r) => r.periodId === FY2023.periodId)).toBe(false);
+		expect(results.some((r) => r.periodId === FY2024.periodId)).toBe(false);
+	});
+
+	it("skips a driver code entirely when it isn't present in the statement template (e.g. a Balance Sheet grid with no NET_REVENUE/COGS/OPEX rows)", () => {
+		const balanceSheetCodes = new Set(["CASH", "AR", "AP"]);
+		const results = computeAllProjectedValues(ALL_PERIODS, balanceSheetCodes, ASSUMPTIONS, getActualValue);
+		expect(results).toEqual([]);
+	});
+
+	it("is independent of iteration/call order — recomputing from scratch always yields the same chained result", () => {
+		const driverCodes = new Set(["NET_REVENUE", "COGS", "OPEX"]);
+		const firstPass = computeAllProjectedValues(ALL_PERIODS, driverCodes, ASSUMPTIONS, getActualValue);
+		const reversed = [...ALL_PERIODS].reverse();
+		const secondPass = computeAllProjectedValues(reversed, driverCodes, ASSUMPTIONS, getActualValue);
+
+		expect(secondPass).toEqual(firstPass);
+	});
+});

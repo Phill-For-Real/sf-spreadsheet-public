@@ -1,5 +1,7 @@
 import { createDataSDK } from "@salesforce/sdk-data";
 import type {
+	AssumptionsInput,
+	FinancialAssumptions,
 	FinancialSpreadRepository,
 	LineItemTemplateRow,
 	LineValue,
@@ -14,9 +16,11 @@ import type {
 } from "../../types/financialSpread";
 import { getApplicableStatementTypes, getLineItemTemplate } from "../metadata/financialLineItemService";
 import {
+	mapAssumptionNode,
 	mapLineValueNode,
 	mapPeriodNode,
 	mapSpreadNode,
+	type AssumptionNode,
 	type LineValueNode,
 	type PeriodNode,
 	type SpreadNode,
@@ -32,6 +36,9 @@ import GET_PERIODS_FOR_SPREAD from "../graphql/financialSpread/getPeriodsForSpre
 import GET_LINE_VALUES_FOR_PERIODS from "../graphql/financialSpread/getLineValuesForPeriods.graphql?raw";
 import CREATE_SPREAD from "../graphql/financialSpread/createSpread.graphql?raw";
 import CREATE_PERIOD from "../graphql/financialSpread/createPeriod.graphql?raw";
+import GET_ASSUMPTIONS_FOR_SPREAD from "../graphql/financialSpread/getAssumptionsForSpread.graphql?raw";
+import CREATE_ASSUMPTIONS from "../graphql/financialSpread/createAssumptions.graphql?raw";
+import UPDATE_ASSUMPTIONS from "../graphql/financialSpread/updateAssumptions.graphql?raw";
 
 /** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
 const MUTATION_BATCH_SIZE = 20;
@@ -57,6 +64,14 @@ interface LineValueConnectionResponse {
 	uiapi: {
 		query: {
 			Financial_Line_Value__c: { edges: ({ node: LineValueNode } | null)[] | null } | null;
+		};
+	};
+}
+
+interface AssumptionConnectionResponse {
+	uiapi: {
+		query: {
+			Financial_Assumption__c: { edges: ({ node: AssumptionNode } | null)[] | null } | null;
 		};
 	};
 }
@@ -245,5 +260,55 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 			successes: batchResults.flatMap((r) => r.successes),
 			failures: batchResults.flatMap((r) => r.failures),
 		};
+	}
+
+	async getAssumptions(spreadId: string): Promise<FinancialAssumptions | null> {
+		const sdk = await createDataSDK();
+		const response = await sdk.graphql?.<AssumptionConnectionResponse>(GET_ASSUMPTIONS_FOR_SPREAD, { spreadId });
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to load assumptions for spread ${spreadId}: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = response.data?.uiapi?.query?.Financial_Assumption__c?.edges ?? [];
+		const firstEdge = edges.find((edge): edge is { node: AssumptionNode } => edge !== null && edge.node !== null);
+		return firstEdge ? mapAssumptionNode(firstEdge.node) : null;
+	}
+
+	async saveAssumptions(spreadId: string, input: AssumptionsInput, existingAssumptionId?: string): Promise<FinancialAssumptions> {
+		const sdk = await createDataSDK();
+
+		if (existingAssumptionId) {
+			const mutationInput = {
+				Revenue_Growth_Percent__c: input.revenueGrowthPercent,
+				COGS_Percent_Of_Revenue__c: input.cogsPercentOfRevenue,
+				OpEx_Growth_Percent__c: input.opexGrowthPercent,
+			};
+			const response = await sdk.graphql?.<{ uiapi: { Financial_Assumption__cUpdate: { Record: AssumptionNode } } }>(
+				UPDATE_ASSUMPTIONS,
+				{ id: existingAssumptionId, input: mutationInput },
+			);
+			if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+			if (response.errors?.length) {
+				throw new Error(`Failed to update assumptions for spread ${spreadId}: ${response.errors.map((e) => e.message).join("; ")}`);
+			}
+			return mapAssumptionNode(response.data.uiapi.Financial_Assumption__cUpdate.Record);
+		}
+
+		const mutationInput = {
+			Financial_Spread__c: spreadId,
+			Revenue_Growth_Percent__c: input.revenueGrowthPercent,
+			COGS_Percent_Of_Revenue__c: input.cogsPercentOfRevenue,
+			OpEx_Growth_Percent__c: input.opexGrowthPercent,
+		};
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Assumption__cCreate: { Record: AssumptionNode } } }>(
+			CREATE_ASSUMPTIONS,
+			{ input: mutationInput },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to create assumptions for spread ${spreadId}: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+		return mapAssumptionNode(response.data.uiapi.Financial_Assumption__cCreate.Record);
 	}
 }

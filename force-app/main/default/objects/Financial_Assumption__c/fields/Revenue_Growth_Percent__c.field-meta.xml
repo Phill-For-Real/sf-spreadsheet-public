@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Revenue_Growth_Percent__c</fullName>
+    <label>Revenue Growth %</label>
+    <type>Percent</type>
+    <precision>5</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <description>Global year-over-year revenue growth rate assumption applied to every Projected period on this spread, e.g. 5 means 5%. Revenue(Projected period) = Revenue(immediately preceding period by Sequence__c) * (1 + this/100), chained across consecutive Projected periods so period 3 builds on period 2's own projected value rather than skipping back to the last historical period — see editing/projectionEngine.ts.</description>
+</CustomField>

@@ -1,4 +1,6 @@
 import type {
+	AssumptionsInput,
+	FinancialAssumptions,
 	FinancialSpreadRepository,
 	LineItemTemplateRow,
 	LineValue,
@@ -114,5 +116,15 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		}
 
 		return { successes, failures };
+	}
+
+	async getAssumptions(spreadId: string): Promise<FinancialAssumptions | null> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.getAssumptionsForSpread(spreadId) ?? null;
+	}
+
+	async saveAssumptions(spreadId: string, input: AssumptionsInput, existingAssumptionId?: string): Promise<FinancialAssumptions> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.upsertAssumptions(spreadId, input, existingAssumptionId);
 	}
 }
