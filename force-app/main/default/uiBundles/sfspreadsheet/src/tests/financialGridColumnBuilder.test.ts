@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useDraftStore } from "../editing/draftStore";
-import { evaluateRowForPeriod, type FinancialGridRowData } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
+import { buildPeriodColumn, evaluateRowForPeriod, type FinancialGridRowData } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
 import { INCOME_STATEMENT_TEMPLATE, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
 import type { Period } from "../types/financialSpread";
@@ -80,5 +80,59 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod", () => {
 		expect(totalAssets).toBe(655_000);
 		expect(totalLiabilities).toBe(295_000);
 		expect(netWorth).toBe(360_000);
+	});
+});
+
+describe("financialGridColumnBuilder: buildPeriodColumn readOnly (consolidated parent spreads)", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	// Minimal stand-ins for AG Grid's callback param objects — only `data` is
+	// read by this column's editable/valueSetter/cellClass functions.
+	function paramsFor(row: FinancialGridRowData) {
+		return { data: row } as unknown as Parameters<NonNullable<Exclude<ReturnType<typeof buildPeriodColumn>["editable"], boolean | undefined>>>[0];
+	}
+
+	it("a normal (non-consolidated) spread's plain line item column is editable", () => {
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, false);
+		const row = findRow("NET_REVENUE");
+		const editable = column.editable;
+		expect(typeof editable).toBe("function");
+		expect((editable as (p: unknown) => boolean)(paramsFor(row))).toBe(true);
+	});
+
+	it("a readOnly (consolidated parent) spread's plain line item column is never editable, even though the row itself is editable", () => {
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, true);
+		const row = findRow("NET_REVENUE");
+		const editable = column.editable;
+		expect((editable as (p: unknown) => boolean)(paramsFor(row))).toBe(false);
+	});
+
+	it("a readOnly column's valueSetter refuses to write to the draft store, regardless of the row", () => {
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, true);
+		const row = findRow("NET_REVENUE");
+		const valueSetter = column.valueSetter as (p: unknown) => boolean;
+
+		const result = valueSetter({ data: row, newValue: 999_999 });
+
+		expect(result).toBe(false);
+		const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: PERIOD.periodId, fieldApiName: "NET_REVENUE" });
+		expect(cell.isDirty).toBe(false);
+	});
+
+	it("a readOnly column's cellClass always marks the cell spreadsheet-cell--readonly, even for an otherwise-editable row", () => {
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, true);
+		const row = findRow("NET_REVENUE");
+		const cellClass = column.cellClass as (p: unknown) => string[];
+
+		expect(cellClass(paramsFor(row))).toContain("spreadsheet-cell--readonly");
 	});
 });

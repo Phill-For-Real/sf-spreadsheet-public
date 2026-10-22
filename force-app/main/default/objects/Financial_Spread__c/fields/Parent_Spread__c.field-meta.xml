@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Parent_Spread__c</fullName>
+    <label>Parent Spread</label>
+    <type>Lookup</type>
+    <referenceTo>Financial_Spread__c</referenceTo>
+    <relationshipName>Child_Spreads</relationshipName>
+    <relationshipLabel>Child Spreads</relationshipLabel>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <required>false</required>
+    <description>Self-referencing lookup used for consolidated-spreads rollups: when populated, this spread is a "child" whose Financial_Line_Value__c data is summed into the spread identified here (see SpreadConsolidationService). Deliberately a spread-level lookup rather than derived from the Account object's own ParentId hierarchy — a finance team's consolidation grouping does not always match the CRM account hierarchy (e.g. a joint venture or an ad-hoc roll-up), and UI API GraphQL's parent-to-child traversal is capped at 1 level, which would make deriving "all descendant accounts" from Account.ParentId impractical for anything beyond one level anyway. Not required and not itself part of the Exactly_One_Subject validation rule, which only governs Account__c/Contact__c.</description>
+</CustomField>

@@ -21,6 +21,12 @@ mutation CreateSpread($input: Financial_Spread__cCreateRepresentation!) {
 				Spread_Label__c {
 					value
 				}
+				Parent_Spread__c {
+					value
+				}
+				Is_Consolidated__c {
+					value
+				}
 			}
 		}
 	}

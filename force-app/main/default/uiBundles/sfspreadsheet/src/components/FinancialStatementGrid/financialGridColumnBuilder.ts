@@ -128,7 +128,17 @@ function formatCurrency(value: unknown): string {
  * editing/financialSaveCoordinator.ts's header comment for why that key
  * convention is safe to reuse from the flat-grid editing engine unchanged.
  */
-export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[]): ColDef<FinancialGridRowData> {
+/**
+ * `readOnly` is true for a consolidated parent spread (see
+ * SpreadSummary.isConsolidated) — its values are a computed roll-up of
+ * child spreads, so the grid must never produce an editable draft for it in
+ * the first place. This is enforced here, at the grid's own `editable`/
+ * `valueSetter` layer, rather than by trying to block the save path after
+ * the fact — the autosave coordinator has no way to distinguish "the user
+ * intentionally edited this" from "a draft slipped in some other way," so
+ * the only safe place to stop it is before a draft can ever be created.
+ */
+export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[], readOnly = false): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
 		headerName: period.label,
@@ -137,12 +147,12 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 		filter: false,
 		minWidth: 140,
 		type: "rightAligned",
-		editable: (params) => !!params.data && !params.data.isCalculated && params.data.isEditable,
+		editable: (params) => !readOnly && !!params.data && !params.data.isCalculated && params.data.isEditable,
 		cellClass: (params) => {
 			const classes: string[] = [];
 			const row = params.data;
 			if (!row) return classes;
-			if (row.isCalculated || !row.isEditable) classes.push("spreadsheet-cell--readonly");
+			if (readOnly || row.isCalculated || !row.isEditable) classes.push("spreadsheet-cell--readonly");
 			if (!row.isCalculated) {
 				const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 				if (cell.isDirty) classes.push("spreadsheet-cell--dirty");
@@ -159,7 +169,7 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 		},
 		valueSetter: (params) => {
 			const row = params.data;
-			if (!row || row.isCalculated || !row.isEditable) return false;
+			if (readOnly || !row || row.isCalculated || !row.isEditable) return false;
 			useDraftStore.getState().setCellValue(
 				{ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code },
 				params.newValue === "" ? null : params.newValue,
@@ -171,13 +181,14 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 		tooltipValueGetter: (params) => {
 			const row = params.data;
 			if (!row || row.isCalculated) return undefined;
+			if (readOnly) return "This spread is a consolidation of child accounts — edit values on the child spread instead.";
 			const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 			return cell.errors.length > 0 ? cell.errors.join(" ") : undefined;
 		},
 	};
 }
 
-export function buildFinancialColumnDefs(periods: Period[], templateRows: LineItemTemplateRow[]): ColDef<FinancialGridRowData>[] {
+export function buildFinancialColumnDefs(periods: Period[], templateRows: LineItemTemplateRow[], readOnly = false): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
-	return [buildLineItemLabelColumn(), ...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows))];
+	return [buildLineItemLabelColumn(), ...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows, readOnly))];
 }
