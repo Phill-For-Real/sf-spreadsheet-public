@@ -15,6 +15,8 @@ export interface FinancialStatementGridProps {
 	templateRows: LineItemTemplateRow[];
 	periods: Period[];
 	loading: boolean;
+	/** True for a consolidated parent spread — see financialGridColumnBuilder.ts's buildPeriodColumn for why this must gate editability at the column-definition level rather than after the fact. */
+	readOnly?: boolean;
 	/**
 	 * Common-size ("vertical") analysis toggle, owned by
 	 * FinancialStatementWorkbench.tsx and threaded straight through to
@@ -40,7 +42,14 @@ export interface FinancialStatementGridProps {
  * line items x a handful of periods) doesn't carry the same "thousands of
  * cells" case that motivated building that machinery for SpreadsheetGrid.
  */
-export function FinancialStatementGrid({ statementType, templateRows, periods, loading, isVerticalAnalysis = false }: FinancialStatementGridProps) {
+export function FinancialStatementGrid({
+	statementType,
+	templateRows,
+	periods,
+	loading,
+	readOnly = false,
+	isVerticalAnalysis = false,
+}: FinancialStatementGridProps) {
 	const sortedRows: FinancialGridRowData[] = useMemo(
 		() => [...templateRows].sort((a, b) => a.sortOrder - b.sortOrder),
 		[templateRows],
@@ -79,8 +88,8 @@ export function FinancialStatementGrid({ statementType, templateRows, periods, l
 	);
 
 	const columnDefs: ColDef<FinancialGridRowData>[] = useMemo(
-		() => buildFinancialColumnDefs(periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection),
-		[periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection],
+		() => buildFinancialColumnDefs(periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection, readOnly),
+		[periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection, readOnly],
 	);
 
 	const drafts = useDraftStore((s) => s.drafts);

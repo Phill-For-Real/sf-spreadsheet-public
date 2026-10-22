@@ -375,12 +375,22 @@ export function formatCommonSizePercent(rawValue: unknown, baseValue: number | n
  * built-in cell editor shows/accepts that same raw value when a cell is
  * double-clicked, toggle on or off (see FinancialStatementGrid.tsx's header
  * comment for why no custom cellEditor/valueParser is needed for this).
+ *
+ * `readOnly` is true for a consolidated parent spread (see
+ * SpreadSummary.isConsolidated) — its values are a computed roll-up of
+ * child spreads, so the grid must never produce an editable draft for it in
+ * the first place. This is enforced here, at the grid's own `editable`/
+ * `valueSetter` layer, rather than by trying to block the save path after
+ * the fact — the autosave coordinator has no way to distinguish "the user
+ * intentionally edited this" from "a draft slipped in some other way," so
+ * the only safe place to stop it is before a draft can ever be created.
  */
 export function buildPeriodColumn(
 	period: Period,
 	allRows: FinancialGridRowData[],
 	statementType: string,
 	isVerticalAnalysis: boolean,
+	readOnly = false,
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
@@ -390,12 +400,12 @@ export function buildPeriodColumn(
 		filter: false,
 		minWidth: 140,
 		type: "rightAligned",
-		editable: (params) => !!params.data && !params.data.isCalculated && params.data.isEditable,
+		editable: (params) => !readOnly && !!params.data && !params.data.isCalculated && params.data.isEditable,
 		cellClass: (params) => {
 			const classes: string[] = [];
 			const row = params.data;
 			if (!row) return classes;
-			if (row.isCalculated || !row.isEditable) classes.push("spreadsheet-cell--readonly");
+			if (readOnly || row.isCalculated || !row.isEditable) classes.push("spreadsheet-cell--readonly");
 			if (!row.isCalculated) {
 				const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 				if (cell.isDirty) classes.push("spreadsheet-cell--dirty");
@@ -412,7 +422,7 @@ export function buildPeriodColumn(
 		},
 		valueSetter: (params) => {
 			const row = params.data;
-			if (!row || row.isCalculated || !row.isEditable) return false;
+			if (readOnly || !row || row.isCalculated || !row.isEditable) return false;
 			useDraftStore.getState().setCellValue(
 				{ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code },
 				params.newValue === "" ? null : params.newValue,
@@ -431,6 +441,7 @@ export function buildPeriodColumn(
 		tooltipValueGetter: (params) => {
 			const row = params.data;
 			if (!row || row.isCalculated) return undefined;
+			if (readOnly) return "This spread is a consolidation of child accounts — edit values on the child spread instead.";
 			const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 			return cell.errors.length > 0 ? cell.errors.join(" ") : undefined;
 		},
@@ -450,7 +461,10 @@ export function buildPeriodColumn(
  * threaded through to each period column for the common-size (%) toggle —
  * see buildPeriodColumn's header comment — and have no effect on the
  * variance columns, which always show a $ / % change regardless of
- * common-size mode.
+ * common-size mode. `readOnly` (see buildPeriodColumn's header comment)
+ * forces every period column non-editable for a consolidated parent spread
+ * — variance columns are always read-only regardless, so `readOnly` has no
+ * effect on them either.
  */
 export function buildFinancialColumnDefs(
 	periods: Period[],
@@ -459,6 +473,7 @@ export function buildFinancialColumnDefs(
 	isVerticalAnalysis = false,
 	collapsedSectionCodes: ReadonlySet<string> = new Set(),
 	onToggleSection: (code: string) => void = () => {},
+	readOnly = false,
 ): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
 
@@ -467,7 +482,7 @@ export function buildFinancialColumnDefs(
 		if (index > 0) {
 			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows));
 		}
-		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis));
+		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly));
 	});
 
 	return columns;

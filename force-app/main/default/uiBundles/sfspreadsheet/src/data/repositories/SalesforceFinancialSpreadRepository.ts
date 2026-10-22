@@ -1,5 +1,6 @@
 import { createDataSDK } from "@salesforce/sdk-data";
 import type {
+	ConsolidationResult,
 	FinancialSpreadRepository,
 	LineItemTemplateRow,
 	LineValue,
@@ -32,6 +33,7 @@ import GET_PERIODS_FOR_SPREAD from "../graphql/financialSpread/getPeriodsForSpre
 import GET_LINE_VALUES_FOR_PERIODS from "../graphql/financialSpread/getLineValuesForPeriods.graphql?raw";
 import CREATE_SPREAD from "../graphql/financialSpread/createSpread.graphql?raw";
 import CREATE_PERIOD from "../graphql/financialSpread/createPeriod.graphql?raw";
+import LIST_CONSOLIDATION_CANDIDATES from "../graphql/financialSpread/listConsolidationCandidates.graphql?raw";
 
 /** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
 const MUTATION_BATCH_SIZE = 20;
@@ -70,6 +72,16 @@ interface LineValueConnectionResponse {
  * via data/metadata/financialLineItemService.ts, since CMTs aren't reachable
  * via GraphQL/UI API REST, and the classic SOQL REST query endpoint doesn't
  * work from a UI Bundle session (sdk.fetch?.() doesn't support it).
+ *
+ * `consolidateSpread` is the one deliberate, explicitly-approved exception
+ * to "business records go through GraphQL exclusively": it calls the
+ * SpreadConsolidationService Apex REST endpoint
+ * (`/services/apexrest/SpreadConsolidation`), because aggregating
+ * Financial_Line_Value__c across potentially dozens of child spreads is
+ * impractical as client-side GraphQL round-trips. See
+ * SpreadConsolidationService.cls's header comment for the full rationale —
+ * this exception is scoped to that one operation and must not be read as
+ * license to use Apex for any other business-record access in this app.
  */
 export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepository {
 	async listSpreadsForSubject(subject: SubjectRef): Promise<SpreadSummary[]> {
@@ -245,5 +257,46 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 			successes: batchResults.flatMap((r) => r.successes),
 			failures: batchResults.flatMap((r) => r.failures),
 		};
+	}
+
+	async listConsolidationCandidates(excludeSpreadId: string, searchTerm = ""): Promise<SpreadSummary[]> {
+		const sdk = await createDataSDK();
+		const labelTerm = `%${searchTerm}%`;
+		const response = await sdk.graphql?.<SpreadConnectionResponse>(LIST_CONSOLIDATION_CANDIDATES, { excludeSpreadId, labelTerm });
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to load consolidation candidates: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = response.data?.uiapi?.query?.Financial_Spread__c?.edges ?? [];
+		return edges
+			.filter((edge): edge is { node: SpreadNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapSpreadNode(edge.node));
+	}
+
+	/**
+	 * Calls the SpreadConsolidationService Apex REST endpoint — see this
+	 * class's header comment and SpreadConsolidationService.cls for why
+	 * this one operation is an approved exception to GraphQL-only business
+	 * record access. Request/response DTOs are camelCase to match the Apex
+	 * side's own naming (Apex rejects `__c`-suffixed identifiers as
+	 * user-declared member names), matching financialLineItemService.ts's
+	 * convention.
+	 */
+	async consolidateSpread(parentSpreadId: string, childSpreadIds: string[]): Promise<ConsolidationResult> {
+		const sdk = await createDataSDK();
+		const response = await sdk.fetch?.("/services/apexrest/SpreadConsolidation", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ parentSpreadId, childSpreadIds }),
+		});
+		if (!response) {
+			throw new Error("Salesforce REST is unavailable in this runtime surface.");
+		}
+		const result = (await response.json()) as ConsolidationResult;
+		if (!response.ok || !result.success) {
+			throw new Error(result.message || `Consolidation request failed with status ${response.status}.`);
+		}
+		return result;
 	}
 }

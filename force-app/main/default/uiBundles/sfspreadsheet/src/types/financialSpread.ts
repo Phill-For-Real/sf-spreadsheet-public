@@ -36,6 +36,10 @@ export interface SpreadSummary {
 	statementCategory: string;
 	status: SpreadStatus;
 	label: string;
+	/** Set when this spread rolls up into another spread (Parent_Spread__c) — this spread is a "child" contributing to a consolidation. */
+	parentSpreadId?: string;
+	/** True once SpreadConsolidationService has aggregated at least one set of child spreads onto this spread. A consolidated spread's grid is strictly read-only — see FinancialStatementWorkbench.tsx — because its values are a computed roll-up, not something a user should hand-edit (an edit would just be silently overwritten by the next "Generate Consolidation" run). */
+	isConsolidated: boolean;
 }
 
 export type PeriodType = "Historical" | "Interim" | "Projected";
@@ -105,6 +109,13 @@ export interface LineValueSaveResult {
 	failures: LineValueSaveFailure[];
 }
 
+export interface ConsolidationResult {
+	success: boolean;
+	periodsWritten: number;
+	lineValuesWritten: number;
+	message: string;
+}
+
 /**
  * The data-access contract for financial spreading, parallel to
  * RecordRepository (types/query.ts) but intentionally separate — see this
@@ -121,4 +132,25 @@ export interface FinancialSpreadRepository {
 	createSpread(subject: SubjectRef, input: NewSpreadInput): Promise<SpreadSummary>;
 	createPeriod(spreadId: string, input: NewPeriodInput): Promise<Period>;
 	saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult>;
+	/**
+	 * Lists Business-category spreads eligible to be picked as a
+	 * consolidation child of `excludeSpreadId` (the spread being created, or
+	 * the already-created parent) — i.e. candidates for the "Consolidate
+	 * Child Accounts" picker, optionally narrowed by `searchTerm` matched
+	 * against the spread's own label (same type-ahead idiom as
+	 * subjectSearchService.ts). Deliberately not scoped to any particular
+	 * Account hierarchy (see Parent_Spread__c's field description): the
+	 * picker lists spreads by label, and the user decides which ones belong
+	 * together.
+	 */
+	listConsolidationCandidates(excludeSpreadId: string, searchTerm?: string): Promise<SpreadSummary[]>;
+	/**
+	 * Aggregates the given child spreads' Financial_Line_Value__c data
+	 * (grouped by matching period label/end date and line item code, summed)
+	 * onto `parentSpreadId`, marking it as a consolidated (read-only) parent
+	 * and linking each child's Parent_Spread__c back to it. Idempotent: a
+	 * second run with the same or an expanded child set re-sums and
+	 * upserts rather than duplicating periods/values.
+	 */
+	consolidateSpread(parentSpreadId: string, childSpreadIds: string[]): Promise<ConsolidationResult>;
 }
