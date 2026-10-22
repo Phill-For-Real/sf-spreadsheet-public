@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Checkbox } from "../../components/ui/checkbox";
 import { Label } from "../../components/ui/label";
+import { Switch } from "../../components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import {
 	Dialog,
@@ -68,6 +69,16 @@ export default function FinancialStatementWorkbench() {
 	const [newPeriodLabel, setNewPeriodLabel] = useState("");
 	const [newPeriodEndDate, setNewPeriodEndDate] = useState("");
 	const [newPeriodType, setNewPeriodType] = useState<PeriodType>("Historical");
+	/**
+	 * Common-size ("vertical") analysis toggle — purely a display-layer
+	 * concern threaded down to FinancialStatementGrid/buildPeriodColumn (see
+	 * financialGridColumnBuilder.ts's header comment). Never touches
+	 * draftStore data: the Income Statement renders as % of Net Revenue and
+	 * the Balance Sheet as % of Total Assets while this is on, but every
+	 * cell's underlying value getter/setter keeps reading and writing raw
+	 * dollar amounts, so toggling it never alters what gets saved.
+	 */
+	const [isVerticalAnalysis, setIsVerticalAnalysis] = useState(false);
 
 	// "Generate Consolidation" dialog state — lets the user (re-)run
 	// SpreadConsolidationService against this spread as the parent, picking
@@ -252,6 +263,12 @@ export default function FinancialStatementWorkbench() {
 					<span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Consolidated (read-only)</span>
 				)}
 				<div className="ml-auto flex items-center gap-2">
+					<div className="flex items-center gap-2 pr-2">
+						<Switch id="common-size-toggle" checked={isVerticalAnalysis} onCheckedChange={setIsVerticalAnalysis} />
+						<Label htmlFor="common-size-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
+							Common-size (%) view
+						</Label>
+					</div>
 					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo">
 						<Undo2 className="size-4" />
 					</Button>
@@ -321,6 +338,7 @@ export default function FinancialStatementWorkbench() {
 							periods={periods}
 							loading={loading}
 							readOnly={isConsolidatedParent}
+							isVerticalAnalysis={isVerticalAnalysis}
 						/>
 					</div>
 				))}
