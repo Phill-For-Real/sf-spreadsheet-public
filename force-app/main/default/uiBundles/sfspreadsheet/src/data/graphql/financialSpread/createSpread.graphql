@@ -1,0 +1,27 @@
+mutation CreateSpread($input: Financial_Spread__cCreateRepresentation!) {
+	uiapi {
+		Financial_Spread__cCreate(input: { Financial_Spread__c: $input }) {
+			Record {
+				Id
+				Account__c {
+					value
+				}
+				Contact__c {
+					value
+				}
+				Related_Opportunity__c {
+					value
+				}
+				Statement_Category__c {
+					value
+				}
+				Status__c {
+					value
+				}
+				Spread_Label__c {
+					value
+				}
+			}
+		}
+	}
+}

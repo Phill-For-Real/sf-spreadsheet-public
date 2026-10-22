@@ -1,0 +1,28 @@
+query GetPeriodsForSpread($spreadId: ID!) {
+	uiapi {
+		query {
+			Financial_Period__c(where: { Financial_Spread__c: { eq: $spreadId } }, orderBy: { Sequence__c: { order: ASC } }, first: 200) {
+				edges {
+					node {
+						Id
+						Financial_Spread__c @optional {
+							value
+						}
+						Period_Label__c @optional {
+							value
+						}
+						Period_End_Date__c @optional {
+							value
+						}
+						Period_Type__c @optional {
+							value
+						}
+						Sequence__c @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}

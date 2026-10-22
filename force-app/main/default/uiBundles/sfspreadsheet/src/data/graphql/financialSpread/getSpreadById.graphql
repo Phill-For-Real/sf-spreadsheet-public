@@ -1,0 +1,31 @@
+query GetSpreadById($spreadId: ID!) {
+	uiapi {
+		query {
+			Financial_Spread__c(where: { Id: { eq: $spreadId } }, first: 1) {
+				edges {
+					node {
+						Id
+						Account__c @optional {
+							value
+						}
+						Contact__c @optional {
+							value
+						}
+						Related_Opportunity__c @optional {
+							value
+						}
+						Statement_Category__c @optional {
+							value
+						}
+						Status__c @optional {
+							value
+						}
+						Spread_Label__c @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}

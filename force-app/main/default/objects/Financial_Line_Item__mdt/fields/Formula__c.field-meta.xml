@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Formula__c</fullName>
+    <label>Formula</label>
+    <type>Text</type>
+    <length>255</length>
+    <required>false</required>
+    <description>Simple grammar only, evaluated client-side by editing/formulaEvaluator.ts: "CODE1 + CODE2 - CODE3", referencing other rows' Code__c within the same statement/period. No parentheses, no multiplication/division — a fuller expression language is an explicit non-goal. Null for plain LineItem/SectionHeader rows.</description>
+</CustomField>

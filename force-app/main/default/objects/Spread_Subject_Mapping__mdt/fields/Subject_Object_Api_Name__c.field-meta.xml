@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Subject_Object_Api_Name__c</fullName>
+    <label>Subject Object API Name</label>
+    <type>Text</type>
+    <length>80</length>
+    <required>true</required>
+    <description>The object API name a Financial_Spread__c subject can be (e.g. "Account", "Contact"), matching the SubjectRef.objectApiName used throughout the TypeScript data layer. Adding a new subject type means adding a new Lookup field on Financial_Spread__c plus rows here with this value — no code changes beyond the one subjectFieldResolver.ts case.</description>
+</CustomField>

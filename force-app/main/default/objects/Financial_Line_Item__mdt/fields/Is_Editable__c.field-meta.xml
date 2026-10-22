@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Editable__c</fullName>
+    <label>Is Editable</label>
+    <type>Checkbox</type>
+    <defaultValue>true</defaultValue>
+    <description>False for any calculated/header/subtotal/total row; true for plain line items a user can type a value into.</description>
+</CustomField>

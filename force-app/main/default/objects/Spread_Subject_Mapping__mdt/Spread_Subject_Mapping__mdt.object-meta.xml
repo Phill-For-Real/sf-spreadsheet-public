@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Spread Subject Mapping</label>
+    <pluralLabel>Spread Subject Mappings</pluralLabel>
+    <visibility>Public</visibility>
+    <description>Maps a Financial_Spread__c subject's object type (Account, Contact, or any future subject type) to which statement types apply to it, so the mapping of "Account -> Business statements, Contact -> Personal statement" is data, not an if-statement. Read at runtime via data/metadata/financialLineItemService.ts through the SOQL REST query endpoint.</description>
+</CustomObject>

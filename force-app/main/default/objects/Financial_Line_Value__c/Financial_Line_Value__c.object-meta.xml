@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Financial Line Value</label>
+    <pluralLabel>Financial Line Values</pluralLabel>
+    <nameField>
+        <label>Line Value Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>FLV-{00000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

@@ -1,0 +1,24 @@
+mutation CreatePeriod($input: Financial_Period__cCreateRepresentation!) {
+	uiapi {
+		Financial_Period__cCreate(input: { Financial_Period__c: $input }) {
+			Record {
+				Id
+				Financial_Spread__c {
+					value
+				}
+				Period_Label__c {
+					value
+				}
+				Period_End_Date__c {
+					value
+				}
+				Period_Type__c {
+					value
+				}
+				Sequence__c {
+					value
+				}
+			}
+		}
+	}
+}

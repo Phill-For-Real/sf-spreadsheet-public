@@ -1,0 +1,19 @@
+query SearchSubjectContacts($term: String!) {
+	uiapi {
+		query {
+			Contact(where: { or: [{ FirstName: { like: $term } }, { LastName: { like: $term } }] }, first: 10) {
+				edges {
+					node {
+						Id
+						FirstName @optional {
+							value
+						}
+						LastName @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Statement_Category__c</fullName>
+    <label>Statement Category</label>
+    <type>Text</type>
+    <length>80</length>
+    <required>false</required>
+    <description>Denormalized copy of the subject's category (e.g. "Business" or "Guarantor"), resolved from Spread_Subject_Mapping__mdt at creation time, stored here for fast list filtering without re-deriving it from the subject's object type on every query. Not the source of truth — Spread_Subject_Mapping__mdt is.</description>
+</CustomField>

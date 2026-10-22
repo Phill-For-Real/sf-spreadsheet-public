@@ -1,0 +1,249 @@
+import { createDataSDK } from "@salesforce/sdk-data";
+import type {
+	FinancialSpreadRepository,
+	LineItemTemplateRow,
+	LineValue,
+	LineValueChange,
+	LineValueSaveFailure,
+	LineValueSaveResult,
+	NewPeriodInput,
+	NewSpreadInput,
+	Period,
+	SpreadSummary,
+	SubjectRef,
+} from "../../types/financialSpread";
+import { getApplicableStatementTypes, getLineItemTemplate } from "../metadata/financialLineItemService";
+import {
+	mapLineValueNode,
+	mapPeriodNode,
+	mapSpreadNode,
+	type LineValueNode,
+	type PeriodNode,
+	type SpreadNode,
+} from "../mappers/financialSpreadMapper";
+import { subjectFieldFor } from "../financialSpread/subjectFieldResolver";
+import { buildFinancialLineValueMutation } from "../graphql/buildFinancialLineValueMutation";
+import { chunk, runWithBoundedConcurrency } from "./concurrency";
+
+import SEARCH_SPREADS_BY_ACCOUNT from "../graphql/financialSpread/searchSpreadsByAccount.graphql?raw";
+import SEARCH_SPREADS_BY_CONTACT from "../graphql/financialSpread/searchSpreadsByContact.graphql?raw";
+import GET_SPREAD_BY_ID from "../graphql/financialSpread/getSpreadById.graphql?raw";
+import GET_PERIODS_FOR_SPREAD from "../graphql/financialSpread/getPeriodsForSpread.graphql?raw";
+import GET_LINE_VALUES_FOR_PERIODS from "../graphql/financialSpread/getLineValuesForPeriods.graphql?raw";
+import CREATE_SPREAD from "../graphql/financialSpread/createSpread.graphql?raw";
+import CREATE_PERIOD from "../graphql/financialSpread/createPeriod.graphql?raw";
+
+/** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
+const MUTATION_BATCH_SIZE = 20;
+const MUTATION_CONCURRENCY = 3;
+
+interface SpreadConnectionResponse {
+	uiapi: {
+		query: {
+			Financial_Spread__c: { edges: ({ node: SpreadNode } | null)[] | null } | null;
+		};
+	};
+}
+
+interface PeriodConnectionResponse {
+	uiapi: {
+		query: {
+			Financial_Period__c: { edges: ({ node: PeriodNode } | null)[] | null } | null;
+		};
+	};
+}
+
+interface LineValueConnectionResponse {
+	uiapi: {
+		query: {
+			Financial_Line_Value__c: { edges: ({ node: LineValueNode } | null)[] | null } | null;
+		};
+	};
+}
+
+/**
+ * Real Salesforce-backed implementation of `FinancialSpreadRepository`.
+ * Business records (Financial_Spread__c, Financial_Period__c,
+ * Financial_Line_Value__c) go through GraphQL exclusively, same as
+ * SalesforceRecordRepository; the two Custom Metadata Type reads
+ * (line-item templates, subject mapping) go through an Apex REST endpoint
+ * via data/metadata/financialLineItemService.ts, since CMTs aren't reachable
+ * via GraphQL/UI API REST, and the classic SOQL REST query endpoint doesn't
+ * work from a UI Bundle session (sdk.fetch?.() doesn't support it).
+ */
+export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepository {
+	async listSpreadsForSubject(subject: SubjectRef): Promise<SpreadSummary[]> {
+		const sdk = await createDataSDK();
+		const query = subject.objectApiName === "Account" ? SEARCH_SPREADS_BY_ACCOUNT : SEARCH_SPREADS_BY_CONTACT;
+		const variableName = subject.objectApiName === "Account" ? "accountId" : "contactId";
+
+		const response = await sdk.graphql?.<SpreadConnectionResponse>(query, { [variableName]: subject.recordId });
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to load spreads for ${subject.objectApiName} ${subject.recordId}: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = response.data?.uiapi?.query?.Financial_Spread__c?.edges ?? [];
+		return edges
+			.filter((edge): edge is { node: SpreadNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapSpreadNode(edge.node));
+	}
+
+	async getSpread(spreadId: string): Promise<SpreadSummary | null> {
+		const sdk = await createDataSDK();
+		const response = await sdk.graphql?.<SpreadConnectionResponse>(GET_SPREAD_BY_ID, { spreadId });
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to load spread ${spreadId}: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = response.data?.uiapi?.query?.Financial_Spread__c?.edges ?? [];
+		const firstEdge = edges.find((edge): edge is { node: SpreadNode } => edge !== null && edge.node !== null);
+		return firstEdge ? mapSpreadNode(firstEdge.node) : null;
+	}
+
+	async loadSpread(spreadId: string): Promise<{ periods: Period[]; values: LineValue[] }> {
+		const sdk = await createDataSDK();
+
+		const periodsResponse = await sdk.graphql?.<PeriodConnectionResponse>(GET_PERIODS_FOR_SPREAD, { spreadId });
+		if (!periodsResponse) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (periodsResponse.errors?.length) {
+			throw new Error(`Failed to load periods for spread ${spreadId}: ${periodsResponse.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const periodEdges = periodsResponse.data?.uiapi?.query?.Financial_Period__c?.edges ?? [];
+		const periods = periodEdges
+			.filter((edge): edge is { node: PeriodNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapPeriodNode(edge.node));
+
+		if (periods.length === 0) {
+			return { periods: [], values: [] };
+		}
+
+		const periodIds = periods.map((p) => p.periodId);
+		const valuesResponse = await sdk.graphql?.<LineValueConnectionResponse>(GET_LINE_VALUES_FOR_PERIODS, { periodIds });
+		if (!valuesResponse) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (valuesResponse.errors?.length) {
+			throw new Error(`Failed to load line values for spread ${spreadId}: ${valuesResponse.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const valueEdges = valuesResponse.data?.uiapi?.query?.Financial_Line_Value__c?.edges ?? [];
+		const values = valueEdges
+			.filter((edge): edge is { node: LineValueNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapLineValueNode(edge.node));
+
+		return { periods, values };
+	}
+
+	async getApplicableStatementTypes(subjectObjectApiName: string): Promise<string[]> {
+		return getApplicableStatementTypes(subjectObjectApiName);
+	}
+
+	async getLineItemTemplate(statementType: string): Promise<LineItemTemplateRow[]> {
+		return getLineItemTemplate(statementType);
+	}
+
+	async createSpread(subject: SubjectRef, input: NewSpreadInput): Promise<SpreadSummary> {
+		const sdk = await createDataSDK();
+		const subjectField = subjectFieldFor(subject.objectApiName);
+
+		const mutationInput: Record<string, unknown> = {
+			[subjectField]: subject.recordId,
+			Spread_Label__c: input.label,
+			Statement_Category__c: input.statementCategory,
+			Status__c: "Draft",
+		};
+		if (input.relatedOpportunityId) {
+			mutationInput.Related_Opportunity__c = input.relatedOpportunityId;
+		}
+
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Spread__cCreate: { Record: SpreadNode } } }>(
+			CREATE_SPREAD,
+			{ input: mutationInput },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to create spread: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		return mapSpreadNode(response.data.uiapi.Financial_Spread__cCreate.Record);
+	}
+
+	async createPeriod(spreadId: string, input: NewPeriodInput): Promise<Period> {
+		const sdk = await createDataSDK();
+
+		const mutationInput = {
+			Financial_Spread__c: spreadId,
+			Period_Label__c: input.label,
+			Period_End_Date__c: input.endDate,
+			Period_Type__c: input.periodType,
+			Sequence__c: input.sequence,
+		};
+
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Period__cCreate: { Record: PeriodNode } } }>(
+			CREATE_PERIOD,
+			{ input: mutationInput },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to create period: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		return mapPeriodNode(response.data.uiapi.Financial_Period__cCreate.Record);
+	}
+
+	async saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult> {
+		if (changes.length === 0) {
+			return { successes: [], failures: [] };
+		}
+
+		const sdk = await createDataSDK();
+		const batches = chunk(changes, MUTATION_BATCH_SIZE);
+
+		const batchResults = await runWithBoundedConcurrency(batches, MUTATION_CONCURRENCY, async (batch) => {
+			const { query, aliasMap } = buildFinancialLineValueMutation(batch);
+			const response = await sdk.graphql?.<Record<string, unknown>>(query);
+
+			const successes: LineValueSaveResult["successes"] = [];
+			const failures: LineValueSaveFailure[] = [];
+
+			if (!response) {
+				for (const change of batch) {
+					failures.push({ periodId: change.periodId, lineItemCode: change.lineItemCode, message: "Salesforce GraphQL is unavailable." });
+				}
+				return { successes, failures };
+			}
+
+			const errorsByAlias = new Map<string, string>();
+			for (const error of response.errors ?? []) {
+				const alias = error.path?.[error.path.length - 1];
+				if (alias) errorsByAlias.set(alias, error.message);
+			}
+
+			const data = response.data as { uiapi?: Record<string, { Record?: { Id: string } } | null> } | undefined;
+
+			for (const [alias, change] of aliasMap.entries()) {
+				const operationResult = data?.uiapi?.[alias];
+				const errorMessage = errorsByAlias.get(alias);
+
+				if (errorMessage || !operationResult?.Record) {
+					failures.push({
+						periodId: change.periodId,
+						lineItemCode: change.lineItemCode,
+						message: errorMessage ?? "Salesforce rejected this value for an unknown reason.",
+					});
+					continue;
+				}
+
+				successes.push({ periodId: change.periodId, lineItemCode: change.lineItemCode, lineValueId: operationResult.Record.Id });
+			}
+
+			return { successes, failures };
+		});
+
+		return {
+			successes: batchResults.flatMap((r) => r.successes),
+			failures: batchResults.flatMap((r) => r.failures),
+		};
+	}
+}

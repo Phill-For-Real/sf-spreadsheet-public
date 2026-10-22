@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Related_Opportunity__c</fullName>
+    <label>Related Opportunity</label>
+    <type>Lookup</type>
+    <referenceTo>Opportunity</referenceTo>
+    <relationshipName>Financial_Spreads</relationshipName>
+    <relationshipLabel>Financial Spreads</relationshipLabel>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <required>false</required>
+    <description>Optional context link to the credit/deal this spread was produced for. Not an owning relationship — a spread's lifecycle and sharing are independent of any one Opportunity, since the same borrower/guarantor spread can be reused across multiple deals.</description>
+</CustomField>

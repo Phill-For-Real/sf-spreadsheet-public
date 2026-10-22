@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Spreadsheet Workbench Access</label>
+    <description>Grants access to the Spreadsheet Workbench app, including Create/Read/Edit on the financial spreading objects</description>
+    <hasActivationRequired>false</hasActivationRequired>
+
+    <applicationVisibilities>
+        <application>Spreadsheet_Workbench</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ApiEnabled</name>
+    </userPermissions>
+
+    <classAccesses>
+        <apexClass>FinancialLineItemRestService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+
+    <objectPermissions>
+        <object>Financial_Spread__c</object>
+        <allowRead>true</allowRead>
+        <allowCreate>true</allowCreate>
+        <allowEdit>true</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>Financial_Period__c</object>
+        <allowRead>true</allowRead>
+        <allowCreate>true</allowCreate>
+        <allowEdit>true</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>Financial_Line_Value__c</object>
+        <allowRead>true</allowRead>
+        <allowCreate>true</allowCreate>
+        <allowEdit>true</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+
+    <fieldPermissions>
+        <field>Financial_Spread__c.Account__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Contact__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Related_Opportunity__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Statement_Category__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <!--
+        Status__c and Spread_Label__c are required="true" fields. Salesforce
+        rejects an explicit fieldPermissions entry for any required field —
+        "You cannot deploy to a required field" — because a required field is
+        always implicitly readable/editable to anyone with object-level
+        access; FLS doesn't apply to it. Same reasoning applies to every other
+        omission below (Period_Label__c, Period_End_Date__c, Period_Type__c,
+        Sequence__c, Line_Item_Code__c).
+    -->
+
+    <fieldPermissions>
+        <field>Financial_Line_Value__c.Value__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+
+</PermissionSet>

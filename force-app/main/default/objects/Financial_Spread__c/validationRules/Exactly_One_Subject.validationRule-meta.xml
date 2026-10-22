@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Exactly_One_Subject</fullName>
+    <active>true</active>
+    <errorConditionFormula>NOT(
+    (NOT(ISBLANK(Account__c)) &amp;&amp; ISBLANK(Contact__c)) ||
+    (ISBLANK(Account__c) &amp;&amp; NOT(ISBLANK(Contact__c)))
+)</errorConditionFormula>
+    <errorMessage>A Financial Spread must be linked to exactly one subject: either an Account or a Contact, not both and not neither.</errorMessage>
+</ValidationRule>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Label__c</fullName>
+    <label>Line Label</label>
+    <type>Text</type>
+    <length>120</length>
+    <required>true</required>
+    <description>Display label shown in the grid's row header, e.g. "Net Revenue" or "Total Current Assets".</description>
+</CustomField>

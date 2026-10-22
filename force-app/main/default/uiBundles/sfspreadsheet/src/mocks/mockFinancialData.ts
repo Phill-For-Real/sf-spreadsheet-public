@@ -1,0 +1,183 @@
+import type { Period, PeriodType, SpreadStatus, SpreadSummary } from "../types/financialSpread";
+import type { MockAccount } from "./mockDataGenerator";
+
+/**
+ * Deterministic pseudo-random generator (mulberry32), copied from
+ * mockDataGenerator.ts rather than imported, so this file has no coupling
+ * to the Opportunity/Account mock generator beyond the MockAccount type it
+ * links guarantor Contacts to.
+ */
+function mulberry32(seed: number): () => number {
+	let a = seed;
+	return function () {
+		a |= 0;
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+function pad(num: number, size: number): string {
+	return String(num).padStart(size, "0");
+}
+
+function mockId(prefix: string, index: number): string {
+	return `${prefix}${pad(index, 12)}AAA`;
+}
+
+const FIRST_NAMES = ["James", "Maria", "Robert", "Linda", "David", "Susan", "Michael", "Karen"];
+const LAST_NAMES = ["Nguyen", "Garcia", "Patel", "Kim", "O'Brien", "Rossi", "Schmidt", "Dubois"];
+
+export interface MockContact {
+	id: string;
+	firstName: string;
+	lastName: string;
+	accountId: string;
+}
+
+/** Generates one guarantor Contact per Account, so every mock Account has a linked individual to spread a Personal Financial Statement for. */
+export function generateMockContacts(accounts: MockAccount[], seed = 7): MockContact[] {
+	const rand = mulberry32(seed);
+	return accounts.map((account, i) => ({
+		id: mockId("003MOCK", i + 1),
+		firstName: FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)],
+		lastName: LAST_NAMES[Math.floor(rand() * LAST_NAMES.length)],
+		accountId: account.id,
+	}));
+}
+
+interface MockSpreadRecord extends SpreadSummary {
+	id: string;
+}
+
+type MockPeriodRecord = Period;
+
+export interface MockLineValueRecord {
+	id: string;
+	periodId: string;
+	lineItemCode: string;
+	value: number | null;
+}
+
+/**
+ * In-memory store for financial spreading mock data, mirroring the
+ * create-as-you-go nature of the real Salesforce objects (spreads/periods/
+ * values don't pre-exist — a user creates them through the UI). Seeded with
+ * one demo spread per mock Account/Contact so mock mode has something to
+ * look at immediately, matching the "mock mode supports all major
+ * operations" requirement without requiring the user to build up data from
+ * nothing first.
+ */
+export class MockFinancialDataStore {
+	spreads: MockSpreadRecord[] = [];
+	periods: MockPeriodRecord[] = [];
+	lineValues: MockLineValueRecord[] = [];
+
+	private nextSpreadSeq = 1;
+	private nextPeriodSeq = 1;
+	private nextLineValueSeq = 1;
+
+	seedDemoData(accounts: MockAccount[], contacts: MockContact[]): void {
+		const demoAccount = accounts[0];
+		const demoContact = contacts[0];
+
+		if (demoAccount) {
+			const spread = this.createSpread({ objectApiName: "Account", recordId: demoAccount.id }, {
+				label: `${demoAccount.name} - FY23-FY24 Business Spread`,
+				statementCategory: "Business",
+			});
+			const fy23 = this.createPeriod(spread.id, { label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1 });
+			const fy24 = this.createPeriod(spread.id, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 2 });
+			this.setLineValue(fy23.periodId, "NET_REVENUE", 1_250_000);
+			this.setLineValue(fy23.periodId, "COGS", 700_000);
+			this.setLineValue(fy23.periodId, "OPEX", 320_000);
+			this.setLineValue(fy23.periodId, "DandA", 45_000);
+			this.setLineValue(fy24.periodId, "NET_REVENUE", 1_480_000);
+			this.setLineValue(fy24.periodId, "COGS", 810_000);
+			this.setLineValue(fy24.periodId, "OPEX", 365_000);
+			this.setLineValue(fy24.periodId, "DandA", 52_000);
+		}
+
+		if (demoContact) {
+			const spread = this.createSpread({ objectApiName: "Contact", recordId: demoContact.id }, {
+				label: `${demoContact.firstName} ${demoContact.lastName} - Guarantor PFS`,
+				statementCategory: "Guarantor",
+			});
+			const current = this.createPeriod(spread.id, { label: "Current", endDate: new Date().toISOString().slice(0, 10), periodType: "Interim", sequence: 1 });
+			this.setLineValue(current.periodId, "PFS_CASH", 85_000);
+			this.setLineValue(current.periodId, "PFS_REAL_ESTATE", 450_000);
+			this.setLineValue(current.periodId, "PFS_INVESTMENTS", 120_000);
+			this.setLineValue(current.periodId, "PFS_MORTGAGES", 280_000);
+			this.setLineValue(current.periodId, "PFS_OTHER_LIAB", 15_000);
+		}
+	}
+
+	listSpreadsForSubject(objectApiName: string, recordId: string): MockSpreadRecord[] {
+		return this.spreads.filter((s) => s.subject.objectApiName === objectApiName && s.subject.recordId === recordId);
+	}
+
+	getSpread(spreadId: string): MockSpreadRecord | undefined {
+		return this.spreads.find((s) => s.id === spreadId);
+	}
+
+	createSpread(
+		subject: { objectApiName: string; recordId: string },
+		input: { label: string; statementCategory: string; relatedOpportunityId?: string },
+	): MockSpreadRecord {
+		const id = mockId("a0ZMOCK", this.nextSpreadSeq++);
+		const spread: MockSpreadRecord = {
+			id,
+			spreadId: id,
+			subject,
+			relatedOpportunityId: input.relatedOpportunityId,
+			statementCategory: input.statementCategory,
+			status: "Draft" as SpreadStatus,
+			label: input.label,
+		};
+		this.spreads.push(spread);
+		return spread;
+	}
+
+	createPeriod(spreadId: string, input: { label: string; endDate: string; periodType: PeriodType; sequence: number }): MockPeriodRecord {
+		const periodId = mockId("a1ZMOCK", this.nextPeriodSeq++);
+		const period: MockPeriodRecord = {
+			periodId,
+			spreadId,
+			label: input.label,
+			endDate: input.endDate,
+			periodType: input.periodType,
+			sequence: input.sequence,
+		};
+		this.periods.push(period);
+		return period;
+	}
+
+	getPeriodsForSpread(spreadId: string): MockPeriodRecord[] {
+		return this.periods.filter((p) => p.spreadId === spreadId).sort((a, b) => a.sequence - b.sequence);
+	}
+
+	getLineValuesForPeriods(periodIds: string[]): MockLineValueRecord[] {
+		const idSet = new Set(periodIds);
+		return this.lineValues.filter((v) => idSet.has(v.periodId));
+	}
+
+	private setLineValue(periodId: string, lineItemCode: string, value: number): void {
+		const id = mockId("a2ZMOCK", this.nextLineValueSeq++);
+		this.lineValues.push({ id, periodId, lineItemCode, value });
+	}
+
+	/** Creates or updates a Financial_Line_Value__c-equivalent for one (period, code) pair, returning the resulting record ID. Mirrors the real repository's create-vs-update branching driven by an existing ID. */
+	upsertLineValue(periodId: string, lineItemCode: string, value: number | null, existingId?: string): string {
+		if (existingId) {
+			const existing = this.lineValues.find((v) => v.id === existingId);
+			if (existing) {
+				existing.value = value;
+				return existing.id;
+			}
+		}
+		const id = mockId("a2ZMOCK", this.nextLineValueSeq++);
+		this.lineValues.push({ id, periodId, lineItemCode, value });
+		return id;
+	}
+}

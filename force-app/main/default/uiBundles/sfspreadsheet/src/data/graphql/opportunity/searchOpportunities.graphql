@@ -1,0 +1,60 @@
+query SearchOpportunities($first: Int, $after: String, $where: Opportunity_Filter, $orderBy: Opportunity_OrderBy) {
+	uiapi {
+		query {
+			Opportunity(first: $first, after: $after, where: $where, orderBy: $orderBy) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+							displayValue
+						}
+						Account @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						StageName @optional {
+							value
+							displayValue
+						}
+						Amount @optional {
+							value
+							displayValue
+						}
+						CloseDate @optional {
+							value
+							displayValue
+						}
+						Probability @optional {
+							value
+							displayValue
+						}
+						NextStep @optional {
+							value
+							displayValue
+						}
+						Owner @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+				pageInfo {
+					hasNextPage
+					hasPreviousPage
+					endCursor
+					startCursor
+				}
+				totalCount
+			}
+		}
+	}
+}

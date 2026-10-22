@@ -1,0 +1,124 @@
+/**
+ * Types for the financial spreading domain: Income Statement / Balance
+ * Sheet / Personal Financial Statement grids where rows are line items
+ * drawn from a reusable Financial_Line_Item__mdt template and columns are
+ * periods (Financial_Period__c). This is the transpose of the flat
+ * object-grid domain in types/record.ts and types/query.ts — kept as its
+ * own parallel type system rather than forced into RecordRepository,
+ * because the persistence shape genuinely differs (a save here creates/
+ * updates many small child records, not one record's field map).
+ */
+
+/**
+ * Identifies the entity actually being underwritten — the Account (business)
+ * or Contact (guarantor) that a spread's financials belong to. Deliberately
+ * shaped like RecordKey in types/record.ts for pattern consistency, but not
+ * reused directly since this is a distinct domain.
+ *
+ * Today only "Account" and "Contact" are valid objectApiName values (see
+ * data/financialSpread/subjectFieldResolver.ts), but nothing in this type —
+ * or anything that consumes it — assumes that. Adding a third subject type
+ * means adding one lookup field on Financial_Spread__c, one
+ * Spread_Subject_Mapping__mdt row, and one case in the resolver; this type
+ * itself never changes.
+ */
+export interface SubjectRef {
+	objectApiName: string;
+	recordId: string;
+}
+
+export type SpreadStatus = "Draft" | "In Review" | "Finalized";
+
+export interface SpreadSummary {
+	spreadId: string;
+	subject: SubjectRef;
+	relatedOpportunityId?: string;
+	statementCategory: string;
+	status: SpreadStatus;
+	label: string;
+}
+
+export type PeriodType = "Historical" | "Interim" | "Projected";
+
+export interface Period {
+	periodId: string;
+	spreadId: string;
+	label: string;
+	endDate: string;
+	periodType: PeriodType;
+	sequence: number;
+}
+
+/** One cell: a line item's value for one period. `lineValueId` is undefined when the value hasn't been saved yet (pure draft, no backing record). */
+export interface LineValue {
+	lineValueId?: string;
+	periodId: string;
+	lineItemCode: string;
+	value: number | null;
+}
+
+export type RowType = "LineItem" | "SectionHeader" | "Subtotal" | "Total";
+
+/** One row of a statement template, sourced from Financial_Line_Item__mdt. */
+export interface LineItemTemplateRow {
+	statementType: string;
+	code: string;
+	label: string;
+	sortOrder: number;
+	indentLevel: number;
+	rowType: RowType;
+	isCalculated: boolean;
+	isEditable: boolean;
+	formula: string | null;
+}
+
+export interface NewSpreadInput {
+	label: string;
+	statementCategory: string;
+	relatedOpportunityId?: string;
+}
+
+export interface NewPeriodInput {
+	label: string;
+	endDate: string;
+	periodType: PeriodType;
+	sequence: number;
+}
+
+/** One pending edit to a single cell, keyed by period + line item code (the financial-grid equivalent of RecordChange). */
+export interface LineValueChange {
+	periodId: string;
+	lineItemCode: string;
+	/** The existing Financial_Line_Value__c ID, if one already exists for this (period, code) pair — determines Create vs. Update. */
+	existingLineValueId?: string;
+	newValue: number | null;
+}
+
+export interface LineValueSaveFailure {
+	periodId: string;
+	lineItemCode: string;
+	message: string;
+}
+
+export interface LineValueSaveResult {
+	successes: { periodId: string; lineItemCode: string; lineValueId: string }[];
+	failures: LineValueSaveFailure[];
+}
+
+/**
+ * The data-access contract for financial spreading, parallel to
+ * RecordRepository (types/query.ts) but intentionally separate — see this
+ * file's header comment. Implemented by both a real Salesforce-backed
+ * repository and a mock repository, exactly like the flat-grid domain.
+ */
+export interface FinancialSpreadRepository {
+	listSpreadsForSubject(subject: SubjectRef): Promise<SpreadSummary[]>;
+	/** Loads one spread's own summary (including its subject) by ID — needed by the workbench page, which is reached by spreadId alone and must resolve which subject/statement types apply before it can render anything. */
+	getSpread(spreadId: string): Promise<SpreadSummary | null>;
+	loadSpread(spreadId: string): Promise<{ periods: Period[]; values: LineValue[] }>;
+	getApplicableStatementTypes(subjectObjectApiName: string): Promise<string[]>;
+	getLineItemTemplate(statementType: string): Promise<LineItemTemplateRow[]>;
+	createSpread(subject: SubjectRef, input: NewSpreadInput): Promise<SpreadSummary>;
+	createPeriod(spreadId: string, input: NewPeriodInput): Promise<Period>;
+	saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult>;
+}

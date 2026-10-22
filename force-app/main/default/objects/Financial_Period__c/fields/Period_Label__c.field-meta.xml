@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Period_Label__c</fullName>
+    <label>Period Label</label>
+    <type>Text</type>
+    <length>80</length>
+    <required>true</required>
+    <description>Display label for this period/column, e.g. "FY2024" or "Interim 6/30/2026".</description>
+</CustomField>
