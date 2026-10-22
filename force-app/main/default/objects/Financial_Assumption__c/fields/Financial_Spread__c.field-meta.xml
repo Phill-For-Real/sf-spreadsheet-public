@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Financial_Spread__c</fullName>
+    <label>Financial Spread</label>
+    <type>MasterDetail</type>
+    <referenceTo>Financial_Spread__c</referenceTo>
+    <relationshipName>Financial_Assumptions</relationshipName>
+    <relationshipLabel>Financial Assumptions</relationshipLabel>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

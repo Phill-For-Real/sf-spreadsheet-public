@@ -18,6 +18,10 @@
         <apexClass>FinancialLineItemRestService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>SpreadConsolidationService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
 
     <objectPermissions>
         <object>Financial_Spread__c</object>
@@ -46,6 +50,15 @@
         <viewAllRecords>false</viewAllRecords>
         <modifyAllRecords>false</modifyAllRecords>
     </objectPermissions>
+    <objectPermissions>
+        <object>Financial_Assumption__c</object>
+        <allowRead>true</allowRead>
+        <allowCreate>true</allowCreate>
+        <allowEdit>true</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
 
     <fieldPermissions>
         <field>Financial_Spread__c.Account__c</field>
@@ -67,6 +80,16 @@
         <readable>true</readable>
         <editable>true</editable>
     </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Parent_Spread__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Is_Consolidated__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
     <!--
         Status__c and Spread_Label__c are required="true" fields. Salesforce
         rejects an explicit fieldPermissions entry for any required field —
@@ -79,6 +102,30 @@
 
     <fieldPermissions>
         <field>Financial_Line_Value__c.Value__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+
+    <!--
+        Financial_Assumption__c's three driver fields (Revenue_Growth_Percent__c,
+        COGS_Percent_Of_Revenue__c, OpEx_Growth_Percent__c) are all optional
+        (required="false"), so — unlike Financial_Period__c's required fields
+        above — they DO need explicit fieldPermissions entries; omitting them
+        here would leave the assumptions panel's GraphQL reads/writes blocked
+        by FLS even though object-level access is granted.
+    -->
+    <fieldPermissions>
+        <field>Financial_Assumption__c.Revenue_Growth_Percent__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Assumption__c.COGS_Percent_Of_Revenue__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Assumption__c.OpEx_Growth_Percent__c</field>
         <readable>true</readable>
         <editable>true</editable>
     </fieldPermissions>

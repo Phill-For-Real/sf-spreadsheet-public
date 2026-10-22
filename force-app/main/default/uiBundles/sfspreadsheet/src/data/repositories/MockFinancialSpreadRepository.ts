@@ -1,4 +1,7 @@
 import type {
+	AssumptionsInput,
+	ConsolidationResult,
+	FinancialAssumptions,
 	FinancialSpreadRepository,
 	LineItemTemplateRow,
 	LineValue,
@@ -114,5 +117,38 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		}
 
 		return { successes, failures };
+	}
+
+	async getAssumptions(spreadId: string): Promise<FinancialAssumptions | null> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.getAssumptionsForSpread(spreadId) ?? null;
+	}
+
+	async saveAssumptions(spreadId: string, input: AssumptionsInput, existingAssumptionId?: string): Promise<FinancialAssumptions> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.upsertAssumptions(spreadId, input, existingAssumptionId);
+	}
+
+	async listConsolidationCandidates(excludeSpreadId: string, searchTerm?: string): Promise<SpreadSummary[]> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.listConsolidationCandidates(excludeSpreadId, searchTerm);
+	}
+
+	/**
+	 * Pure local aggregation — no Apex involved, per the mock-mode-parity
+	 * requirement for this feature: the mock repository must simulate the
+	 * consolidation math itself (see MockFinancialDataStore.consolidateSpread)
+	 * rather than depend on an org, so mock mode stays fully functional
+	 * without one.
+	 */
+	async consolidateSpread(parentSpreadId: string, childSpreadIds: string[]): Promise<ConsolidationResult> {
+		await delay(SIMULATED_LATENCY_MS * 2);
+		const { periodsWritten, lineValuesWritten } = this.store.consolidateSpread(parentSpreadId, childSpreadIds);
+		return {
+			success: true,
+			periodsWritten,
+			lineValuesWritten,
+			message: `Consolidated ${childSpreadIds.length} child spread(s) onto parent spread ${parentSpreadId}.`,
+		};
 	}
 }

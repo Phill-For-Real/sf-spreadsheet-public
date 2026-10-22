@@ -107,3 +107,4 @@ export {
   PaginationPrevious,
 } from './pagination';
 export { Separator } from './separator';
+export { Switch } from './switch';
