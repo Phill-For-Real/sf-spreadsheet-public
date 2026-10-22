@@ -13,6 +13,8 @@ export interface SpreadNode {
 	Statement_Category__c?: GraphQLFieldValue<string> | null;
 	Status__c?: GraphQLFieldValue<string> | null;
 	Spread_Label__c?: GraphQLFieldValue<string> | null;
+	Parent_Spread__c?: GraphQLFieldValue<string> | null;
+	Is_Consolidated__c?: GraphQLFieldValue<boolean> | null;
 }
 
 export function mapSpreadNode(node: SpreadNode): SpreadSummary {
@@ -23,6 +25,8 @@ export function mapSpreadNode(node: SpreadNode): SpreadSummary {
 		statementCategory: node.Statement_Category__c?.value ?? "",
 		status: (node.Status__c?.value as SpreadStatus | undefined) ?? "Draft",
 		label: node.Spread_Label__c?.value ?? "",
+		parentSpreadId: node.Parent_Spread__c?.value ?? undefined,
+		isConsolidated: node.Is_Consolidated__c?.value ?? false,
 	};
 }
 

@@ -137,6 +137,7 @@ export class MockFinancialDataStore {
 			statementCategory: input.statementCategory,
 			status: "Draft" as SpreadStatus,
 			label: input.label,
+			isConsolidated: false,
 		};
 		this.spreads.push(spread);
 		return spread;
@@ -210,5 +211,94 @@ export class MockFinancialDataStore {
 		};
 		this.assumptions.push(record);
 		return record;
+	}
+
+	/** Candidate spreads for the "Consolidate Child Accounts" picker: every other Business-category spread, optionally narrowed by a case-insensitive substring match on its label — same shape/intent as the real repository's listConsolidationCandidates (Financial_Spread__c where Statement_Category__c = 'Business'), kept purely local so mock mode needs no Apex. */
+	listConsolidationCandidates(excludeSpreadId: string, searchTerm = ""): MockSpreadRecord[] {
+		const needle = searchTerm.trim().toLowerCase();
+		return this.spreads.filter(
+			(s) =>
+				s.id !== excludeSpreadId &&
+				s.statementCategory === "Business" &&
+				(needle === "" || s.label.toLowerCase().includes(needle)),
+		);
+	}
+
+	/**
+	 * Local, in-memory equivalent of SpreadConsolidationService.consolidate:
+	 * groups each child's periods by (label, endDate), sums line values by
+	 * (period match key, lineItemCode) across every child, then upserts one
+	 * parent period + line value per group — reusing an existing parent
+	 * period/value if a prior consolidation run already created one, so
+	 * re-running is idempotent rather than duplicating data. Also marks the
+	 * parent as consolidated and links every child's parentSpreadId, same as
+	 * the Apex side. Kept as a direct line-by-line mirror of the Apex
+	 * algorithm (see that class's header comment) so mock mode exercises the
+	 * same aggregation semantics without needing an org.
+	 */
+	consolidateSpread(parentSpreadId: string, childSpreadIds: string[]): { periodsWritten: number; lineValuesWritten: number } {
+		const periodKey = (label: string, endDate: string) => `${label}::${endDate}`;
+
+		const childPeriods = this.periods.filter((p) => childSpreadIds.includes(p.spreadId));
+		const periodKeyByChildPeriodId = new Map<string, string>();
+		const periodTemplateByKey = new Map<string, { label: string; endDate: string; periodType: PeriodType; sequence: number }>();
+
+		for (const period of childPeriods) {
+			const key = periodKey(period.label, period.endDate);
+			periodKeyByChildPeriodId.set(period.periodId, key);
+			if (!periodTemplateByKey.has(key)) {
+				periodTemplateByKey.set(key, { label: period.label, endDate: period.endDate, periodType: period.periodType, sequence: period.sequence });
+			}
+		}
+
+		const sumByKeyAndCode = new Map<string, number>();
+		const childLineValues = this.getLineValuesForPeriods(childPeriods.map((p) => p.periodId));
+		for (const lineValue of childLineValues) {
+			if (lineValue.value === null) continue;
+			const key = periodKeyByChildPeriodId.get(lineValue.periodId);
+			if (!key) continue;
+			const aggregationKey = `${key}||${lineValue.lineItemCode}`;
+			sumByKeyAndCode.set(aggregationKey, (sumByKeyAndCode.get(aggregationKey) ?? 0) + lineValue.value);
+		}
+
+		const existingParentPeriods = this.getPeriodsForSpread(parentSpreadId);
+		const parentPeriodIdByKey = new Map<string, string>();
+		for (const period of existingParentPeriods) {
+			parentPeriodIdByKey.set(periodKey(period.label, period.endDate), period.periodId);
+		}
+
+		let periodsWritten = 0;
+		for (const [key, template] of periodTemplateByKey.entries()) {
+			if (parentPeriodIdByKey.has(key)) continue;
+			const newPeriod = this.createPeriod(parentSpreadId, template);
+			parentPeriodIdByKey.set(key, newPeriod.periodId);
+			periodsWritten++;
+		}
+
+		const existingParentLineValues = this.getLineValuesForPeriods([...parentPeriodIdByKey.values()]);
+		const parentLineValueIdByPeriodAndCode = new Map<string, string>();
+		for (const lineValue of existingParentLineValues) {
+			parentLineValueIdByPeriodAndCode.set(`${lineValue.periodId}||${lineValue.lineItemCode}`, lineValue.id);
+		}
+
+		let lineValuesWritten = 0;
+		for (const [aggregationKey, total] of sumByKeyAndCode.entries()) {
+			const [key, lineItemCode] = aggregationKey.split("||");
+			const parentPeriodId = parentPeriodIdByKey.get(key);
+			if (!parentPeriodId) continue;
+
+			const existingId = parentLineValueIdByPeriodAndCode.get(`${parentPeriodId}||${lineItemCode}`);
+			this.upsertLineValue(parentPeriodId, lineItemCode, total, existingId);
+			lineValuesWritten++;
+		}
+
+		const parentSpread = this.getSpread(parentSpreadId);
+		if (parentSpread) parentSpread.isConsolidated = true;
+		for (const childId of childSpreadIds) {
+			const childSpread = this.getSpread(childId);
+			if (childSpread) childSpread.parentSpreadId = parentSpreadId;
+		}
+
+		return { periodsWritten, lineValuesWritten };
 	}
 }

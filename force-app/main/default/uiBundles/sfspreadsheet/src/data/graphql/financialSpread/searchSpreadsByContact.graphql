@@ -23,6 +23,12 @@ query SearchSpreadsByContact($contactId: ID!) {
 						Spread_Label__c @optional {
 							value
 						}
+						Parent_Spread__c @optional {
+							value
+						}
+						Is_Consolidated__c @optional {
+							value
+						}
 					}
 				}
 			}

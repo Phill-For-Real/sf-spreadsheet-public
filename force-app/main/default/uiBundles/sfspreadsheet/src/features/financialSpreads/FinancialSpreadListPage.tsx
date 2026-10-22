@@ -4,6 +4,8 @@ import { Plus } from "lucide-react";
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Checkbox } from "../../components/ui/checkbox";
+import { Label } from "../../components/ui/label";
 import {
 	Dialog,
 	DialogContent,
@@ -43,6 +45,16 @@ export default function FinancialSpreadListPage() {
 	const [newSpreadOpen, setNewSpreadOpen] = useState(false);
 	const [newSpreadLabel, setNewSpreadLabel] = useState("");
 	const [error, setError] = useState<string | null>(null);
+
+	// Consolidation ("Consolidate Child Accounts") state for the New Spread
+	// dialog — only offered for a Business (Account) spread, since rolling up
+	// child accounts' financials is specifically what this feature is for;
+	// a Guarantor (Contact) spread has no "child accounts" concept.
+	const [consolidateChildren, setConsolidateChildren] = useState(false);
+	const [childSearchTerm, setChildSearchTerm] = useState("");
+	const [childCandidates, setChildCandidates] = useState<SpreadSummary[]>([]);
+	const [selectedChildSpreadIds, setSelectedChildSpreadIds] = useState<string[]>([]);
+	const [creatingSpread, setCreatingSpread] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -85,25 +97,74 @@ export default function FinancialSpreadListPage() {
 		void loadSpreadsForSubject(result.subject);
 	};
 
-	const handleCreateSpread = async () => {
-		if (!selectedSubject) return;
-		const statementCategory = selectedSubject.subject.objectApiName === "Account" ? "Business" : "Guarantor";
-		const spread = await repository.createSpread(selectedSubject.subject, {
-			label: newSpreadLabel.trim() || `${selectedSubject.displayName} - ${statementCategory} Spread`,
-			statementCategory,
-		});
-		// Auto-create one default period so the workbench has a column to type
-		// into immediately, without a separate manual "Add Period" step for
-		// the very first period. Additional periods remain manual.
-		await repository.createPeriod(spread.spreadId, {
-			label: "Current Period",
-			endDate: new Date().toISOString().slice(0, 10),
-			periodType: "Historical",
-			sequence: 1,
-		});
+	const isBusinessSpread = selectedSubject?.subject.objectApiName === "Account";
+
+	// Search consolidation-child candidates as the user types in the picker,
+	// mirroring the subject search's own debounce-free "search on every
+	// keystroke" pattern (dataset sizes here are small enough that this is
+	// fine, same reasoning as subjectSearchService.ts).
+	useEffect(() => {
+		if (!newSpreadOpen || !consolidateChildren) {
+			setChildCandidates([]);
+			return;
+		}
+		let cancelled = false;
+		void (async () => {
+			// There is no real spread ID yet (it hasn't been created), so
+			// nothing needs excluding on the create flow — pass a sentinel
+			// that can never match a real Id.
+			const results = await repository.listConsolidationCandidates("__none__", childSearchTerm);
+			if (!cancelled) setChildCandidates(results);
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [newSpreadOpen, consolidateChildren, childSearchTerm, repository]);
+
+	const toggleChildSpread = (spreadId: string) => {
+		setSelectedChildSpreadIds((prev) => (prev.includes(spreadId) ? prev.filter((id) => id !== spreadId) : [...prev, spreadId]));
+	};
+
+	const resetNewSpreadDialog = () => {
 		setNewSpreadOpen(false);
 		setNewSpreadLabel("");
-		navigate(`/workbench/financial-spreads/${spread.spreadId}${mockMode ? "?mock=1" : ""}`);
+		setConsolidateChildren(false);
+		setChildSearchTerm("");
+		setChildCandidates([]);
+		setSelectedChildSpreadIds([]);
+	};
+
+	const handleCreateSpread = async () => {
+		if (!selectedSubject) return;
+		setCreatingSpread(true);
+		setError(null);
+		try {
+			const statementCategory = selectedSubject.subject.objectApiName === "Account" ? "Business" : "Guarantor";
+			const spread = await repository.createSpread(selectedSubject.subject, {
+				label: newSpreadLabel.trim() || `${selectedSubject.displayName} - ${statementCategory} Spread`,
+				statementCategory,
+			});
+			// Auto-create one default period so the workbench has a column to type
+			// into immediately, without a separate manual "Add Period" step for
+			// the very first period. Additional periods remain manual.
+			await repository.createPeriod(spread.spreadId, {
+				label: "Current Period",
+				endDate: new Date().toISOString().slice(0, 10),
+				periodType: "Historical",
+				sequence: 1,
+			});
+
+			if (consolidateChildren && selectedChildSpreadIds.length > 0) {
+				await repository.consolidateSpread(spread.spreadId, selectedChildSpreadIds);
+			}
+
+			resetNewSpreadDialog();
+			navigate(`/workbench/financial-spreads/${spread.spreadId}${mockMode ? "?mock=1" : ""}`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to create spread.");
+		} finally {
+			setCreatingSpread(false);
+		}
 	};
 
 	return (
@@ -180,7 +241,12 @@ export default function FinancialSpreadListPage() {
 												className="flex w-full items-center justify-between py-2 text-left text-sm hover:bg-accent"
 												onClick={() => navigate(`/workbench/financial-spreads/${spread.spreadId}${mockMode ? "?mock=1" : ""}`)}
 											>
-												<span>{spread.label}</span>
+												<span>
+												{spread.label}
+												{spread.isConsolidated && (
+													<span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Consolidated</span>
+												)}
+											</span>
 												<span className="text-muted-foreground">{spread.status}</span>
 											</button>
 										</li>
@@ -192,7 +258,7 @@ export default function FinancialSpreadListPage() {
 				)}
 			</div>
 
-			<Dialog open={newSpreadOpen} onOpenChange={setNewSpreadOpen}>
+			<Dialog open={newSpreadOpen} onOpenChange={(open) => (open ? setNewSpreadOpen(true) : resetNewSpreadDialog())}>
 				<DialogContent className="sm:max-w-md">
 					<DialogHeader>
 						<DialogTitle>New financial spread</DialogTitle>
@@ -203,11 +269,63 @@ export default function FinancialSpreadListPage() {
 						onChange={(e) => setNewSpreadLabel(e.target.value)}
 						placeholder="Spread label (optional)"
 					/>
+
+					{isBusinessSpread && (
+						<div className="space-y-3 rounded-md border p-3">
+							<div className="flex items-center gap-2">
+								<Checkbox
+									id="consolidate-children"
+									checked={consolidateChildren}
+									onCheckedChange={(checked) => setConsolidateChildren(checked === true)}
+								/>
+								<Label htmlFor="consolidate-children" className="text-sm font-normal">
+									Consolidate Child Accounts
+								</Label>
+							</div>
+
+							{consolidateChildren && (
+								<div className="space-y-2">
+									<p className="text-xs text-muted-foreground">
+										Select the child account spreads whose financials should be summed into this new parent spread. You
+										can add more later from the workbench.
+									</p>
+									<Input
+										value={childSearchTerm}
+										onChange={(e) => setChildSearchTerm(e.target.value)}
+										placeholder="Search business spreads to include…"
+									/>
+									<ul className="max-h-40 divide-y overflow-y-auto rounded-md border" role="list" aria-label="Child spread candidates">
+										{childCandidates.length === 0 && (
+											<li className="px-3 py-2 text-xs text-muted-foreground">No matching business spreads found.</li>
+										)}
+										{childCandidates.map((candidate) => (
+											<li key={candidate.spreadId} className="flex items-center gap-2 px-3 py-2">
+												<Checkbox
+													id={`child-${candidate.spreadId}`}
+													checked={selectedChildSpreadIds.includes(candidate.spreadId)}
+													onCheckedChange={() => toggleChildSpread(candidate.spreadId)}
+												/>
+												<Label htmlFor={`child-${candidate.spreadId}`} className="text-sm font-normal">
+													{candidate.label}
+												</Label>
+											</li>
+										))}
+									</ul>
+									<p className="text-xs text-muted-foreground">{selectedChildSpreadIds.length} selected</p>
+								</div>
+							)}
+						</div>
+					)}
+
+					{error && <p className="text-sm text-red-700">{error}</p>}
+
 					<DialogFooter>
-						<Button variant="outline" onClick={() => setNewSpreadOpen(false)}>
+						<Button variant="outline" onClick={resetNewSpreadDialog}>
 							Cancel
 						</Button>
-						<Button onClick={() => void handleCreateSpread()}>Create</Button>
+						<Button onClick={() => void handleCreateSpread()} disabled={creatingSpread}>
+							{creatingSpread ? "Creating…" : "Create"}
+						</Button>
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>

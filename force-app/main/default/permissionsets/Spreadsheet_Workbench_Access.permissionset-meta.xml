@@ -18,6 +18,10 @@
         <apexClass>FinancialLineItemRestService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>SpreadConsolidationService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
 
     <objectPermissions>
         <object>Financial_Spread__c</object>
@@ -73,6 +77,16 @@
     </fieldPermissions>
     <fieldPermissions>
         <field>Financial_Spread__c.Statement_Category__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Parent_Spread__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Spread__c.Is_Consolidated__c</field>
         <readable>true</readable>
         <editable>true</editable>
     </fieldPermissions>

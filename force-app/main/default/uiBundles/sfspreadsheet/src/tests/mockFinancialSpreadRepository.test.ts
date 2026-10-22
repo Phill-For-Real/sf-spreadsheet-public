@@ -74,6 +74,140 @@ describe("MockFinancialSpreadRepository: spreads, periods, and seeded demo data"
 		expect(loaded.periods).toHaveLength(1);
 		expect(loaded.periods[0].periodId).toBe(period.periodId);
 	});
+
+	it("a freshly created spread is not consolidated", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "New Spread", statementCategory: "Business" });
+		expect(spread.isConsolidated).toBe(false);
+		expect(spread.parentSpreadId).toBeUndefined();
+	});
+});
+
+describe("MockFinancialSpreadRepository: listConsolidationCandidates", () => {
+	it("lists other Business-category spreads, excluding the given spread and any Guarantor spreads", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const [accountA, accountB] = repo.accounts;
+
+		const spreadA = await repo.createSpread({ objectApiName: "Account", recordId: accountA.id }, { label: "Spread A", statementCategory: "Business" });
+		const spreadB = await repo.createSpread({ objectApiName: "Account", recordId: accountB.id }, { label: "Spread B", statementCategory: "Business" });
+
+		const candidates = await repo.listConsolidationCandidates(spreadA.spreadId);
+		const candidateIds = candidates.map((c) => c.spreadId);
+
+		expect(candidateIds).toContain(spreadB.spreadId);
+		expect(candidateIds).not.toContain(spreadA.spreadId);
+		// The seeded demo data includes a Guarantor (Contact) spread — must never appear as a consolidation candidate.
+		expect(candidates.every((c) => c.statementCategory === "Business")).toBe(true);
+	});
+
+	it("narrows candidates by a case-insensitive label search term", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 2 });
+		const [accountA, accountB] = repo.accounts;
+		await repo.createSpread({ objectApiName: "Account", recordId: accountA.id }, { label: "Acme Business Spread", statementCategory: "Business" });
+		await repo.createSpread({ objectApiName: "Account", recordId: accountB.id }, { label: "Zephyr Holdings Spread", statementCategory: "Business" });
+
+		const candidates = await repo.listConsolidationCandidates("__none__", "acme");
+		expect(candidates).toHaveLength(1);
+		expect(candidates[0].label).toBe("Acme Business Spread");
+	});
+});
+
+describe("MockFinancialSpreadRepository: consolidateSpread", () => {
+	it("sums matching (period label/date, line item code) values across two child spreads onto the parent", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const [parentAccount, childAccountA, childAccountB] = repo.accounts;
+
+		const parent = await repo.createSpread({ objectApiName: "Account", recordId: parentAccount.id }, { label: "Parent", statementCategory: "Business" });
+		const childA = await repo.createSpread({ objectApiName: "Account", recordId: childAccountA.id }, { label: "Child A", statementCategory: "Business" });
+		const childB = await repo.createSpread({ objectApiName: "Account", recordId: childAccountB.id }, { label: "Child B", statementCategory: "Business" });
+
+		const childAPeriod = await repo.createPeriod(childA.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+		const childBPeriod = await repo.createPeriod(childB.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+
+		await repo.saveLineValues([
+			{ periodId: childAPeriod.periodId, lineItemCode: "NET_REVENUE", newValue: 1_000_000 },
+			{ periodId: childAPeriod.periodId, lineItemCode: "COGS", newValue: 400_000 },
+			{ periodId: childBPeriod.periodId, lineItemCode: "NET_REVENUE", newValue: 500_000 },
+			{ periodId: childBPeriod.periodId, lineItemCode: "COGS", newValue: 150_000 },
+		]);
+
+		const result = await repo.consolidateSpread(parent.spreadId, [childA.spreadId, childB.spreadId]);
+		expect(result.success).toBe(true);
+		expect(result.periodsWritten).toBe(1);
+		expect(result.lineValuesWritten).toBe(2);
+
+		const { periods, values } = await repo.loadSpread(parent.spreadId);
+		expect(periods).toHaveLength(1);
+		expect(periods[0].label).toBe("FY2024");
+
+		const netRevenue = values.find((v) => v.lineItemCode === "NET_REVENUE");
+		const cogs = values.find((v) => v.lineItemCode === "COGS");
+		expect(netRevenue?.value).toBe(1_500_000);
+		expect(cogs?.value).toBe(550_000);
+
+		const updatedParent = await repo.getSpread(parent.spreadId);
+		expect(updatedParent?.isConsolidated).toBe(true);
+
+		const updatedChildA = await repo.getSpread(childA.spreadId);
+		expect(updatedChildA?.parentSpreadId).toBe(parent.spreadId);
+	});
+
+	it("keeps a period whose label/date appears on only one child as its own unsummed value", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const [parentAccount, childAccountA, childAccountB] = repo.accounts;
+
+		const parent = await repo.createSpread({ objectApiName: "Account", recordId: parentAccount.id }, { label: "Parent", statementCategory: "Business" });
+		const childA = await repo.createSpread({ objectApiName: "Account", recordId: childAccountA.id }, { label: "Child A", statementCategory: "Business" });
+		const childB = await repo.createSpread({ objectApiName: "Account", recordId: childAccountB.id }, { label: "Child B", statementCategory: "Business" });
+
+		const childAPeriod = await repo.createPeriod(childA.spreadId, { label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1 });
+		// Child B has no FY2023 period at all — only a different period.
+		const childBPeriod = await repo.createPeriod(childB.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+
+		await repo.saveLineValues([
+			{ periodId: childAPeriod.periodId, lineItemCode: "NET_REVENUE", newValue: 300_000 },
+			{ periodId: childBPeriod.periodId, lineItemCode: "NET_REVENUE", newValue: 700_000 },
+		]);
+
+		await repo.consolidateSpread(parent.spreadId, [childA.spreadId, childB.spreadId]);
+
+		const { periods, values } = await repo.loadSpread(parent.spreadId);
+		expect(periods).toHaveLength(2);
+
+		const fy23Period = periods.find((p) => p.label === "FY2023");
+		const fy24Period = periods.find((p) => p.label === "FY2024");
+		expect(values.find((v) => v.periodId === fy23Period?.periodId)?.value).toBe(300_000);
+		expect(values.find((v) => v.periodId === fy24Period?.periodId)?.value).toBe(700_000);
+	});
+
+	it("re-running consolidation updates existing parent periods/values in place rather than duplicating them (idempotent)", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 2 });
+		const [parentAccount, childAccount] = repo.accounts;
+
+		const parent = await repo.createSpread({ objectApiName: "Account", recordId: parentAccount.id }, { label: "Parent", statementCategory: "Business" });
+		const child = await repo.createSpread({ objectApiName: "Account", recordId: childAccount.id }, { label: "Child", statementCategory: "Business" });
+		const childPeriod = await repo.createPeriod(child.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+
+		const firstSave = await repo.saveLineValues([{ periodId: childPeriod.periodId, lineItemCode: "NET_REVENUE", newValue: 100_000 }]);
+		await repo.consolidateSpread(parent.spreadId, [child.spreadId]);
+
+		// Child's figure changes (an Update, reusing the existing line value ID —
+		// exactly how the real save coordinator does it via
+		// financialLineValueRegistry — not a second Create), then consolidation re-runs.
+		const existingLineValueId = firstSave.successes[0].lineValueId;
+		await repo.saveLineValues([
+			{ periodId: childPeriod.periodId, lineItemCode: "NET_REVENUE", newValue: 250_000, existingLineValueId },
+		]);
+		const secondResult = await repo.consolidateSpread(parent.spreadId, [child.spreadId]);
+
+		expect(secondResult.periodsWritten).toBe(0); // no new period created the second time
+		expect(secondResult.lineValuesWritten).toBe(1); // the existing value was updated
+
+		const { periods, values } = await repo.loadSpread(parent.spreadId);
+		expect(periods).toHaveLength(1);
+		expect(values.find((v) => v.lineItemCode === "NET_REVENUE")?.value).toBe(250_000);
+	});
 });
 
 describe("MockFinancialSpreadRepository: projection assumptions CRUD", () => {

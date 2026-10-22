@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useShallow } from "zustand/react/shallow";
-import { AlertCircle, ChevronLeft, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import { AlertCircle, ChevronLeft, Layers, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+import { Checkbox } from "../../components/ui/checkbox";
+import { Label } from "../../components/ui/label";
+import { Switch } from "../../components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import {
 	Dialog,
 	DialogContent,
+	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
@@ -71,6 +75,31 @@ export default function FinancialStatementWorkbench() {
 	const [savingAssumptions, setSavingAssumptions] = useState(false);
 
 	const hasProjectedPeriod = periods.some((p) => p.periodType === "Projected");
+
+	/**
+	 * Common-size ("vertical") analysis toggle — purely a display-layer
+	 * concern threaded down to FinancialStatementGrid/buildPeriodColumn (see
+	 * financialGridColumnBuilder.ts's header comment). Never touches
+	 * draftStore data: the Income Statement renders as % of Net Revenue and
+	 * the Balance Sheet as % of Total Assets while this is on, but every
+	 * cell's underlying value getter/setter keeps reading and writing raw
+	 * dollar amounts, so toggling it never alters what gets saved.
+	 */
+	const [isVerticalAnalysis, setIsVerticalAnalysis] = useState(false);
+
+	// "Generate Consolidation" dialog state — lets the user (re-)run
+	// SpreadConsolidationService against this spread as the parent, picking
+	// which Business spreads to include as children. Re-running with the
+	// same or an expanded child set is safe/idempotent — see
+	// SpreadConsolidationService.cls.
+	const [consolidationOpen, setConsolidationOpen] = useState(false);
+	const [childSearchTerm, setChildSearchTerm] = useState("");
+	const [childCandidates, setChildCandidates] = useState<SpreadSummary[]>([]);
+	const [selectedChildSpreadIds, setSelectedChildSpreadIds] = useState<string[]>([]);
+	const [consolidating, setConsolidating] = useState(false);
+	const [consolidationMessage, setConsolidationMessage] = useState<string | null>(null);
+
+	const isConsolidatedParent = spread?.isConsolidated ?? false;
 
 	const { modifiedRecordCount, errorCount, canUndo, canRedo } = useDraftStore(
 		useShallow((s) => ({
@@ -213,6 +242,52 @@ export default function FinancialStatementWorkbench() {
 		[repository, spreadId, assumptions],
 	);
 
+	const resetConsolidationDialog = () => {
+		setConsolidationOpen(false);
+		setChildSearchTerm("");
+		setChildCandidates([]);
+		setSelectedChildSpreadIds([]);
+	};
+
+	// Loads consolidation-child candidates as the user types/opens the
+	// dialog, excluding this spread itself from its own candidate list.
+	useEffect(() => {
+		if (!consolidationOpen || !spreadId) {
+			setChildCandidates([]);
+			return;
+		}
+		let cancelled = false;
+		void (async () => {
+			const results = await repository.listConsolidationCandidates(spreadId, childSearchTerm);
+			if (!cancelled) setChildCandidates(results);
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [consolidationOpen, spreadId, childSearchTerm, repository]);
+
+	const toggleChildSpread = (childSpreadId: string) => {
+		setSelectedChildSpreadIds((prev) => (prev.includes(childSpreadId) ? prev.filter((id) => id !== childSpreadId) : [...prev, childSpreadId]));
+	};
+
+	const handleGenerateConsolidation = async () => {
+		if (!spreadId || selectedChildSpreadIds.length === 0) return;
+		setConsolidating(true);
+		setError(null);
+		try {
+			const result = await repository.consolidateSpread(spreadId, selectedChildSpreadIds);
+			setConsolidationMessage(result.message);
+			resetConsolidationDialog();
+			// Refresh the grid so the newly-aggregated periods/values show up
+			// immediately, same as handleCreatePeriod's reload-after-write.
+			await loadAll();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to generate consolidation.");
+		} finally {
+			setConsolidating(false);
+		}
+	};
+
 	if (loading) {
 		return <div className="p-6 text-sm text-muted-foreground">Loading spread…</div>;
 	}
@@ -225,18 +300,31 @@ export default function FinancialStatementWorkbench() {
 					Back
 				</Button>
 				<h1 className="text-base font-semibold text-gray-900">{spread?.label ?? "Financial Spread"}</h1>
+				{isConsolidatedParent && (
+					<span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Consolidated (read-only)</span>
+				)}
 				<div className="ml-auto flex items-center gap-2">
-					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo} aria-label="Undo">
+					<div className="flex items-center gap-2 pr-2">
+						<Switch id="common-size-toggle" checked={isVerticalAnalysis} onCheckedChange={setIsVerticalAnalysis} />
+						<Label htmlFor="common-size-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
+							Common-size (%) view
+						</Label>
+					</div>
+					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo">
 						<Undo2 className="size-4" />
 					</Button>
-					<Button variant="ghost" size="sm" onClick={handleRedo} disabled={!canRedo} aria-label="Redo">
+					<Button variant="ghost" size="sm" onClick={handleRedo} disabled={!canRedo || isConsolidatedParent} aria-label="Redo">
 						<Redo2 className="size-4" />
 					</Button>
-					<Button variant="outline" size="sm" onClick={() => setNewPeriodOpen(true)}>
+					<Button variant="outline" size="sm" onClick={() => setConsolidationOpen(true)}>
+						<Layers className="size-4" />
+						Generate Consolidation
+					</Button>
+					<Button variant="outline" size="sm" onClick={() => setNewPeriodOpen(true)} disabled={isConsolidatedParent}>
 						<Plus className="size-4" />
 						Add Period
 					</Button>
-					<Button variant="outline" size="sm" onClick={handleDiscard} disabled={modifiedRecordCount === 0}>
+					<Button variant="outline" size="sm" onClick={handleDiscard} disabled={modifiedRecordCount === 0 || isConsolidatedParent}>
 						<Trash2 className="size-4" />
 						Discard
 					</Button>
@@ -259,6 +347,29 @@ export default function FinancialStatementWorkbench() {
 				</div>
 			)}
 
+			{consolidationMessage && !error && (
+				<div className="px-4 pt-2">
+					<Alert role="status">
+						<Layers />
+						<AlertTitle>Consolidation complete</AlertTitle>
+						<AlertDescription>{consolidationMessage}</AlertDescription>
+					</Alert>
+				</div>
+			)}
+
+			{isConsolidatedParent && !error && (
+				<div className="px-4 pt-2">
+					<Alert role="status">
+						<AlertCircle />
+						<AlertTitle>This spread is a consolidation of child accounts</AlertTitle>
+						<AlertDescription>
+							Values below are a computed roll-up and cannot be edited directly here. Edit the underlying values on each
+							child spread, then use "Generate Consolidation" again to refresh this roll-up.
+						</AlertDescription>
+					</Alert>
+				</div>
+			)}
+
 			{periods.length === 0 && !error && (
 				<div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
 					No periods yet. Use "Add Period" to get started.
@@ -268,7 +379,14 @@ export default function FinancialStatementWorkbench() {
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
 				{Object.entries(templatesByStatementType).map(([statementType, templateRows]) => (
 					<div key={statementType} className="h-96">
-						<FinancialStatementGrid statementType={statementType} templateRows={templateRows} periods={periods} loading={loading} />
+						<FinancialStatementGrid
+							statementType={statementType}
+							templateRows={templateRows}
+							periods={periods}
+							loading={loading}
+							readOnly={isConsolidatedParent}
+							isVerticalAnalysis={isVerticalAnalysis}
+						/>
 					</div>
 				))}
 			</div>
@@ -308,6 +426,51 @@ export default function FinancialStatementWorkbench() {
 						</Button>
 						<Button onClick={() => void handleCreatePeriod()} disabled={!newPeriodLabel.trim() || !newPeriodEndDate}>
 							Add
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog open={consolidationOpen} onOpenChange={(open) => (open ? setConsolidationOpen(true) : resetConsolidationDialog())}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Generate consolidation</DialogTitle>
+						<DialogDescription>
+							Select the child account spreads to sum into "{spread?.label}". Periods are matched by label and end
+							date across children; running this again re-sums and updates rather than duplicating data.
+						</DialogDescription>
+					</DialogHeader>
+					<div className="space-y-2">
+						<Input
+							value={childSearchTerm}
+							onChange={(e) => setChildSearchTerm(e.target.value)}
+							placeholder="Search business spreads to include…"
+						/>
+						<ul className="max-h-48 divide-y overflow-y-auto rounded-md border" role="list" aria-label="Child spread candidates">
+							{childCandidates.length === 0 && (
+								<li className="px-3 py-2 text-xs text-muted-foreground">No matching business spreads found.</li>
+							)}
+							{childCandidates.map((candidate) => (
+								<li key={candidate.spreadId} className="flex items-center gap-2 px-3 py-2">
+									<Checkbox
+										id={`consolidation-child-${candidate.spreadId}`}
+										checked={selectedChildSpreadIds.includes(candidate.spreadId)}
+										onCheckedChange={() => toggleChildSpread(candidate.spreadId)}
+									/>
+									<Label htmlFor={`consolidation-child-${candidate.spreadId}`} className="text-sm font-normal">
+										{candidate.label}
+									</Label>
+								</li>
+							))}
+						</ul>
+						<p className="text-xs text-muted-foreground">{selectedChildSpreadIds.length} selected</p>
+					</div>
+					<DialogFooter>
+						<Button variant="outline" onClick={resetConsolidationDialog}>
+							Cancel
+						</Button>
+						<Button onClick={() => void handleGenerateConsolidation()} disabled={selectedChildSpreadIds.length === 0 || consolidating}>
+							{consolidating ? "Consolidating…" : "Generate Consolidation"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>
