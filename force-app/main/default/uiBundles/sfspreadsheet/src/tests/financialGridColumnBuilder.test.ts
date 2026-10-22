@@ -7,6 +7,7 @@ import {
 	computeVariance,
 	evaluateRowForPeriod,
 	formatCommonSizePercent,
+	isProjectedAndDriven,
 	type FinancialGridRowData,
 } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
@@ -349,5 +350,65 @@ describe("financialGridColumnBuilder: buildPeriodColumn readOnly (consolidated p
 		const cellClass = column.cellClass as (p: unknown) => string[];
 
 		expect(cellClass(paramsFor(row))).toContain("spreadsheet-cell--readonly");
+	});
+});
+
+describe("financialGridColumnBuilder: isProjectedAndDriven / buildPeriodColumn read-only behavior for Projected periods", () => {
+	const PROJECTED_PERIOD: Period = { periodId: "period-2", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
+
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("flags NET_REVENUE/COGS/OPEX as projected-and-driven on a Projected period, but not on a Historical period", () => {
+		expect(isProjectedAndDriven(findRow("NET_REVENUE"), PROJECTED_PERIOD)).toBe(true);
+		expect(isProjectedAndDriven(findRow("COGS"), PROJECTED_PERIOD)).toBe(true);
+		expect(isProjectedAndDriven(findRow("OPEX"), PROJECTED_PERIOD)).toBe(true);
+		expect(isProjectedAndDriven(findRow("NET_REVENUE"), PERIOD)).toBe(false);
+	});
+
+	it("does not flag a non-driven line item (DandA) even on a Projected period — it stays ordinary manual entry", () => {
+		expect(isProjectedAndDriven(findRow("DandA"), PROJECTED_PERIOD)).toBe(false);
+	});
+
+	it("buildPeriodColumn's editable callback refuses to edit a driven row on a Projected period", () => {
+		const column = buildPeriodColumn(PROJECTED_PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false);
+		const editable = column.editable as (params: { data: FinancialGridRowData }) => boolean;
+
+		expect(editable({ data: findRow("NET_REVENUE") })).toBe(false);
+		expect(editable({ data: findRow("DandA") })).toBe(true);
+	});
+
+	it("buildPeriodColumn's editable callback allows editing NET_REVENUE on a Historical period (same row, non-Projected period)", () => {
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false);
+		const editable = column.editable as (params: { data: FinancialGridRowData }) => boolean;
+
+		expect(editable({ data: findRow("NET_REVENUE") })).toBe(true);
+	});
+
+	it("buildPeriodColumn's valueSetter rejects a direct write to a driven cell on a Projected period, leaving the draft store untouched", () => {
+		const column = buildPeriodColumn(PROJECTED_PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false);
+		const valueSetter = column.valueSetter as (params: { data: FinancialGridRowData; newValue: unknown }) => boolean;
+
+		const accepted = valueSetter({ data: findRow("NET_REVENUE"), newValue: 999_999 });
+
+		expect(accepted).toBe(false);
+		expect(useDraftStore.getState().draftCount()).toBe(0);
+	});
+
+	it("buildPeriodColumn's cellClass marks a driven cell on a Projected period read-only", () => {
+		const column = buildPeriodColumn(PROJECTED_PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false);
+		const cellClass = column.cellClass as (params: { data: FinancialGridRowData }) => string[];
+
+		const classes = cellClass({ data: findRow("NET_REVENUE") });
+		expect(classes).toContain("spreadsheet-cell--readonly");
+		expect(classes).toContain("financial-grid-cell--projected");
 	});
 });

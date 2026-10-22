@@ -5,6 +5,7 @@ import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { useDraftStore } from "../../editing/draftStore";
 import { evaluateFormula } from "../../editing/formulaEvaluator";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../../editing/financialSaveCoordinator";
+import { isProjectionDriven } from "../../editing/projectionEngine";
 import { isCollapsibleRow } from "./lineItemHierarchy";
 
 /**
@@ -385,6 +386,20 @@ export function formatCommonSizePercent(rawValue: unknown, baseValue: number | n
  * intentionally edited this" from "a draft slipped in some other way," so
  * the only safe place to stop it is before a draft can ever be created.
  */
+/**
+ * True when a row's value for this period is driven by a projection
+ * assumption rather than manual entry — i.e. the period is "Projected" AND
+ * the row's code is one of the global drivers (Revenue/COGS/OpEx; see
+ * editing/projectionEngine.ts). Such a cell is populated live by
+ * FinancialStatementWorkbench's recompute effect (via `setCellValue`, the
+ * same draft-store write path a manual edit would use — see that
+ * component's header comment for why), so the grid itself must refuse to
+ * let the user type over it directly.
+ */
+export function isProjectedAndDriven(row: FinancialGridRowData, period: Period): boolean {
+	return period.periodType === "Projected" && isProjectionDriven(row.code);
+}
+
 export function buildPeriodColumn(
 	period: Period,
 	allRows: FinancialGridRowData[],
@@ -400,12 +415,15 @@ export function buildPeriodColumn(
 		filter: false,
 		minWidth: 140,
 		type: "rightAligned",
-		editable: (params) => !readOnly && !!params.data && !params.data.isCalculated && params.data.isEditable,
+		editable: (params) =>
+			!readOnly && !!params.data && !params.data.isCalculated && params.data.isEditable && !isProjectedAndDriven(params.data, period),
 		cellClass: (params) => {
 			const classes: string[] = [];
 			const row = params.data;
 			if (!row) return classes;
-			if (readOnly || row.isCalculated || !row.isEditable) classes.push("spreadsheet-cell--readonly");
+			const projectedAndDriven = isProjectedAndDriven(row, period);
+			if (readOnly || row.isCalculated || !row.isEditable || projectedAndDriven) classes.push("spreadsheet-cell--readonly");
+			if (projectedAndDriven) classes.push("financial-grid-cell--projected");
 			if (!row.isCalculated) {
 				const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 				if (cell.isDirty) classes.push("spreadsheet-cell--dirty");
@@ -422,7 +440,7 @@ export function buildPeriodColumn(
 		},
 		valueSetter: (params) => {
 			const row = params.data;
-			if (readOnly || !row || row.isCalculated || !row.isEditable) return false;
+			if (readOnly || !row || row.isCalculated || !row.isEditable || isProjectedAndDriven(row, period)) return false;
 			useDraftStore.getState().setCellValue(
 				{ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code },
 				params.newValue === "" ? null : params.newValue,

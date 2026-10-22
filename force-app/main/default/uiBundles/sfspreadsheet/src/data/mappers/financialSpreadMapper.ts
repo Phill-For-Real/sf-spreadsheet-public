@@ -1,4 +1,4 @@
-import type { Period, LineValue, PeriodType, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
+import type { FinancialAssumptions, Period, LineValue, PeriodType, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
 import { subjectFromSpreadFields } from "../financialSpread/subjectFieldResolver";
 
 interface GraphQLFieldValue<T = unknown> {
@@ -63,5 +63,23 @@ export function mapLineValueNode(node: LineValueNode): LineValue {
 		periodId: node.Financial_Period__c?.value ?? "",
 		lineItemCode: node.Line_Item_Code__c?.value ?? "",
 		value: node.Value__c?.value ?? null,
+	};
+}
+
+export interface AssumptionNode {
+	Id: string;
+	Financial_Spread__c?: GraphQLFieldValue<string> | null;
+	Revenue_Growth_Percent__c?: GraphQLFieldValue<number> | null;
+	COGS_Percent_Of_Revenue__c?: GraphQLFieldValue<number> | null;
+	OpEx_Growth_Percent__c?: GraphQLFieldValue<number> | null;
+}
+
+export function mapAssumptionNode(node: AssumptionNode): FinancialAssumptions {
+	return {
+		assumptionId: node.Id,
+		spreadId: node.Financial_Spread__c?.value ?? "",
+		revenueGrowthPercent: node.Revenue_Growth_Percent__c?.value ?? null,
+		cogsPercentOfRevenue: node.COGS_Percent_Of_Revenue__c?.value ?? null,
+		opexGrowthPercent: node.OpEx_Growth_Percent__c?.value ?? null,
 	};
 }

@@ -1,4 +1,4 @@
-import type { Period, PeriodType, SpreadStatus, SpreadSummary } from "../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, Period, PeriodType, SpreadStatus, SpreadSummary } from "../types/financialSpread";
 import type { MockAccount } from "./mockDataGenerator";
 
 /**
@@ -73,10 +73,13 @@ export class MockFinancialDataStore {
 	spreads: MockSpreadRecord[] = [];
 	periods: MockPeriodRecord[] = [];
 	lineValues: MockLineValueRecord[] = [];
+	/** One Financial_Assumption__c-equivalent per spread, in-memory only — mirrors the real object's one-record-per-spread shape (see types/financialSpread.ts's FinancialAssumptions doc comment). */
+	assumptions: FinancialAssumptions[] = [];
 
 	private nextSpreadSeq = 1;
 	private nextPeriodSeq = 1;
 	private nextLineValueSeq = 1;
+	private nextAssumptionSeq = 1;
 
 	seedDemoData(accounts: MockAccount[], contacts: MockContact[]): void {
 		const demoAccount = accounts[0];
@@ -180,6 +183,34 @@ export class MockFinancialDataStore {
 		const id = mockId("a2ZMOCK", this.nextLineValueSeq++);
 		this.lineValues.push({ id, periodId, lineItemCode, value });
 		return id;
+	}
+
+	/** Returns the spread's single assumptions record, or undefined if nothing has been entered yet. */
+	getAssumptionsForSpread(spreadId: string): FinancialAssumptions | undefined {
+		return this.assumptions.find((a) => a.spreadId === spreadId);
+	}
+
+	/** Creates or updates the spread's single Financial_Assumption__c-equivalent, mirroring the real repository's create-vs-update branching driven by an existing ID. */
+	upsertAssumptions(spreadId: string, input: AssumptionsInput, existingAssumptionId?: string): FinancialAssumptions {
+		if (existingAssumptionId) {
+			const existing = this.assumptions.find((a) => a.assumptionId === existingAssumptionId);
+			if (existing) {
+				existing.revenueGrowthPercent = input.revenueGrowthPercent;
+				existing.cogsPercentOfRevenue = input.cogsPercentOfRevenue;
+				existing.opexGrowthPercent = input.opexGrowthPercent;
+				return existing;
+			}
+		}
+		const assumptionId = mockId("a3ZMOCK", this.nextAssumptionSeq++);
+		const record: FinancialAssumptions = {
+			assumptionId,
+			spreadId,
+			revenueGrowthPercent: input.revenueGrowthPercent,
+			cogsPercentOfRevenue: input.cogsPercentOfRevenue,
+			opexGrowthPercent: input.opexGrowthPercent,
+		};
+		this.assumptions.push(record);
+		return record;
 	}
 
 	/** Candidate spreads for the "Consolidate Child Accounts" picker: every other Business-category spread, optionally narrowed by a case-insensitive substring match on its label — same shape/intent as the real repository's listConsolidationCandidates (Financial_Spread__c where Statement_Category__c = 'Business'), kept purely local so mock mode needs no Apex. */

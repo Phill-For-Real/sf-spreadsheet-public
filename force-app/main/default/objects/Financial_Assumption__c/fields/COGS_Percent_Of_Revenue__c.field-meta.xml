@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>COGS_Percent_Of_Revenue__c</fullName>
+    <label>COGS % of Revenue</label>
+    <type>Percent</type>
+    <precision>5</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <description>Global COGS-as-a-percentage-of-Revenue assumption applied to every Projected period on this spread, e.g. 60 means 60%. COGS(Projected period) = Revenue(same period) * (this/100) — see editing/projectionEngine.ts.</description>
+</CustomField>

@@ -23,10 +23,12 @@ import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getFinancialSpreadRepository } from "../../data/repositories/createFinancialSpreadRepository";
 import { useDraftStore } from "../../editing/draftStore";
 import { useAutosave } from "../../hooks/useAutosave";
+import { useProjectionRecompute } from "../../hooks/useProjectionRecompute";
 import { financialLineValueRegistry } from "../../editing/financialLineValueRegistry";
 import { saveFinancialChanges } from "../../editing/financialSaveCoordinator";
+import { AssumptionsPanel } from "./AssumptionsPanel";
 import type { FieldMetadata } from "../../types/record";
-import type { LineItemTemplateRow, Period, PeriodType, SpreadSummary } from "../../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, SpreadSummary } from "../../types/financialSpread";
 
 const FINANCIAL_LINE_VALUE_OBJECT = "Financial_Line_Value__c";
 
@@ -69,6 +71,11 @@ export default function FinancialStatementWorkbench() {
 	const [newPeriodLabel, setNewPeriodLabel] = useState("");
 	const [newPeriodEndDate, setNewPeriodEndDate] = useState("");
 	const [newPeriodType, setNewPeriodType] = useState<PeriodType>("Historical");
+	const [assumptions, setAssumptions] = useState<FinancialAssumptions | null>(null);
+	const [savingAssumptions, setSavingAssumptions] = useState(false);
+
+	const hasProjectedPeriod = periods.some((p) => p.periodType === "Projected");
+
 	/**
 	 * Common-size ("vertical") analysis toggle — purely a display-layer
 	 * concern threaded down to FinancialStatementGrid/buildPeriodColumn (see
@@ -119,6 +126,7 @@ export default function FinancialStatementWorkbench() {
 			}
 			setSpread(loadedSpread);
 			setPeriods(loadedPeriods);
+			setAssumptions(await repository.getAssumptions(spreadId));
 
 			// Populate the registry with every already-saved cell's record ID so
 			// the next save correctly performs an Update rather than a Create.
@@ -181,6 +189,15 @@ export default function FinancialStatementWorkbench() {
 	const save = useCallback(() => saveFinancialChanges(repository), [repository]);
 	const { status: saveStatus, message: saveMessage, flushNow } = useAutosave({ draftCount: modifiedRecordCount, save });
 
+	// Live-recomputes every Revenue/COGS/OpEx cell on every Projected period
+	// and writes the result into the draft store (see this hook's header
+	// comment) — runs across every loaded statement template at once since a
+	// spread can render multiple grids (Income Statement + Balance Sheet) and
+	// the projection drivers only ever apply to whichever template actually
+	// has those codes.
+	const allTemplateRows = useMemo(() => Object.values(templatesByStatementType).flat(), [templatesByStatementType]);
+	useProjectionRecompute(periods, allTemplateRows, assumptions);
+
 	const handleBack = useCallback(() => {
 		flushNow();
 		navigate(`/workbench/financial-spreads${mockMode ? "?mock=1" : ""}`);
@@ -200,6 +217,30 @@ export default function FinancialStatementWorkbench() {
 		setNewPeriodEndDate("");
 		await loadAll();
 	};
+
+	/**
+	 * Persists an assumptions edit to Salesforce via the repository — on
+	 * blur/commit from AssumptionsPanel, not through useDraftStore/autosave
+	 * (see that component's header comment for why). Updates local state with
+	 * the server's response (including a newly-minted `assumptionId` on first
+	 * save) so a subsequent edit performs an Update rather than creating a
+	 * second Financial_Assumption__c for the same spread.
+	 */
+	const handleSaveAssumptions = useCallback(
+		async (input: AssumptionsInput) => {
+			if (!spreadId) return;
+			setSavingAssumptions(true);
+			try {
+				const saved = await repository.saveAssumptions(spreadId, input, assumptions?.assumptionId);
+				setAssumptions(saved);
+			} catch (err) {
+				setError(err instanceof Error ? err.message : "Failed to save projection assumptions.");
+			} finally {
+				setSavingAssumptions(false);
+			}
+		},
+		[repository, spreadId, assumptions],
+	);
 
 	const resetConsolidationDialog = () => {
 		setConsolidationOpen(false);
@@ -297,6 +338,12 @@ export default function FinancialStatementWorkbench() {
 						<AlertTitle>Failed to load spread</AlertTitle>
 						<AlertDescription>{error}</AlertDescription>
 					</Alert>
+				</div>
+			)}
+
+			{hasProjectedPeriod && !error && (
+				<div className="px-4 pt-3">
+					<AssumptionsPanel assumptions={assumptions} onSave={handleSaveAssumptions} saving={savingAssumptions} />
 				</div>
 			)}
 

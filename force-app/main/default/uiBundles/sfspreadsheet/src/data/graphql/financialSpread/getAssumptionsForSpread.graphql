@@ -1,0 +1,25 @@
+query GetAssumptionsForSpread($spreadId: ID!) {
+	uiapi {
+		query {
+			Financial_Assumption__c(where: { Financial_Spread__c: { eq: $spreadId } }, first: 1) {
+				edges {
+					node {
+						Id
+						Financial_Spread__c @optional {
+							value
+						}
+						Revenue_Growth_Percent__c @optional {
+							value
+						}
+						COGS_Percent_Of_Revenue__c @optional {
+							value
+						}
+						OpEx_Growth_Percent__c @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}

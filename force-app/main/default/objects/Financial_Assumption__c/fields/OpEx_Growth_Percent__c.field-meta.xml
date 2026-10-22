@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>OpEx_Growth_Percent__c</fullName>
+    <label>OpEx Growth %</label>
+    <type>Percent</type>
+    <precision>5</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <description>Global year-over-year operating expense growth rate assumption applied to every Projected period on this spread, e.g. 3 means 3%. OpEx(Projected period) = OpEx(immediately preceding period by Sequence__c) * (1 + this/100), chained across consecutive Projected periods — see editing/projectionEngine.ts.</description>
+</CustomField>

@@ -1,0 +1,21 @@
+mutation CreateAssumptions($input: Financial_Assumption__cCreateRepresentation!) {
+	uiapi {
+		Financial_Assumption__cCreate(input: { Financial_Assumption__c: $input }) {
+			Record {
+				Id
+				Financial_Spread__c {
+					value
+				}
+				Revenue_Growth_Percent__c {
+					value
+				}
+				COGS_Percent_Of_Revenue__c {
+					value
+				}
+				OpEx_Growth_Percent__c {
+					value
+				}
+			}
+		}
+	}
+}

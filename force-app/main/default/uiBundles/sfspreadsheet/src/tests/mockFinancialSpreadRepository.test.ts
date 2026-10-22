@@ -209,3 +209,58 @@ describe("MockFinancialSpreadRepository: consolidateSpread", () => {
 		expect(values.find((v) => v.lineItemCode === "NET_REVENUE")?.value).toBe(250_000);
 	});
 });
+
+describe("MockFinancialSpreadRepository: projection assumptions CRUD", () => {
+	it("getAssumptions returns null for a spread with no assumptions entered yet", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "Spread", statementCategory: "Business" });
+
+		const assumptions = await repo.getAssumptions(spread.spreadId);
+		expect(assumptions).toBeNull();
+	});
+
+	it("saveAssumptions with no existing ID creates a new Financial_Assumption__c-equivalent, retrievable via getAssumptions", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "Spread", statementCategory: "Business" });
+
+		const saved = await repo.saveAssumptions(spread.spreadId, { revenueGrowthPercent: 5, cogsPercentOfRevenue: 60, opexGrowthPercent: 3 });
+		expect(saved.assumptionId).toBeDefined();
+		expect(saved.spreadId).toBe(spread.spreadId);
+
+		const loaded = await repo.getAssumptions(spread.spreadId);
+		expect(loaded).toEqual(saved);
+	});
+
+	it("saveAssumptions with an existing ID updates in place rather than creating a second record", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "Spread", statementCategory: "Business" });
+
+		const first = await repo.saveAssumptions(spread.spreadId, { revenueGrowthPercent: 5, cogsPercentOfRevenue: 60, opexGrowthPercent: 3 });
+		const second = await repo.saveAssumptions(spread.spreadId, { revenueGrowthPercent: 7, cogsPercentOfRevenue: 58, opexGrowthPercent: 4 }, first.assumptionId);
+
+		expect(second.assumptionId).toBe(first.assumptionId);
+		expect(second.revenueGrowthPercent).toBe(7);
+
+		const loaded = await repo.getAssumptions(spread.spreadId);
+		expect(loaded?.revenueGrowthPercent).toBe(7);
+		expect(loaded?.assumptionId).toBe(first.assumptionId);
+	});
+
+	it("assumptions for two different spreads are independent", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 2 });
+		const [accountA, accountB] = repo.accounts;
+		const spreadA = await repo.createSpread({ objectApiName: "Account", recordId: accountA.id }, { label: "Spread A", statementCategory: "Business" });
+		const spreadB = await repo.createSpread({ objectApiName: "Account", recordId: accountB.id }, { label: "Spread B", statementCategory: "Business" });
+
+		await repo.saveAssumptions(spreadA.spreadId, { revenueGrowthPercent: 5, cogsPercentOfRevenue: 60, opexGrowthPercent: 3 });
+
+		const loadedA = await repo.getAssumptions(spreadA.spreadId);
+		const loadedB = await repo.getAssumptions(spreadB.spreadId);
+
+		expect(loadedA?.revenueGrowthPercent).toBe(5);
+		expect(loadedB).toBeNull();
+	});
+});

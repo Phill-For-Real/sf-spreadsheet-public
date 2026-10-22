@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDraftStore } from "../editing/draftStore";
 import { financialLineValueRegistry } from "../editing/financialLineValueRegistry";
 import { buildFinancialSavePlan, saveFinancialChanges, FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
+import { computeAllProjectedValues, type ProjectionAssumptions } from "../editing/projectionEngine";
 import { MockFinancialSpreadRepository } from "../data/repositories/MockFinancialSpreadRepository";
 import type { FieldMetadata } from "../types/record";
+import type { Period } from "../types/financialSpread";
 
 const NET_REVENUE_METADATA: FieldMetadata = {
 	objectApiName: FINANCIAL_LINE_VALUE_OBJECT,
@@ -151,5 +153,50 @@ describe("financialSaveCoordinator: saveFinancialChanges", () => {
 		const secondOutcome = await saveFinancialChanges(repository);
 
 		expect(secondOutcome.successes[0].lineValueId).toBe(firstId);
+	});
+});
+
+describe("financialSaveCoordinator: projected values save exactly like manually entered data", () => {
+	let repository: MockFinancialSpreadRepository;
+
+	beforeEach(() => {
+		resetState();
+		repository = new MockFinancialSpreadRepository({ accountCount: 1 });
+	});
+
+	it("a projected cell's value, once written via setCellValue (the same path the live-recompute hook uses), is included in the save plan as an ordinary LineValueChange", () => {
+		const historical: Period = { periodId: "period-hist", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
+		const projected: Period = { periodId: "period-proj", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
+		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
+
+		// Simulate the live-recompute hook's write path directly (no React
+		// rendering needed to prove the save coordinator treats this cell like
+		// any other draft) — see hooks/useProjectionRecompute.ts.
+		const getActualValue = () => 1_480_000;
+		const projectedValues = computeAllProjectedValues([historical, projected], new Set(["NET_REVENUE"]), assumptions, getActualValue);
+		const revenueValue = projectedValues.find((v) => v.lineItemCode === "NET_REVENUE")?.value as number;
+
+		useDraftStore.getState().setCellValue(
+			{ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: projected.periodId, fieldApiName: "NET_REVENUE" },
+			revenueValue,
+		);
+
+		const plan = buildFinancialSavePlan();
+		expect(plan.changes).toHaveLength(1);
+		expect(plan.changes[0]).toMatchObject({ periodId: projected.periodId, lineItemCode: "NET_REVENUE", newValue: revenueValue });
+	});
+
+	it("saveFinancialChanges persists a projected value through the normal repository save path with no special-casing", async () => {
+		useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: "period-proj", fieldApiName: "NET_REVENUE" }, 1_628_000);
+
+		const outcome = await saveFinancialChanges(repository);
+
+		expect(outcome.successes).toHaveLength(1);
+		expect(outcome.successes[0]).toMatchObject({ periodId: "period-proj", lineItemCode: "NET_REVENUE" });
+		expect(useDraftStore.getState().draftCount()).toBe(0);
+
+		const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: "period-proj", fieldApiName: "NET_REVENUE" });
+		expect(cell.value).toBe(1_628_000);
+		expect(cell.isDirty).toBe(false);
 	});
 });
