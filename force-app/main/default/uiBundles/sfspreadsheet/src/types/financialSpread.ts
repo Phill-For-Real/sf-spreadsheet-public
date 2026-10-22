@@ -163,6 +163,8 @@ export interface FinancialSpreadRepository {
 	getLineItemTemplate(statementType: string): Promise<LineItemTemplateRow[]>;
 	createSpread(subject: SubjectRef, input: NewSpreadInput): Promise<SpreadSummary>;
 	createPeriod(spreadId: string, input: NewPeriodInput): Promise<Period>;
+	/** Permanently deletes a period and (via Financial_Period__c's master-detail relationship) every Financial_Line_Value__c cell under it. Irreversible — callers must confirm with the user before calling this. */
+	deletePeriod(periodId: string): Promise<void>;
 	saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult>;
 	/** Loads the spread's single assumptions record, or null if nothing has been entered yet. */
 	getAssumptions(spreadId: string): Promise<FinancialAssumptions | null>;

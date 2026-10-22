@@ -37,6 +37,7 @@ import GET_PERIODS_FOR_SPREAD from "../graphql/financialSpread/getPeriodsForSpre
 import GET_LINE_VALUES_FOR_PERIODS from "../graphql/financialSpread/getLineValuesForPeriods.graphql?raw";
 import CREATE_SPREAD from "../graphql/financialSpread/createSpread.graphql?raw";
 import CREATE_PERIOD from "../graphql/financialSpread/createPeriod.graphql?raw";
+import DELETE_PERIOD from "../graphql/financialSpread/deletePeriod.graphql?raw";
 import GET_ASSUMPTIONS_FOR_SPREAD from "../graphql/financialSpread/getAssumptionsForSpread.graphql?raw";
 import CREATE_ASSUMPTIONS from "../graphql/financialSpread/createAssumptions.graphql?raw";
 import UPDATE_ASSUMPTIONS from "../graphql/financialSpread/updateAssumptions.graphql?raw";
@@ -217,6 +218,19 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 		}
 
 		return mapPeriodNode(response.data.uiapi.Financial_Period__cCreate.Record);
+	}
+
+	/** Permanently deletes a period; Financial_Period__c's master-detail relationship to Financial_Line_Value__c cascades the delete to every cell under it. */
+	async deletePeriod(periodId: string): Promise<void> {
+		const sdk = await createDataSDK();
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Period__cDelete: { Id: string | null } } }>(
+			DELETE_PERIOD,
+			{ id: periodId },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to delete period: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
 	}
 
 	async saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult> {

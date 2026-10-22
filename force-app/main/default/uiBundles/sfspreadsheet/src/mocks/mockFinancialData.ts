@@ -161,6 +161,12 @@ export class MockFinancialDataStore {
 		return this.periods.filter((p) => p.spreadId === spreadId).sort((a, b) => a.sequence - b.sequence);
 	}
 
+	/** Removes a period and every line value under it — mirrors Financial_Period__c's real master-detail cascade delete to Financial_Line_Value__c. */
+	deletePeriod(periodId: string): void {
+		this.periods = this.periods.filter((p) => p.periodId !== periodId);
+		this.lineValues = this.lineValues.filter((v) => v.periodId !== periodId);
+	}
+
 	getLineValuesForPeriods(periodIds: string[]): MockLineValueRecord[] {
 		const idSet = new Set(periodIds);
 		return this.lineValues.filter((v) => idSet.has(v.periodId));

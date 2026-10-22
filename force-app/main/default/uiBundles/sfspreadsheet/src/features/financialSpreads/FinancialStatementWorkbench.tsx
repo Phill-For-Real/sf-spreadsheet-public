@@ -87,6 +87,17 @@ export default function FinancialStatementWorkbench() {
 	 */
 	const [isVerticalAnalysis, setIsVerticalAnalysis] = useState(false);
 
+	/** Shows/hides the read-only variance ($/%) columns between periods — purely a display-layer concern, same as isVerticalAnalysis above. */
+	const [isVariance, setIsVariance] = useState(true);
+
+	// "Delete period" confirmation — a period delete is irreversible (it
+	// cascades to every Financial_Line_Value__c cell under it via
+	// Financial_Period__c's master-detail relationship), so it always goes
+	// through a confirm dialog rather than deleting on the header button's
+	// first click.
+	const [periodPendingDeletion, setPeriodPendingDeletion] = useState<Period | null>(null);
+	const [deletingPeriod, setDeletingPeriod] = useState(false);
+
 	// "Generate Consolidation" dialog state — lets the user (re-)run
 	// SpreadConsolidationService against this spread as the parent, picking
 	// which Business spreads to include as children. Re-running with the
@@ -218,6 +229,26 @@ export default function FinancialStatementWorkbench() {
 		await loadAll();
 	};
 
+	/** Opens the confirm-delete dialog for a period — triggered by the trash icon in that period's column header (see financialGridColumnBuilder.ts's PeriodColumnHeader). */
+	const handleDeletePeriod = useCallback((period: Period) => {
+		setPeriodPendingDeletion(period);
+	}, []);
+
+	const handleConfirmDeletePeriod = async () => {
+		if (!periodPendingDeletion) return;
+		setDeletingPeriod(true);
+		setError(null);
+		try {
+			await repository.deletePeriod(periodPendingDeletion.periodId);
+			setPeriodPendingDeletion(null);
+			await loadAll();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to delete period.");
+		} finally {
+			setDeletingPeriod(false);
+		}
+	};
+
 	/**
 	 * Persists an assumptions edit to Salesforce via the repository — on
 	 * blur/commit from AssumptionsPanel, not through useDraftStore/autosave
@@ -310,6 +341,12 @@ export default function FinancialStatementWorkbench() {
 							Common-size (%) view
 						</Label>
 					</div>
+					<div className="flex items-center gap-2 pr-2">
+						<Switch id="variance-toggle" checked={isVariance} onCheckedChange={setIsVariance} />
+						<Label htmlFor="variance-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
+							Variance view
+						</Label>
+					</div>
 					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo">
 						<Undo2 className="size-4" />
 					</Button>
@@ -387,6 +424,8 @@ export default function FinancialStatementWorkbench() {
 							templatesByStatementType={templatesByStatementType}
 							readOnly={isConsolidatedParent}
 							isVerticalAnalysis={isVerticalAnalysis}
+							isVariance={isVariance}
+							onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
 						/>
 					</div>
 				))}
@@ -472,6 +511,26 @@ export default function FinancialStatementWorkbench() {
 						</Button>
 						<Button onClick={() => void handleGenerateConsolidation()} disabled={selectedChildSpreadIds.length === 0 || consolidating}>
 							{consolidating ? "Consolidating…" : "Generate Consolidation"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog open={periodPendingDeletion !== null} onOpenChange={(open) => !open && setPeriodPendingDeletion(null)}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Delete period</DialogTitle>
+						<DialogDescription>
+							This permanently deletes "{periodPendingDeletion?.label}" and every value entered for it. This cannot be
+							undone.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setPeriodPendingDeletion(null)}>
+							Cancel
+						</Button>
+						<Button variant="destructive" onClick={() => void handleConfirmDeletePeriod()} disabled={deletingPeriod}>
+							{deletingPeriod ? "Deleting…" : "Delete Period"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>

@@ -36,6 +36,10 @@ export interface FinancialStatementGridProps {
 	 * output, never `valueGetter`/`valueSetter` or draft-store data.
 	 */
 	isVerticalAnalysis?: boolean;
+	/** Shows/hides the read-only variance ($/%) columns between periods — see financialGridColumnBuilder.ts's buildFinancialColumnDefs. Defaults to true (the feature's original always-on behavior). */
+	isVariance?: boolean;
+	/** Per-period delete action rendered in each period column's header (see financialGridColumnBuilder.ts's PeriodColumnHeader) — omit to hide the delete affordance entirely. */
+	onDeletePeriod?: (period: Period) => void;
 }
 
 /**
@@ -61,6 +65,8 @@ export function FinancialStatementGrid({
 	templatesByStatementType,
 	readOnly = false,
 	isVerticalAnalysis = false,
+	isVariance = true,
+	onDeletePeriod,
 }: FinancialStatementGridProps) {
 	const sortedRows: FinancialGridRowData[] = useMemo(
 		() => [...templateRows].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -110,8 +116,21 @@ export function FinancialStatementGrid({
 				handleToggleSection,
 				readOnly,
 				templatesByStatementType,
+				isVariance,
+				onDeletePeriod,
 			),
-		[periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection, readOnly, templatesByStatementType],
+		[
+			periods,
+			templateRows,
+			statementType,
+			isVerticalAnalysis,
+			collapsedSectionCodes,
+			handleToggleSection,
+			readOnly,
+			templatesByStatementType,
+			isVariance,
+			onDeletePeriod,
+		],
 	);
 
 	const drafts = useDraftStore((s) => s.drafts);

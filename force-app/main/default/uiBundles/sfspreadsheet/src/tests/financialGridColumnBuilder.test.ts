@@ -303,6 +303,43 @@ describe("financialGridColumnBuilder: buildFinancialColumnDefs variance column i
 		expect(varianceCol?.editable).toBe(false);
 		expect(varianceCol?.valueSetter).toBeUndefined();
 	});
+
+	it("omits every variance column when isVariance is false, leaving only the label column and one column per period", () => {
+		const columnDefs = buildFinancialColumnDefs(
+			[PERIOD, PRIOR_PERIOD, THIRD_PERIOD],
+			INCOME_STATEMENT_TEMPLATE,
+			"IncomeStatement",
+			false,
+			new Set(),
+			() => {},
+			false,
+			{},
+			false,
+		);
+
+		const colIds = columnDefs.map((c) => c.colId);
+		expect(colIds).toEqual(["__lineItemLabel", PRIOR_PERIOD.periodId, PERIOD.periodId, THIRD_PERIOD.periodId]);
+	});
+
+	it("includes variance columns by default (isVariance defaults to true) when the parameter is omitted", () => {
+		const columnDefs = buildFinancialColumnDefs([PRIOR_PERIOD, PERIOD], INCOME_STATEMENT_TEMPLATE, "IncomeStatement");
+		expect(columnDefs.some((c) => typeof c.colId === "string" && c.colId.startsWith("__variance_"))).toBe(true);
+	});
+});
+
+describe("financialGridColumnBuilder: buildPeriodColumn header delete-period action", () => {
+	it("passes period/readOnly/onDeletePeriod through to the column's headerComponentParams", () => {
+		const onDeletePeriod = () => {};
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false, false, {}, onDeletePeriod);
+
+		expect(column.headerComponentParams).toEqual({ period: PERIOD, readOnly: false, onDeletePeriod });
+	});
+
+	it("passes onDeletePeriod as undefined when the caller omits it (e.g. a consolidated parent spread)", () => {
+		const column = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false, true);
+
+		expect(column.headerComponentParams).toEqual({ period: PERIOD, readOnly: true, onDeletePeriod: undefined });
+	});
 });
 
 describe("financialGridColumnBuilder: buildPeriodColumn readOnly (consolidated parent spreads)", () => {

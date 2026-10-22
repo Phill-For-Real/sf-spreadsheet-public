@@ -82,6 +82,24 @@ describe("MockFinancialSpreadRepository: spreads, periods, and seeded demo data"
 		expect(spread.isConsolidated).toBe(false);
 		expect(spread.parentSpreadId).toBeUndefined();
 	});
+
+	it("deletePeriod removes the period and its line values, leaving other periods on the spread untouched", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "New Spread", statementCategory: "Business" });
+		const periodToDelete = await repo.createPeriod(spread.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+		const periodToKeep = await repo.createPeriod(spread.spreadId, { label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 });
+		await repo.saveLineValues([{ periodId: periodToDelete.periodId, lineItemCode: "NET_REVENUE", newValue: 1_000_000 }]);
+		await repo.saveLineValues([{ periodId: periodToKeep.periodId, lineItemCode: "NET_REVENUE", newValue: 2_000_000 }]);
+
+		await repo.deletePeriod(periodToDelete.periodId);
+
+		const loaded = await repo.loadSpread(spread.spreadId);
+		expect(loaded.periods).toHaveLength(1);
+		expect(loaded.periods[0].periodId).toBe(periodToKeep.periodId);
+		expect(loaded.values).toHaveLength(1);
+		expect(loaded.values[0].periodId).toBe(periodToKeep.periodId);
+	});
 });
 
 describe("MockFinancialSpreadRepository: listConsolidationCandidates", () => {

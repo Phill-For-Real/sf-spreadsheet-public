@@ -1,0 +1,7 @@
+mutation DeletePeriod($id: IdOrRef!) {
+	uiapi {
+		Financial_Period__cDelete(input: { Id: $id }) {
+			Id
+		}
+	}
+}

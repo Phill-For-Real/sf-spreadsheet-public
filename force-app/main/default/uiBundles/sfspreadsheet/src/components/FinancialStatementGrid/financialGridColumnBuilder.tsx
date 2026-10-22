@@ -1,6 +1,6 @@
 import type { ColDef, ValueGetterParams } from "ag-grid-community";
 import type { CustomCellRendererProps } from "ag-grid-react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { useDraftStore } from "../../editing/draftStore";
 import { evaluateFormula } from "../../editing/formulaEvaluator";
@@ -471,6 +471,48 @@ export function isProjectedAndDriven(row: FinancialGridRowData, period: Period):
 	return period.periodType === "Projected" && isProjectionDriven(row.code);
 }
 
+/**
+ * Column header content for a period column: the period's label plus a
+ * trash-icon button to delete that period (and, via Financial_Period__c's
+ * master-detail cascade, every Financial_Line_Value__c cell under it).
+ * Hidden entirely for a consolidated parent spread (`readOnly`) — deleting
+ * a period on a read-only roll-up would be confusing since its data isn't
+ * owned there. `onDeletePeriod` is the caller's confirm-then-delete
+ * handler (see FinancialStatementWorkbench.tsx) — this component only
+ * triggers it, it doesn't own the confirmation UI itself.
+ */
+function PeriodColumnHeader({
+	displayName,
+	period,
+	readOnly,
+	onDeletePeriod,
+}: {
+	displayName: string;
+	period: Period;
+	readOnly: boolean;
+	onDeletePeriod?: (period: Period) => void;
+}) {
+	return (
+		<div className="flex w-full items-center justify-end gap-1.5">
+			<span className="truncate">{displayName}</span>
+			{!readOnly && onDeletePeriod && (
+				<button
+					type="button"
+					className="shrink-0 rounded p-0.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
+					aria-label={`Delete period ${period.label}`}
+					title={`Delete period ${period.label}`}
+					onClick={(event) => {
+						event.stopPropagation();
+						onDeletePeriod(period);
+					}}
+				>
+					<Trash2 className="size-3.5" />
+				</button>
+			)}
+		</div>
+	);
+}
+
 export function buildPeriodColumn(
 	period: Period,
 	allRows: FinancialGridRowData[],
@@ -478,10 +520,13 @@ export function buildPeriodColumn(
 	isVerticalAnalysis: boolean,
 	readOnly = false,
 	templatesByStatementType: TemplatesByStatementType = {},
+	onDeletePeriod?: (period: Period) => void,
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
 		headerName: period.label,
+		headerComponent: PeriodColumnHeader,
+		headerComponentParams: { period, readOnly, onDeletePeriod },
 		resizable: true,
 		sortable: false,
 		filter: false,
@@ -555,7 +600,12 @@ export function buildPeriodColumn(
  * common-size mode. `readOnly` (see buildPeriodColumn's header comment)
  * forces every period column non-editable for a consolidated parent spread
  * — variance columns are always read-only regardless, so `readOnly` has no
- * effect on them either.
+ * effect on them either. `isVariance` gates whether the variance columns
+ * are injected at all (default `true`, preserving the feature's original
+ * always-on behavior) — a user-facing toggle so variance columns can be
+ * hidden when not needed. `onDeletePeriod`, when provided, is threaded
+ * through to each period column's header (see `PeriodColumnHeader`) for
+ * the per-period delete action.
  */
 export function buildFinancialColumnDefs(
 	periods: Period[],
@@ -566,15 +616,17 @@ export function buildFinancialColumnDefs(
 	onToggleSection: (code: string) => void = () => {},
 	readOnly = false,
 	templatesByStatementType: TemplatesByStatementType = {},
+	isVariance = true,
+	onDeletePeriod?: (period: Period) => void,
 ): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
 
 	const columns: ColDef<FinancialGridRowData>[] = [buildLineItemLabelColumn(collapsedSectionCodes, onToggleSection)];
 	sortedPeriods.forEach((period, index) => {
-		if (index > 0) {
+		if (index > 0 && isVariance) {
 			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows));
 		}
-		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType));
+		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType, onDeletePeriod));
 	});
 
 	return columns;

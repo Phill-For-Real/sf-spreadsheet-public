@@ -95,6 +95,11 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		return this.store.createPeriod(spreadId, input);
 	}
 
+	async deletePeriod(periodId: string): Promise<void> {
+		await delay(SIMULATED_LATENCY_MS);
+		this.store.deletePeriod(periodId);
+	}
+
 	async saveLineValues(changes: LineValueChange[]): Promise<LineValueSaveResult> {
 		await delay(SIMULATED_LATENCY_MS * 2);
 

@@ -1,4 +1,4 @@
-mutation UpdateAssumptions($id: ID!, $input: Financial_Assumption__cUpdateRepresentation!) {
+mutation UpdateAssumptions($id: IdOrRef!, $input: Financial_Assumption__cUpdateRepresentation!) {
 	uiapi {
 		Financial_Assumption__cUpdate(input: { Financial_Assumption__c: $input, Id: $id }) {
 			Record {

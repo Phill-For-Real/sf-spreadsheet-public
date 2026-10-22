@@ -37,7 +37,7 @@
         <allowRead>true</allowRead>
         <allowCreate>true</allowCreate>
         <allowEdit>true</allowEdit>
-        <allowDelete>false</allowDelete>
+        <allowDelete>true</allowDelete>
         <viewAllRecords>false</viewAllRecords>
         <modifyAllRecords>false</modifyAllRecords>
     </objectPermissions>
