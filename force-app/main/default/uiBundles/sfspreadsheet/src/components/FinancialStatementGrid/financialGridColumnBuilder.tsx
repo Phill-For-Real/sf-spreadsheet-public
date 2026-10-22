@@ -1,4 +1,5 @@
 import type { ColDef, ValueGetterParams } from "ag-grid-community";
+import type { CustomCellRendererProps } from "ag-grid-react";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { useDraftStore } from "../../editing/draftStore";
 import { evaluateFormula } from "../../editing/formulaEvaluator";
@@ -111,11 +112,141 @@ export function evaluateRowForPeriod(
 	}
 }
 
+/**
+ * Resolves one row's current value for one period, dispatching to the
+ * correct strategy for the row type — the same branch `buildPeriodColumn`'s
+ * `valueGetter` uses (plain draft-store lookup for a LineItem,
+ * `evaluateRowForPeriod` for a calculated Subtotal/Total). Factored out so
+ * the variance columns (below) can resolve "the number this row shows for
+ * period X" identically to how the period's own column resolves it,
+ * instead of re-deriving the branch and risking drift between the two.
+ */
+function resolveRowValueForPeriod(row: FinancialGridRowData, period: Period, allRows: FinancialGridRowData[]): number | null {
+	if (row.rowType === "SectionHeader") return null;
+	if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows);
+	return getRowValueForPeriod(period, row.code);
+}
+
 function formatCurrency(value: unknown): string {
 	if (value === null || value === undefined || value === "") return "";
 	const num = Number(value);
 	if (Number.isNaN(num)) return "";
 	return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+}
+
+/** Signed currency string for variance $ display, e.g. "+$12,345" / "-$3,000". */
+function formatSignedCurrency(value: number): string {
+	const formatted = Math.abs(value).toLocaleString(undefined, { style: "currency", currency: "USD" });
+	if (value > 0) return `+${formatted}`;
+	if (value < 0) return `-${formatted}`;
+	return formatted;
+}
+
+/** Signed percentage string for variance % display, e.g. "+12.3%" / "-4.0%". */
+function formatSignedPercent(value: number): string {
+	const pct = value * 100;
+	const formatted = `${Math.abs(pct).toFixed(1)}%`;
+	if (pct > 0) return `+${formatted}`;
+	if (pct < 0) return `-${formatted}`;
+	return formatted;
+}
+
+/** One variance column's computed result: absolute $ change and % change, or null for either when there is nothing to compare (no prior period, missing data, or a zero-valued prior period for the % leg). */
+export interface VarianceResult {
+	absolute: number | null;
+	percent: number | null;
+}
+
+/**
+ * Computes the variance between two sequence-adjacent periods for one row.
+ * Returns `{ absolute: null, percent: null }` (never `NaN`/`Infinity`) for
+ * SectionHeader rows, when either side's value can't be resolved, or — for
+ * the percent leg only — when the prior period's value is exactly 0 (a
+ * division by zero that would otherwise yield `Infinity` or `NaN`); the
+ * absolute leg is still reported in that case since `Value(N) - 0` is
+ * well-defined.
+ */
+export function computeVariance(
+	row: FinancialGridRowData,
+	priorPeriod: Period,
+	currentPeriod: Period,
+	allRows: FinancialGridRowData[],
+): VarianceResult {
+	if (row.rowType === "SectionHeader") return { absolute: null, percent: null };
+
+	const priorValue = resolveRowValueForPeriod(row, priorPeriod, allRows);
+	const currentValue = resolveRowValueForPeriod(row, currentPeriod, allRows);
+	if (priorValue === null || currentValue === null) return { absolute: null, percent: null };
+
+	const absolute = currentValue - priorValue;
+	const percent = priorValue === 0 ? null : absolute / Math.abs(priorValue);
+	return { absolute, percent };
+}
+
+/**
+ * Cell renderer for a variance column: stacks the $ change above the %
+ * change, colored green for a positive variance and red for negative
+ * (neutral/gray at exactly zero or when there's nothing to show). Must
+ * return JSX, not a raw DOM node — see this file's header comment on
+ * `buildLineItemLabelColumn` for why a raw-DOM-node `cellRenderer` crashes
+ * under `ag-grid-react`.
+ */
+function VarianceCellRenderer(params: CustomCellRendererProps<FinancialGridRowData, VarianceResult | null>) {
+	const result = params.value;
+	if (!result || result.absolute === null) return null;
+
+	const colorClass = result.absolute > 0 ? "text-green-700" : result.absolute < 0 ? "text-red-700" : "text-gray-500";
+
+	return (
+		<div className={`flex flex-col items-end leading-tight ${colorClass}`}>
+			<span>{formatSignedCurrency(result.absolute)}</span>
+			<span className="text-xs opacity-80">{result.percent === null ? "—" : formatSignedPercent(result.percent)}</span>
+		</div>
+	);
+}
+
+/**
+ * Builds one read-only variance column inserted between two
+ * sequence-adjacent periods (`priorPeriod` immediately before
+ * `currentPeriod`). Shows the $ and % change in `currentPeriod` relative to
+ * `priorPeriod` for every row, resolving each side via
+ * `resolveRowValueForPeriod` so calculated Subtotal/Total rows are diffed
+ * using the same live formula evaluation the period columns themselves
+ * use, not a stale/independent calculation.
+ *
+ * Deliberately omits `valueSetter` and sets `editable: false` (not just a
+ * callback that happens to return false) so AG Grid never offers an edit
+ * affordance for this column and a variance value can never be written
+ * into the draft store.
+ */
+export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, allRows: FinancialGridRowData[]): ColDef<FinancialGridRowData> {
+	return {
+		colId: `__variance_${priorPeriod.periodId}_${currentPeriod.periodId}`,
+		headerName: `Δ ${priorPeriod.label} → ${currentPeriod.label}`,
+		headerTooltip: `Variance: ${currentPeriod.label} vs. ${priorPeriod.label}`,
+		resizable: true,
+		sortable: false,
+		filter: false,
+		editable: false,
+		minWidth: 130,
+		type: "rightAligned",
+		cellClass: () => ["spreadsheet-cell--readonly", "financial-grid-variance-cell"],
+		valueGetter: (params: ValueGetterParams<FinancialGridRowData>) => {
+			const row = params.data;
+			if (!row) return null;
+			return computeVariance(row, priorPeriod, currentPeriod, allRows);
+		},
+		cellRenderer: VarianceCellRenderer,
+		// No valueFormatter: the custom cellRenderer owns display. AG Grid still
+		// calls tooltipValueGetter/clipboard formatting against the raw value, so
+		// keep it as the VarianceResult object rather than a pre-formatted string.
+		tooltipValueGetter: (params) => {
+			const result = params.value as VarianceResult | null;
+			if (!result || result.absolute === null) return undefined;
+			const pctText = result.percent === null ? "n/a (prior period was zero)" : formatSignedPercent(result.percent);
+			return `${formatSignedCurrency(result.absolute)} (${pctText})`;
+		},
+	};
 }
 
 /**
@@ -177,7 +308,24 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 	};
 }
 
+/**
+ * Builds the full column set: the pinned label column, then one column per
+ * period interleaved with one read-only variance column between every pair
+ * of sequence-adjacent periods (none before the first period, since there's
+ * no prior period to diff against). Periods are sorted by `sequence` first
+ * so "adjacent" means adjacent in that order, not in whatever order the
+ * caller happened to pass them in.
+ */
 export function buildFinancialColumnDefs(periods: Period[], templateRows: LineItemTemplateRow[]): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
-	return [buildLineItemLabelColumn(), ...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows))];
+
+	const columns: ColDef<FinancialGridRowData>[] = [buildLineItemLabelColumn()];
+	sortedPeriods.forEach((period, index) => {
+		if (index > 0) {
+			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows));
+		}
+		columns.push(buildPeriodColumn(period, templateRows));
+	});
+
+	return columns;
 }
