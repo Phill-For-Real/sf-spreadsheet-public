@@ -384,6 +384,7 @@ export default function FinancialStatementWorkbench() {
 							templateRows={templateRows}
 							periods={periods}
 							loading={loading}
+							templatesByStatementType={templatesByStatementType}
 							readOnly={isConsolidatedParent}
 							isVerticalAnalysis={isVerticalAnalysis}
 						/>

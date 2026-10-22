@@ -2,16 +2,16 @@ import { describe, expect, it } from "vitest";
 import { MockFinancialSpreadRepository } from "../data/repositories/MockFinancialSpreadRepository";
 
 describe("MockFinancialSpreadRepository: subject-mapping-driven statement types", () => {
-	it("an Account subject resolves to the Business statement types (Income Statement + Balance Sheet)", async () => {
+	it("an Account subject resolves to the Business statement types (Income Statement + Balance Sheet) plus Key Ratios", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Account");
-		expect(types).toEqual(["IncomeStatement", "BalanceSheet"]);
+		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios"]);
 	});
 
-	it("a Contact subject resolves to the Personal Financial Statement type only", async () => {
+	it("a Contact subject resolves to the Personal Financial Statement type plus Key Ratios", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Contact");
-		expect(types).toEqual(["PersonalFinancialStatement"]);
+		expect(types).toEqual(["PersonalFinancialStatement", "KeyRatios"]);
 	});
 
 	it("an unmapped subject object type resolves to no statement types rather than throwing", async () => {

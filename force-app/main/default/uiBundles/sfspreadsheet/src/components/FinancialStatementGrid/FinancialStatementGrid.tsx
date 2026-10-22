@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, GridApi } from "ag-grid-community";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
-import { buildFinancialColumnDefs, type FinancialGridRowData } from "./financialGridColumnBuilder";
+import { buildFinancialColumnDefs, type FinancialGridRowData, type TemplatesByStatementType } from "./financialGridColumnBuilder";
 import { computeVisibleRows } from "./lineItemHierarchy";
 import { ensureGridModulesRegistered } from "../SpreadsheetGrid/gridSetup";
 import { spreadsheetGridTheme } from "../SpreadsheetGrid/gridTheme";
@@ -15,6 +15,17 @@ export interface FinancialStatementGridProps {
 	templateRows: LineItemTemplateRow[];
 	periods: Period[];
 	loading: boolean;
+	/**
+	 * Every statement template loaded for this spread (keyed by
+	 * Statement_Type__c), not just this grid's own `templateRows` — needed so
+	 * a calculated row's Formula__c can resolve a `PREFIX.CODE`
+	 * cross-statement reference (e.g. a Key Ratios row referencing
+	 * `BS.TOTAL_LIABILITIES`) against a statement other than this one. See
+	 * financialGridColumnBuilder.ts's `evaluateRowForPeriod`. Optional and
+	 * defaults to `{}` so a grid with no cross-statement formulas (every
+	 * existing statement type today) doesn't need to pass it.
+	 */
+	templatesByStatementType?: TemplatesByStatementType;
 	/** True for a consolidated parent spread — see financialGridColumnBuilder.ts's buildPeriodColumn for why this must gate editability at the column-definition level rather than after the fact. */
 	readOnly?: boolean;
 	/**
@@ -47,6 +58,7 @@ export function FinancialStatementGrid({
 	templateRows,
 	periods,
 	loading,
+	templatesByStatementType,
 	readOnly = false,
 	isVerticalAnalysis = false,
 }: FinancialStatementGridProps) {
@@ -88,8 +100,18 @@ export function FinancialStatementGrid({
 	);
 
 	const columnDefs: ColDef<FinancialGridRowData>[] = useMemo(
-		() => buildFinancialColumnDefs(periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection, readOnly),
-		[periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection, readOnly],
+		() =>
+			buildFinancialColumnDefs(
+				periods,
+				templateRows,
+				statementType,
+				isVerticalAnalysis,
+				collapsedSectionCodes,
+				handleToggleSection,
+				readOnly,
+				templatesByStatementType,
+			),
+		[periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection, readOnly, templatesByStatementType],
 	);
 
 	const drafts = useDraftStore((s) => s.drafts);

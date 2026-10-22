@@ -17,6 +17,26 @@ import { isCollapsibleRow } from "./lineItemHierarchy";
 export type FinancialGridRowData = LineItemTemplateRow;
 
 /**
+ * Maps the short alias used in a Formula__c cross-statement reference
+ * (e.g. `BS.TOTAL_LIABILITIES`) to the Statement_Type__c it refers to.
+ * Deliberately a plain object (not metadata-driven) — unlike which
+ * statement types apply to which subject (Spread_Subject_Mapping__mdt),
+ * the set of *aliases* a formula author can type is a formula-grammar
+ * concern, not a per-org configuration concern, so it lives in code next
+ * to the rest of the grammar (see editing/formulaEvaluator.ts's header
+ * comment for the grammar itself).
+ */
+export const STATEMENT_PREFIXES: Record<string, string> = {
+	IS: "IncomeStatement",
+	BS: "BalanceSheet",
+	PFS: "PersonalFinancialStatement",
+	KR: "KeyRatios",
+};
+
+/** All statement templates currently loaded for this spread, keyed by Statement_Type__c — what a cross-statement formula reference resolves against. */
+export type TemplatesByStatementType = Record<string, FinancialGridRowData[]>;
+
+/**
  * The label cell's React-element content: the indentation/weight styling
  * stays on `cellStyle`/`cellClass` below (unchanged, per the comment on
  * `buildLineItemLabelColumn`) — this renderer only adds a clickable chevron
@@ -128,32 +148,52 @@ function getRowValueForPeriod(period: Period, code: string): number | null {
  * FinancialStatementGrid.tsx), so a Subtotal updates the instant a
  * contributing line item is edited, before anything is saved.
  *
- * A formula can reference another calculated row (e.g. Net Income's
- * "GROSS_PROFIT - OPEX - DandA" references the Gross Profit subtotal, not
- * just plain line items), so this resolves each referenced code
- * recursively rather than only looking up plain LineItem rows — resolving
- * only plain rows would silently treat every calculated reference as 0.
+ * A formula can reference another calculated row in the SAME statement
+ * (e.g. Net Income's "GROSS_PROFIT - OPEX - DandA" references the Gross
+ * Profit subtotal, not just plain line items), so this resolves each
+ * referenced code recursively rather than only looking up plain LineItem
+ * rows — resolving only plain rows would silently treat every calculated
+ * reference as 0.
+ *
+ * A formula can also reference a row in a DIFFERENT statement via a
+ * `PREFIX.CODE` token (e.g. a Key Ratios row's "BS.TOTAL_LIABILITIES /
+ * BS.TOTAL_EQUITY") — see editing/formulaEvaluator.ts's grammar and
+ * STATEMENT_PREFIXES above for the alias mapping. `templatesByStatementType`
+ * is the full set of templates loaded for this spread (every statement type
+ * applicable to the subject, per Spread_Subject_Mapping__mdt), which is what
+ * makes that resolution possible — a single statement's `allRows` alone has
+ * no way to find a row that lives in another statement.
+ *
  * `visiting` guards against a cyclical Formula__c configuration (e.g. two
- * rows that reference each other) turning into infinite recursion. It must
- * track only the chain of ANCESTOR rows currently being evaluated (the
- * current call stack), not every row ever visited anywhere in the tree —
- * so each code is removed from `visiting` again before returning. Without
- * that removal, evaluating one calculated row (e.g. Total Assets) as a
- * *sibling* lookup while computing a second calculated row (e.g. Net
- * Worth's reference to Total Liabilities) would permanently mark Total
- * Liabilities as "visited" even outside any real cycle, so Net Worth's own
- * later, legitimate reference to Total Liabilities would wrongly resolve
- * to 0 — exactly the bug this comment is warning against re-introducing.
+ * rows that reference each other, directly or across statements) turning
+ * into infinite recursion. Entries are namespaced by statement
+ * (`statementType:code`) so a code that happens to collide across two
+ * statements' templates (e.g. two different statements both defining a
+ * "TOTAL" row) isn't treated as the same node for cycle-detection purposes.
+ * It must track only the chain of ANCESTOR rows currently being evaluated
+ * (the current call stack), not every row ever visited anywhere in the
+ * tree — so each key is removed from `visiting` again before returning
+ * (try/finally, unconditionally). Without that removal, evaluating one
+ * calculated row (e.g. Total Assets) as a *sibling* lookup while computing
+ * a second calculated row (e.g. Net Worth's reference to Total Liabilities)
+ * would permanently mark Total Liabilities as "visited" even outside any
+ * real cycle, so Net Worth's own later, legitimate reference to Total
+ * Liabilities would wrongly resolve to 0 — exactly the bug this comment is
+ * warning against re-introducing (see financialGridColumnBuilder.test.ts's
+ * "Net Worth" regression test, and its cross-statement counterpart for Key
+ * Ratios).
  */
 export function evaluateRowForPeriod(
 	row: FinancialGridRowData,
 	period: Period,
 	allRows: FinancialGridRowData[],
 	visiting: Set<string> = new Set(),
+	templatesByStatementType: TemplatesByStatementType = {},
 ): number | null {
 	if (!row.formula) return null;
-	if (visiting.has(row.code)) return 0;
-	visiting.add(row.code);
+	const visitKey = `${row.statementType}:${row.code}`;
+	if (visiting.has(visitKey)) return 0;
+	visiting.add(visitKey);
 
 	try {
 		const valuesByCode = new Map<string, number | null>();
@@ -161,15 +201,30 @@ export function evaluateRowForPeriod(
 			if (otherRow.code === row.code) continue;
 			valuesByCode.set(
 				otherRow.code,
-				otherRow.isCalculated ? evaluateRowForPeriod(otherRow, period, allRows, visiting) : getRowValueForPeriod(period, otherRow.code),
+				otherRow.isCalculated
+					? evaluateRowForPeriod(otherRow, period, allRows, visiting, templatesByStatementType)
+					: getRowValueForPeriod(period, otherRow.code),
 			);
 		}
 
-		return evaluateFormula(row.formula, valuesByCode);
+		const resolveCrossStatement = (statementPrefix: string, code: string): number | null => {
+			const statementType = STATEMENT_PREFIXES[statementPrefix];
+			if (!statementType) return null;
+			const otherStatementRows = templatesByStatementType[statementType];
+			if (!otherStatementRows) return null;
+			const otherRow = otherStatementRows.find((r) => r.code === code);
+			if (!otherRow) return null;
+
+			return otherRow.isCalculated
+				? evaluateRowForPeriod(otherRow, period, otherStatementRows, visiting, templatesByStatementType)
+				: getRowValueForPeriod(period, otherRow.code);
+		};
+
+		return evaluateFormula(row.formula, valuesByCode, resolveCrossStatement);
 	} catch {
 		return null;
 	} finally {
-		visiting.delete(row.code);
+		visiting.delete(visitKey);
 	}
 }
 
@@ -193,6 +248,22 @@ function formatCurrency(value: unknown): string {
 	const num = Number(value);
 	if (Number.isNaN(num)) return "";
 	return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+}
+
+/**
+ * Ratio rows (Key Ratios statement) display as a plain decimal with an "x"
+ * suffix (e.g. "1.35x"), the conventional notation for DSCR/Current
+ * Ratio/Debt-to-Equity — currency formatting would be actively misleading
+ * for a dimensionless ratio. A `null` result (e.g. safe-division-by-zero
+ * from editing/formulaEvaluator.ts, such as a Debt-to-Equity row before any
+ * equity has been entered) renders as "—" rather than "$0.00" or blank, so
+ * it's visually distinct from "the ratio is legitimately zero."
+ */
+function formatRatio(value: unknown): string {
+	if (value === null || value === undefined || value === "") return "—";
+	const num = Number(value);
+	if (Number.isNaN(num)) return "—";
+	return `${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 }
 
 /** Signed currency string for variance $ display, e.g. "+$12,345" / "-$3,000". */
@@ -406,6 +477,7 @@ export function buildPeriodColumn(
 	statementType: string,
 	isVerticalAnalysis: boolean,
 	readOnly = false,
+	templatesByStatementType: TemplatesByStatementType = {},
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
@@ -435,7 +507,7 @@ export function buildPeriodColumn(
 			const row = params.data;
 			if (!row) return null;
 			if (row.rowType === "SectionHeader") return null;
-			if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows);
+			if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows, undefined, templatesByStatementType);
 			return getRowValueForPeriod(period, row.code);
 		},
 		valueSetter: (params) => {
@@ -449,6 +521,7 @@ export function buildPeriodColumn(
 		},
 		valueFormatter: (params) => {
 			const row = params.data;
+			if (row?.statementType === "KeyRatios") return formatRatio(params.value);
 			if (isVerticalAnalysis && row && row.rowType !== "SectionHeader" && COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE[statementType]) {
 				const baseValue = getCommonSizeBaseValueForPeriod(statementType, period, allRows);
 				return formatCommonSizePercent(params.value, baseValue);
@@ -492,6 +565,7 @@ export function buildFinancialColumnDefs(
 	collapsedSectionCodes: ReadonlySet<string> = new Set(),
 	onToggleSection: (code: string) => void = () => {},
 	readOnly = false,
+	templatesByStatementType: TemplatesByStatementType = {},
 ): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
 
@@ -500,7 +574,7 @@ export function buildFinancialColumnDefs(
 		if (index > 0) {
 			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows));
 		}
-		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly));
+		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType));
 	});
 
 	return columns;
