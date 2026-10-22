@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, GridApi } from "ag-grid-community";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { buildFinancialColumnDefs, type FinancialGridRowData } from "./financialGridColumnBuilder";
+import { computeVisibleRows } from "./lineItemHierarchy";
 import { ensureGridModulesRegistered } from "../SpreadsheetGrid/gridSetup";
 import { spreadsheetGridTheme } from "../SpreadsheetGrid/gridTheme";
 import { useDraftStore } from "../../editing/draftStore";
@@ -40,14 +41,46 @@ export interface FinancialStatementGridProps {
  * cells" case that motivated building that machinery for SpreadsheetGrid.
  */
 export function FinancialStatementGrid({ statementType, templateRows, periods, loading, isVerticalAnalysis = false }: FinancialStatementGridProps) {
-	const rowData: FinancialGridRowData[] = useMemo(
+	const sortedRows: FinancialGridRowData[] = useMemo(
 		() => [...templateRows].sort((a, b) => a.sortOrder - b.sortOrder),
 		[templateRows],
 	);
 
+	// Collapsible sections, Community-AG-Grid style (no Tree Data — see
+	// lineItemHierarchy.ts for why): which SectionHeader codes are currently
+	// collapsed. Local, per-grid-instance state — collapsing a section on
+	// this statement type's grid has no effect on any other grid instance
+	// and isn't persisted, matching the spec (a per-viewing-session UI
+	// convenience, not a saved preference).
+	const [collapsedSectionCodes, setCollapsedSectionCodes] = useState<ReadonlySet<string>>(() => new Set());
+
+	const handleToggleSection = useCallback((code: string) => {
+		setCollapsedSectionCodes((prev) => {
+			const next = new Set(prev);
+			if (next.has(code)) next.delete(code);
+			else next.add(code);
+			return next;
+		});
+	}, []);
+
+	// Rows actually passed to AG Grid's rowData: collapsed sections' child
+	// rows are removed from this array entirely (not hidden via CSS) — AG
+	// Grid Community's virtualization means a CSS-hidden-but-still-present
+	// row would still occupy layout/scroll space incorrectly, so filtering
+	// the array before it reaches `rowData` is the correct approach. Note
+	// this never changes which rows `evaluateRowForPeriod` can see — that
+	// function is always given the full, unfiltered `templateRows`/
+	// `sortedRows` (see financialGridColumnBuilder.ts's buildPeriodColumn),
+	// so a collapsed section's Subtotal/Total row keeps computing correctly
+	// from the full data even though its own detail rows aren't rendered.
+	const rowData: FinancialGridRowData[] = useMemo(
+		() => computeVisibleRows(sortedRows, collapsedSectionCodes),
+		[sortedRows, collapsedSectionCodes],
+	);
+
 	const columnDefs: ColDef<FinancialGridRowData>[] = useMemo(
-		() => buildFinancialColumnDefs(periods, templateRows, statementType, isVerticalAnalysis),
-		[periods, templateRows, statementType, isVerticalAnalysis],
+		() => buildFinancialColumnDefs(periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection),
+		[periods, templateRows, statementType, isVerticalAnalysis, collapsedSectionCodes, handleToggleSection],
 	);
 
 	const drafts = useDraftStore((s) => s.drafts);
