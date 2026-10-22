@@ -1,8 +1,11 @@
 import type { ColDef, ValueGetterParams } from "ag-grid-community";
+import type { CustomCellRendererProps } from "ag-grid-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { useDraftStore } from "../../editing/draftStore";
 import { evaluateFormula } from "../../editing/formulaEvaluator";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../../editing/financialSaveCoordinator";
+import { isCollapsibleRow } from "./lineItemHierarchy";
 
 /**
  * One grid row: a line item from the statement template. Rows are fixed by
@@ -13,15 +16,71 @@ import { FINANCIAL_LINE_VALUE_OBJECT } from "../../editing/financialSaveCoordina
 export type FinancialGridRowData = LineItemTemplateRow;
 
 /**
- * Pinned first column: the line item's label, indented per the template's
- * Indent_Level__c. Uses `cellStyle` (plain style object) rather than a
- * custom `cellRenderer` — a `cellRenderer` returning a raw DOM node (as
- * opposed to a React component) crashes under `ag-grid-react`'s React
- * rendering path with "Objects are not valid as a React child," so
- * indentation/weight styling is applied via `cellStyle` instead, which AG
- * Grid applies directly to its own cell wrapper element.
+ * The label cell's React-element content: the indentation/weight styling
+ * stays on `cellStyle`/`cellClass` below (unchanged, per the comment on
+ * `buildLineItemLabelColumn`) — this renderer only adds a clickable chevron
+ * in front of a `SectionHeader` row's label, so clicking it toggles that
+ * section's collapsed state. Returning JSX here (rather than constructing a
+ * raw DOM node with e.g. `document.createElement`) is required: an
+ * `ag-grid-react` `cellRenderer` that returns a plain DOM node instead of a
+ * React component/element crashes with "Objects are not valid as a React
+ * child" — the exact bug this column previously avoided entirely by not
+ * using a `cellRenderer` at all. Non-header rows render their label as
+ * plain text with no chevron (nothing to collapse).
  */
-export function buildLineItemLabelColumn(): ColDef<FinancialGridRowData> {
+function LineItemLabelCellRenderer(
+	props: CustomCellRendererProps<FinancialGridRowData> & {
+		collapsedSectionCodes: ReadonlySet<string>;
+		onToggleSection: (code: string) => void;
+	},
+) {
+	const row = props.data;
+	if (!row) return null;
+
+	if (!isCollapsibleRow(row)) {
+		return <span>{row.label}</span>;
+	}
+
+	const isCollapsed = props.collapsedSectionCodes.has(row.code);
+
+	return (
+		<button
+			type="button"
+			className="flex w-full items-center gap-1 bg-transparent p-0 text-left"
+			aria-expanded={!isCollapsed}
+			aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${row.label}`}
+			onClick={(event) => {
+				event.stopPropagation();
+				props.onToggleSection(row.code);
+			}}
+		>
+			{isCollapsed ? <ChevronRight className="size-3.5 shrink-0" /> : <ChevronDown className="size-3.5 shrink-0" />}
+			<span>{row.label}</span>
+		</button>
+	);
+}
+
+/**
+ * Pinned first column: the line item's label, indented per the template's
+ * Indent_Level__c, plus (for `SectionHeader` rows) a collapse/expand
+ * chevron. Indentation/weight is still applied via `cellStyle` (plain style
+ * object), exactly as before this feature — a `cellRenderer` returning a
+ * raw DOM node (as opposed to a React component) crashes under
+ * `ag-grid-react`'s React rendering path with "Objects are not valid as a
+ * React child," so `LineItemLabelCellRenderer` above returns JSX, and the
+ * existing `cellStyle` styling is left untouched rather than folded into
+ * the renderer.
+ *
+ * `collapsedSectionCodes`/`onToggleSection` are threaded in from
+ * `FinancialStatementGrid.tsx`'s component-local collapse state (a
+ * `Set<string>` of collapsed SectionHeader codes — not Enterprise Tree
+ * Data, see lineItemHierarchy.ts for why) via `cellRendererParams`, the
+ * standard AG Grid mechanism for passing extra props to a custom renderer.
+ */
+export function buildLineItemLabelColumn(
+	collapsedSectionCodes: ReadonlySet<string>,
+	onToggleSection: (code: string) => void,
+): ColDef<FinancialGridRowData> {
 	return {
 		colId: "__lineItemLabel",
 		headerName: "Line Item",
@@ -42,6 +101,8 @@ export function buildLineItemLabelColumn(): ColDef<FinancialGridRowData> {
 			fontWeight: params.data?.rowType === "Total" || params.data?.rowType === "SectionHeader" ? 600 : 400,
 		}),
 		valueGetter: (params) => params.data?.label ?? "",
+		cellRenderer: LineItemLabelCellRenderer,
+		cellRendererParams: { collapsedSectionCodes, onToggleSection },
 	};
 }
 
@@ -177,7 +238,15 @@ export function buildPeriodColumn(period: Period, allRows: FinancialGridRowData[
 	};
 }
 
-export function buildFinancialColumnDefs(periods: Period[], templateRows: LineItemTemplateRow[]): ColDef<FinancialGridRowData>[] {
+export function buildFinancialColumnDefs(
+	periods: Period[],
+	templateRows: LineItemTemplateRow[],
+	collapsedSectionCodes: ReadonlySet<string> = new Set(),
+	onToggleSection: (code: string) => void = () => {},
+): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
-	return [buildLineItemLabelColumn(), ...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows))];
+	return [
+		buildLineItemLabelColumn(collapsedSectionCodes, onToggleSection),
+		...sortedPeriods.map((period) => buildPeriodColumn(period, templateRows)),
+	];
 }
