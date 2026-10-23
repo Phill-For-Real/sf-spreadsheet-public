@@ -338,3 +338,135 @@ describe("MockFinancialSpreadRepository: projection assumptions CRUD", () => {
 		expect(loadedB).toBeNull();
 	});
 });
+
+describe("MockFinancialSpreadRepository: CRE_NOI_Statement template for Location subjects", () => {
+	it("a Location subject resolves to CRE_NOI_Statement and KeyRatios statement types", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const types = await repo.getApplicableStatementTypes("Location");
+		expect(types).toEqual(["CRE_NOI_Statement", "KeyRatios"]);
+	});
+
+	it("returns the CRE_NOI_Statement template with Revenue, OpEx, and Capital sections", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const rows = await repo.getLineItemTemplate("CRE_NOI_Statement");
+
+		// Verify key line items exist
+		expect(rows.find((r) => r.code === "REV_GPR")).toBeDefined();
+		expect(rows.find((r) => r.code === "EGI")).toBeDefined();
+		expect(rows.find((r) => r.code === "EXP_TAX")).toBeDefined();
+		expect(rows.find((r) => r.code === "NOI")).toBeDefined();
+		expect(rows.find((r) => r.code === "CAP_REPLACE")).toBeDefined();
+		expect(rows.find((r) => r.code === "NCF")).toBeDefined();
+	});
+
+	it("CRE_NOI_Statement rows have correct formulas for Revenue aggregation", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const rows = await repo.getLineItemTemplate("CRE_NOI_Statement");
+
+		const revGross = rows.find((r) => r.code === "REV_GROSS");
+		expect(revGross?.formula).toBe("REV_GPR + REV_REIMB + REV_OTHER");
+		expect(revGross?.isCalculated).toBe(true);
+
+		const egi = rows.find((r) => r.code === "EGI");
+		expect(egi?.formula).toBe("REV_GROSS - VAC_CREDIT - CONCESS");
+		expect(egi?.isCalculated).toBe(true);
+	});
+
+	it("CRE_NOI_Statement rows have correct formulas for OpEx and NOI", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const rows = await repo.getLineItemTemplate("CRE_NOI_Statement");
+
+		const totalOpex = rows.find((r) => r.code === "TOTAL_OPEX");
+		expect(totalOpex?.formula).toBe("EXP_TAX + EXP_INS + EXP_UTIL + EXP_MAINT + EXP_MGMT + EXP_GA");
+		expect(totalOpex?.isCalculated).toBe(true);
+
+		const noi = rows.find((r) => r.code === "NOI");
+		expect(noi?.formula).toBe("EGI - TOTAL_OPEX");
+		expect(noi?.rowType).toBe("Total");
+		expect(noi?.isCalculated).toBe(true);
+	});
+
+	it("CRE_NOI_Statement rows have correct formulas for Capital Costs", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const rows = await repo.getLineItemTemplate("CRE_NOI_Statement");
+
+		const totalCap = rows.find((r) => r.code === "TOTAL_CAP");
+		expect(totalCap?.formula).toBe("CAP_REPLACE + CAP_TI + CAP_LC + CAP_EX");
+		expect(totalCap?.isCalculated).toBe(true);
+
+		const ncf = rows.find((r) => r.code === "NCF");
+		expect(ncf?.formula).toBe("NOI - TOTAL_CAP");
+		expect(ncf?.rowType).toBe("Total");
+		expect(ncf?.isCalculated).toBe(true);
+	});
+
+	it("all CRE_NOI_Statement rows have consistent indentation and sort order", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const rows = await repo.getLineItemTemplate("CRE_NOI_Statement");
+
+		// All rows should be present and in order
+		expect(rows.length).toBeGreaterThan(20);
+
+		// Sort order should be monotonically increasing
+		const sortOrders = rows.map((r) => r.sortOrder);
+		expect(sortOrders).toEqual([...sortOrders].sort((a, b) => a - b));
+
+		// Section headers should have indent level 0
+		const sectionHeaders = rows.filter((r) => r.rowType === "SectionHeader");
+		expect(sectionHeaders.every((r) => r.indentLevel === 0)).toBe(true);
+
+		// Totals should have indent level 0
+		const totals = rows.filter((r) => r.rowType === "Total");
+		expect(totals.every((r) => r.indentLevel === 0)).toBe(true);
+	});
+
+	it("can create a spread with a Location subject for CRE property underwriting", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const locationId = "a0uMOCK000000001AAA";
+
+		const spread = await repo.createSpread(
+			{ objectApiName: "Location", recordId: locationId },
+			{ label: "Downtown Office Tower", statementCategory: "Property" }
+		);
+
+		expect(spread.subject.objectApiName).toBe("Location");
+		expect(spread.subject.recordId).toBe(locationId);
+		expect(spread.label).toBe("Downtown Office Tower");
+
+		const loaded = await repo.listSpreadsForSubject({ objectApiName: "Location", recordId: locationId });
+		expect(loaded).toHaveLength(1);
+		expect(loaded[0].spreadId).toBe(spread.spreadId);
+	});
+
+	it("can create periods and save line values on a Location spread using CRE_NOI codes", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const locationId = "a0uMOCK000000002AAA";
+
+		const spread = await repo.createSpread(
+			{ objectApiName: "Location", recordId: locationId },
+			{ label: "Industrial Warehouse", statementCategory: "Property" }
+		);
+
+		const period = await repo.createPeriod(spread.spreadId, {
+			label: "2024",
+			endDate: "2024-12-31",
+			periodType: "Historical",
+			sequence: 1,
+		});
+
+		// Save some representative CRE_NOI line items
+		const result = await repo.saveLineValues([
+			{ periodId: period.periodId, lineItemCode: "REV_GPR", newValue: 500_000 },
+			{ periodId: period.periodId, lineItemCode: "VAC_CREDIT", newValue: -50_000 },
+			{ periodId: period.periodId, lineItemCode: "EXP_TAX", newValue: 45_000 },
+			{ periodId: period.periodId, lineItemCode: "EXP_INS", newValue: 20_000 },
+		]);
+
+		expect(result.failures).toHaveLength(0);
+		expect(result.successes.length).toBe(4);
+
+		const loaded = await repo.loadSpread(spread.spreadId);
+		expect(loaded.values).toHaveLength(4);
+		expect(loaded.values.some((v) => v.lineItemCode === "REV_GPR" && v.value === 500_000)).toBe(true);
+	});
+});

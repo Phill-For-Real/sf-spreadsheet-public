@@ -16,6 +16,7 @@ import type { SubjectRef } from "../../types/financialSpread";
 const SUBJECT_FIELD_BY_OBJECT: Record<string, string> = {
 	Account: "Account__c",
 	Contact: "Contact__c",
+	Location: "Location__c",
 };
 
 export function subjectFieldFor(objectApiName: string): string {
