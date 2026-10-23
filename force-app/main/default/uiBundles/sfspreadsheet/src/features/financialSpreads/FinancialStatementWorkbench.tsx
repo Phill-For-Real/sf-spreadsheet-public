@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { StatusBar } from "../../components/StatusBar/StatusBar";
 import { FinancialStatementGrid } from "../../components/FinancialStatementGrid/FinancialStatementGrid";
 import { MockModeBanner } from "../../components/layout/MockModeBanner";
+import { SubjectDetailsCard } from "../../components/financialSpreads/SubjectDetailsCard";
 import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getFinancialSpreadRepository } from "../../data/repositories/createFinancialSpreadRepository";
 import { useDraftStore } from "../../editing/draftStore";
@@ -29,7 +30,7 @@ import { financialLineValueRegistry } from "../../editing/financialLineValueRegi
 import { saveFinancialChanges } from "../../editing/financialSaveCoordinator";
 import { AssumptionsPanel } from "./AssumptionsPanel";
 import type { FieldMetadata } from "../../types/record";
-import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, SpreadSummary } from "../../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
 
 const FINANCIAL_LINE_VALUE_OBJECT = "Financial_Line_Value__c";
 
@@ -64,6 +65,7 @@ export default function FinancialStatementWorkbench() {
 	const mockMode = isMockModeActive();
 
 	const [spread, setSpread] = useState<SpreadSummary | null>(null);
+	const [subjectDetails, setSubjectDetails] = useState<SubjectDetails | null>(null);
 	const [periods, setPeriods] = useState<Period[]>([]);
 	const [templatesByStatementType, setTemplatesByStatementType] = useState<Record<string, LineItemTemplateRow[]>>({});
 	const [loading, setLoading] = useState(true);
@@ -179,7 +181,12 @@ export default function FinancialStatementWorkbench() {
 		const subjectObjectApiName = spread.subject.objectApiName;
 		void (async () => {
 			try {
-				const statementTypes = await repository.getApplicableStatementTypes(subjectObjectApiName);
+				const [statementTypes, details] = await Promise.all([
+					repository.getApplicableStatementTypes(subjectObjectApiName),
+					repository.getSubjectDetails(spread.subject),
+				]);
+				setSubjectDetails(details);
+
 				const templates: Record<string, LineItemTemplateRow[]> = {};
 				for (const statementType of statementTypes) {
 					templates[statementType] = await repository.getLineItemTemplate(statementType);
@@ -369,6 +376,12 @@ export default function FinancialStatementWorkbench() {
 					</Button>
 				</div>
 			</header>
+
+			{subjectDetails && (
+				<div className="px-4 pt-3">
+					<SubjectDetailsCard details={subjectDetails} />
+				</div>
+			)}
 
 			{error && (
 				<div className="px-4 pt-2">

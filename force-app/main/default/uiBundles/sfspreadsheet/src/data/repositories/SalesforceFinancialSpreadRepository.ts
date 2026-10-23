@@ -13,6 +13,7 @@ import type {
 	NewSpreadInput,
 	Period,
 	SpreadSummary,
+	SubjectDetails,
 	SubjectRef,
 } from "../../types/financialSpread";
 import { getApplicableStatementTypes, getLineItemTemplate } from "../metadata/financialLineItemService";
@@ -43,6 +44,9 @@ import GET_ASSUMPTIONS_FOR_SPREAD from "../graphql/financialSpread/getAssumption
 import CREATE_ASSUMPTIONS from "../graphql/financialSpread/createAssumptions.graphql?raw";
 import UPDATE_ASSUMPTIONS from "../graphql/financialSpread/updateAssumptions.graphql?raw";
 import LIST_CONSOLIDATION_CANDIDATES from "../graphql/financialSpread/listConsolidationCandidates.graphql?raw";
+import GET_ACCOUNT_BY_ID from "../graphql/financialSpread/getAccountById.graphql?raw";
+import GET_CONTACT_BY_ID from "../graphql/financialSpread/getContactById.graphql?raw";
+import GET_LOCATION_BY_ID from "../graphql/financialSpread/getLocationById.graphql?raw";
 
 /** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
 const MUTATION_BATCH_SIZE = 20;
@@ -76,6 +80,30 @@ interface AssumptionConnectionResponse {
 	uiapi: {
 		query: {
 			Financial_Assumption__c: { edges: ({ node: AssumptionNode } | null)[] | null } | null;
+		};
+	};
+}
+
+interface AccountDetailsResponse {
+	uiapi: {
+		query: {
+			Account: { edges: ({ node: { Id: string; Name?: { value?: string | null } | null; Industry?: { value?: string | null } | null; Phone?: { value?: string | null } | null; Website?: { value?: string | null } | null; Owner?: { value?: { Name: { value?: string | null } } } | null } } | null)[] | null } | null;
+		};
+	};
+}
+
+interface ContactDetailsResponse {
+	uiapi: {
+		query: {
+			Contact: { edges: ({ node: { Id: string; FirstName?: { value?: string | null } | null; LastName?: { value?: string | null } | null; Email?: { value?: string | null } | null; Phone?: { value?: string | null } | null; Account?: { value?: { Name: { value?: string | null } } } | null } } | null)[] | null } | null;
+		};
+	};
+}
+
+interface LocationDetailsResponse {
+	uiapi: {
+		query: {
+			Location: { edges: ({ node: { Id: string; Name?: { value?: string | null } | null; Address?: { value?: string | null } | null } } | null)[] | null } | null;
 		};
 	};
 }
@@ -392,5 +420,65 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 			throw new Error(result.message || `Consolidation request failed with status ${response.status}.`);
 		}
 		return result;
+	}
+
+	async getSubjectDetails(subject: SubjectRef): Promise<SubjectDetails | null> {
+		const sdk = await createDataSDK();
+
+		if (subject.objectApiName === "Account") {
+			const response = await sdk.graphql?.<AccountDetailsResponse>(GET_ACCOUNT_BY_ID, { id: subject.recordId });
+			if (!response || response.errors?.length) return null;
+			const edges = response.data?.uiapi?.query?.Account?.edges ?? [];
+			const node = edges[0]?.node;
+			if (!node) return null;
+			return {
+				objectApiName: "Account",
+				recordId: node.Id,
+				displayName: node.Name?.value ?? node.Id,
+				fields: {
+					Industry: node.Industry?.value ?? null,
+					Phone: node.Phone?.value ?? null,
+					Website: node.Website?.value ?? null,
+					Owner: node.Owner?.value?.Name?.value ?? null,
+				},
+			};
+		}
+
+		if (subject.objectApiName === "Contact") {
+			const response = await sdk.graphql?.<ContactDetailsResponse>(GET_CONTACT_BY_ID, { id: subject.recordId });
+			if (!response || response.errors?.length) return null;
+			const edges = response.data?.uiapi?.query?.Contact?.edges ?? [];
+			const node = edges[0]?.node;
+			if (!node) return null;
+			const displayName = [node.FirstName?.value, node.LastName?.value].filter(Boolean).join(" ") || node.Id;
+			return {
+				objectApiName: "Contact",
+				recordId: node.Id,
+				displayName,
+				fields: {
+					Email: node.Email?.value ?? null,
+					Phone: node.Phone?.value ?? null,
+					Account: node.Account?.value?.Name?.value ?? null,
+				},
+			};
+		}
+
+		if (subject.objectApiName === "Location") {
+			const response = await sdk.graphql?.<LocationDetailsResponse>(GET_LOCATION_BY_ID, { id: subject.recordId });
+			if (!response || response.errors?.length) return null;
+			const edges = response.data?.uiapi?.query?.Location?.edges ?? [];
+			const node = edges[0]?.node;
+			if (!node) return null;
+			return {
+				objectApiName: "Location",
+				recordId: node.Id,
+				displayName: node.Name?.value ?? node.Id,
+				fields: {
+					Address: node.Address?.value ?? null,
+				},
+			};
+		}
+
+		return null;
 	}
 }

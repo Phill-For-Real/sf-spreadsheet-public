@@ -27,6 +27,18 @@ export interface SubjectRef {
 	recordId: string;
 }
 
+/**
+ * Display details for a subject entity (Account, Contact, or Location).
+ * Used to show identifying information in the spread workbench UI.
+ */
+export interface SubjectDetails {
+	objectApiName: string;
+	recordId: string;
+	displayName: string;
+	/** Primary descriptive fields, object-specific (e.g., Industry for Account, Email for Contact). */
+	fields: Record<string, string | null>;
+}
+
 export type SpreadStatus = "Draft" | "In Review" | "Finalized";
 
 export interface SpreadSummary {
@@ -193,4 +205,10 @@ export interface FinancialSpreadRepository {
 	 * upserts rather than duplicating periods/values.
 	 */
 	consolidateSpread(parentSpreadId: string, childSpreadIds: string[]): Promise<ConsolidationResult>;
+	/**
+	 * Loads identifying and contextual display details for a subject
+	 * (Account, Contact, or Location) by ID, for the spread workbench UI
+	 * to show who/what is actually being spread without requiring navigation away.
+	 */
+	getSubjectDetails(subject: SubjectRef): Promise<SubjectDetails | null>;
 }
