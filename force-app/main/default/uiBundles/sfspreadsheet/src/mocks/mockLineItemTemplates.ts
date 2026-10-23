@@ -85,6 +85,83 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		isEditable: false,
 		formula: "BS.TOTAL_LIABILITIES / BS.EQUITY",
 	},
+	{
+		statementType: "KeyRatios",
+		code: "CRE_DSCR",
+		label: "CRE Debt Service Coverage Ratio",
+		sortOrder: 40,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "CRENOI.NOI / BS.LT_DEBT",
+	},
+	{
+		statementType: "KeyRatios",
+		code: "DEBT_YIELD",
+		label: "Debt Yield %",
+		sortOrder: 50,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "CRENOI.NOI / BS.LT_DEBT * 100",
+	},
+	{
+		statementType: "KeyRatios",
+		code: "CAP_RATE",
+		label: "Capitalization Rate %",
+		sortOrder: 60,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "CRENOI.NOI / BS.FIXED_ASSETS * 100",
+	},
+	{
+		statementType: "KeyRatios",
+		code: "OER",
+		label: "Operating Expense Ratio",
+		sortOrder: 70,
+		indentLevel: 0,
+		rowType: "LineItem",
+		isCalculated: true,
+		isEditable: false,
+		formula: "CRENOI.TOTAL_OPEX / CRENOI.EGI",
+	},
+];
+
+/**
+ * CRE_NOI_Statement: Commercial Real Estate Net Operating Income statement
+ * template with Revenue, Operating Expenses, NOI, and Capital Costs sections.
+ * Used for property/location underwriting with rent roll aggregation and
+ * consolidation across building hierarchies.
+ */
+export const CRE_NOI_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "CRE_NOI_Statement", code: "SEC_REV", label: "Operating Revenues", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "REV_GPR", label: "Gross Potential Rent (GPR)", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "REV_REIMB", label: "Tenant Expense Reimbursements (NNN)", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "REV_OTHER", label: "Other Income (Parking, Storage)", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "REV_GROSS", label: "Total Potential Gross Income", sortOrder: 50, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "REV_GPR + REV_REIMB + REV_OTHER" },
+	{ statementType: "CRE_NOI_Statement", code: "VAC_CREDIT", label: "Less: Vacancy & Credit Loss", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "CONCESS", label: "Less: Concessions & Free Rent", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EGI", label: "Effective Gross Income (EGI)", sortOrder: 80, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "REV_GROSS - VAC_CREDIT - CONCESS" },
+	{ statementType: "CRE_NOI_Statement", code: "SEC_OPEX", label: "Operating Expenses", sortOrder: 90, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EXP_TAX", label: "Real Estate Taxes", sortOrder: 100, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EXP_INS", label: "Property Insurance", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EXP_UTIL", label: "Utilities (Electric, Water, Gas)", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EXP_MAINT", label: "Repairs, Maintenance & Janitorial", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EXP_MGMT", label: "Property Management Fees", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "EXP_GA", label: "General & Administrative", sortOrder: 150, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "TOTAL_OPEX", label: "Total Operating Expenses", sortOrder: 160, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "EXP_TAX + EXP_INS + EXP_UTIL + EXP_MAINT + EXP_MGMT + EXP_GA" },
+	{ statementType: "CRE_NOI_Statement", code: "NOI", label: "Net Operating Income (NOI)", sortOrder: 170, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "EGI - TOTAL_OPEX" },
+	{ statementType: "CRE_NOI_Statement", code: "SEC_CAP", label: "Capital Costs & Reserves", sortOrder: 180, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "CAP_REPLACE", label: "Replacement Reserves", sortOrder: 190, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "CAP_TI", label: "Tenant Improvements (TI)", sortOrder: 200, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "CAP_LC", label: "Leasing Commissions (LC)", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "CAP_EX", label: "Capital Additions & Replacements", sortOrder: 220, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "TOTAL_CAP", label: "Total Capital Costs", sortOrder: 230, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "CAP_REPLACE + CAP_TI + CAP_LC + CAP_EX" },
+	{ statementType: "CRE_NOI_Statement", code: "NCF", label: "Net Cash Flow (NCF / Below-the-line)", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "NOI - TOTAL_CAP" },
 ];
 
 export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
@@ -104,6 +181,7 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 	BalanceSheet: BALANCE_SHEET_TEMPLATE,
 	PersonalFinancialStatement: PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
+	CRE_NOI_Statement: CRE_NOI_STATEMENT_TEMPLATE,
 	KeyRatios: KEY_RATIOS_TEMPLATE,
 };
 
@@ -117,10 +195,14 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
  * resolves to 0 on both sides of a ratio's "/", so
  * editing/formulaEvaluator.ts's safe-division returns `null` (rendered as
  * "—") rather than a misleading number — see financialGridColumnBuilder.ts.
+ *
+ * Location (CRE properties) is mapped to CRE_NOI_Statement for property-level
+ * rent roll and NOI analysis, plus KeyRatios for debt metrics (DSCR, Cap Rate).
  */
 const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 	Account: ["IncomeStatement", "BalanceSheet", "KeyRatios"],
 	Contact: ["PersonalFinancialStatement", "KeyRatios"],
+	Location: ["CRE_NOI_Statement", "KeyRatios"],
 };
 
 export function getMockLineItemTemplate(statementType: string): LineItemTemplateRow[] {
