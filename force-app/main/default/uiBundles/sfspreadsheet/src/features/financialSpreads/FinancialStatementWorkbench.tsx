@@ -450,6 +450,7 @@ export default function FinancialStatementWorkbench() {
 						readOnly={isConsolidatedParent}
 						isVerticalAnalysis={isVerticalAnalysis}
 						isVariance={isVariance}
+						valueScale={valueScale}
 						onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
 					/>
 				))}
