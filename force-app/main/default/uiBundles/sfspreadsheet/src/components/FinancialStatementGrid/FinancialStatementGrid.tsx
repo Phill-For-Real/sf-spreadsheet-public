@@ -165,8 +165,9 @@ function FinancialStatementGridInner({
 	periods: Period[];
 }) {
 	const gridApiRef = useRef<GridApi<FinancialGridRowData> | null>(null);
+	const [gridApi, setGridApi] = useState<GridApi<FinancialGridRowData> | null>(null);
 	const periodIds = useMemo(() => periods.map((p) => p.periodId), [periods]);
-	const { handleCellKeyDown } = useKeyboardNavigation(gridApiRef.current, rowData, periods, periodIds);
+	const { handleCellKeyDown } = useKeyboardNavigation(gridApi, rowData, periods, periodIds);
 
 	useEffect(() => {
 		gridApiRef.current?.refreshCells({ force: true });
@@ -181,6 +182,7 @@ function FinancialStatementGridInner({
 			getRowId={(params) => params.data.code}
 			onGridReady={(event) => {
 				gridApiRef.current = event.api;
+				setGridApi(event.api);
 			}}
 			loading={loading}
 			animateRows={false}

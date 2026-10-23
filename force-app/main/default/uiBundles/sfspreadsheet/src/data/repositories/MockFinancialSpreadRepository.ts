@@ -89,16 +89,24 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	async getApplicableStatementTypes(subjectObjectApiName: string): Promise<string[]> {
 		await delay(SIMULATED_LATENCY_MS);
 		const allTypes = getMockApplicableStatementTypes(subjectObjectApiName);
-		// Filter based on spread category: Leveraged_Buyout spreads show only LBO statements
-		if (this.currentSpreadCategory === "Leveraged_Buyout" && subjectObjectApiName === "Account") {
+		if (subjectObjectApiName !== "Account") {
+			return allTypes;
+		}
+		// APPLICABLE_STATEMENT_TYPES_BY_SUBJECT's Account entry is the full
+		// superset of every category-specific statement type that could ever
+		// apply to an Account spread; narrow it here to just the ones relevant
+		// to this spread's own statementCategory, mirroring how the real
+		// Salesforce repository would narrow via Spread_Subject_Mapping__mdt's
+		// Statement_Category__c field at query time. KeyRatios and the
+		// traditional Income Statement/Balance Sheet pair are shown for every
+		// category except the ones that replace them entirely (LBO, ABL).
+		if (this.currentSpreadCategory === "Leveraged_Buyout") {
 			return allTypes.filter((t) => t.startsWith("LBO_"));
 		}
-		// Business/Guarantor spreads show traditional statements
-		if (this.currentSpreadCategory && subjectObjectApiName === "Account") {
-			return allTypes.filter((t) => !t.startsWith("LBO_"));
+		if (this.currentSpreadCategory === "Asset_Based_Lending") {
+			return allTypes.filter((t) => t === "BorrowingBaseCertificate" || t === "KeyRatios");
 		}
-		// Default: return all non-LBO types for traditional spreads
-		return allTypes.filter((t) => !t.startsWith("LBO_"));
+		return allTypes.filter((t) => !t.startsWith("LBO_") && t !== "BorrowingBaseCertificate");
 	}
 
 	async getLineItemTemplate(statementType: string): Promise<LineItemTemplateRow[]> {

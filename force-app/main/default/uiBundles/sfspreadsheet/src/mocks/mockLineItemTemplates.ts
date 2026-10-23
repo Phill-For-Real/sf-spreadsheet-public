@@ -175,6 +175,41 @@ export const LBO_RETURNS_WATERFALL_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "LBO_ReturnsWaterfall", code: "SPONSOR_IRR", label: "Sponsor IRR (%)", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: null },
 ];
 
+/**
+ * Borrowing Base Certificate: Asset-Based Lending (ABL) collateral
+ * availability monitoring (Accounts Receivable + Inventory collateral,
+ * advance rates, facility reconciliation).
+ */
+export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "BorrowingBaseCertificate", code: "SEC_AR", label: "Accounts Receivable Collateral", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_GROSS", label: "Gross Accounts Receivable", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_90", label: "Ineligibles: >90 Days Past Due", sortOrder: 30, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_CONC", label: "Ineligibles: Customer Concentration", sortOrder: 40, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_FOR", label: "Ineligibles: Foreign / Cross-border", sortOrder: 50, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_OTH", label: "Ineligibles: Contra / Intercompany / Other", sortOrder: 60, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_TOT_INEL", label: "Total Ineligible AR", sortOrder: 70, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_INEL_90 + AR_INEL_CONC + AR_INEL_FOR + AR_INEL_OTH" },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_ELIG", label: "Net Eligible Accounts Receivable", sortOrder: 80, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_GROSS - AR_TOT_INEL" },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_ADV_RATE", label: "AR Advance Rate (%)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_AVAIL", label: "AR Borrowing Base Availability", sortOrder: 100, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_ELIG + AR_ADV_RATE" },
+	{ statementType: "BorrowingBaseCertificate", code: "SEC_INV", label: "Inventory Collateral", sortOrder: 110, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_RAW", label: "Raw Materials Inventory", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_WIP", label: "Work-in-Progress (Ineligible)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_FG", label: "Finished Goods Inventory", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_ELIG", label: "Net Eligible Inventory", sortOrder: 150, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_RAW + INV_FG" },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_ADV_RATE", label: "Inventory Advance Rate (%)", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_CAP", label: "Inventory Availability Sub-Limit", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_AVAIL", label: "Inventory Availability", sortOrder: 180, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "MIN(INV_ELIG + INV_ADV_RATE, INV_CAP)" },
+	{ statementType: "BorrowingBaseCertificate", code: "SEC_SUMMARY", label: "Borrowing Base & Facility Reconciliation", sortOrder: 190, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "GROSS_AVAIL", label: "Total Gross Borrowing Base", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_AVAIL + INV_AVAIL" },
+	{ statementType: "BorrowingBaseCertificate", code: "FACILITY_LIMIT", label: "Committed Facility Line Limit", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "MAX_AVAIL", label: "Maximum Allowable Availability", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "MIN(GROSS_AVAIL, FACILITY_LIMIT)" },
+	{ statementType: "BorrowingBaseCertificate", code: "REVOLVER_DRAW", label: "Less: Current Revolver Principal Drawn", sortOrder: 230, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "LC_LETTERS", label: "Less: Outstanding Letters of Credit (LCs)", sortOrder: 240, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AVAIL_RESERVES", label: "Less: Bank Reserves / Dilution Reserves", sortOrder: 250, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "TOTAL_OBLIG", label: "Total Facility Obligations", sortOrder: 260, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "REVOLVER_DRAW + LC_LETTERS + AVAIL_RESERVES" },
+	{ statementType: "BorrowingBaseCertificate", code: "NET_AVAIL", label: "Net Excess Availability / (Deficit)", sortOrder: 270, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "MAX_AVAIL - TOTAL_OBLIG" },
+];
+
 const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 	BalanceSheet: BALANCE_SHEET_TEMPLATE,
@@ -183,6 +218,7 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	LBO_CashFlow: LBO_CASH_FLOW_TEMPLATE,
 	LBO_DebtSchedule: LBO_DEBT_SCHEDULE_TEMPLATE,
 	LBO_ReturnsWaterfall: LBO_RETURNS_WATERFALL_TEMPLATE,
+	BorrowingBaseCertificate: BORROWING_BASE_CERTIFICATE_TEMPLATE,
 };
 
 /**
@@ -196,13 +232,16 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
  * editing/formulaEvaluator.ts's safe-division returns `null` (rendered as
  * "—") rather than a misleading number — see financialGridColumnBuilder.ts.
  *
- * For Accounts, we include both traditional (IncomeStatement, BalanceSheet)
- * and LBO-specific (LBO_CashFlow, LBO_DebtSchedule, LBO_ReturnsWaterfall)
- * statement types. The UI filters based on spread category: Business spreads
- * show the traditional statements, Leveraged_Buyout spreads show the LBO
- * statements. This is a mock-mode simplification; the real Salesforce
- * repository uses Spread_Subject_Mapping__mdt's Statement_Category__c field
- * to drive the filtering at query time.
+ * For Accounts, we include the traditional statements (IncomeStatement,
+ * BalanceSheet) plus every category-specific statement type
+ * (LBO_CashFlow/LBO_DebtSchedule/LBO_ReturnsWaterfall for Leveraged_Buyout
+ * spreads, BorrowingBaseCertificate for Asset_Based_Lending spreads). This
+ * list is the full superset of what COULD apply to an Account; the actual
+ * per-category narrowing happens in MockFinancialSpreadRepository's
+ * getApplicableStatementTypes (keyed off the loaded spread's
+ * statementCategory), mirroring how the real Salesforce repository would
+ * narrow via Spread_Subject_Mapping__mdt's Statement_Category__c field at
+ * query time.
  */
 const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 	Account: [
@@ -212,6 +251,7 @@ const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 		"LBO_CashFlow",
 		"LBO_DebtSchedule",
 		"LBO_ReturnsWaterfall",
+		"BorrowingBaseCertificate",
 	],
 	Contact: ["PersonalFinancialStatement", "KeyRatios"],
 };

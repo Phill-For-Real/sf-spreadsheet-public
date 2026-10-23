@@ -19,6 +19,16 @@ describe("MockFinancialSpreadRepository: subject-mapping-driven statement types"
 		expect(types).toEqual(["LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall"]);
 	});
 
+	it("an Account subject with an Asset_Based_Lending spread loaded resolves to the Borrowing Base Certificate plus Key Ratios", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "ABL Spread", statementCategory: "Asset_Based_Lending" });
+
+		await repo.getSpread(spread.spreadId);
+		const types = await repo.getApplicableStatementTypes("Account");
+		expect(types).toEqual(["KeyRatios", "BorrowingBaseCertificate"]);
+	});
+
 	it("a Contact subject resolves to the Personal Financial Statement type plus Key Ratios", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Contact");

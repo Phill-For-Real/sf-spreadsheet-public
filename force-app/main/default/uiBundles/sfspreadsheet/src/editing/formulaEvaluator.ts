@@ -20,6 +20,8 @@
  *     to express a ratio (DSCR, Current Ratio, Debt-to-Equity, ...) without
  *     a full expression grammar — nested/chained division, parentheses, and
  *     `*` remain unsupported and throw, by design.
+ *   - Support for MIN(expr1, expr2) and MAX(expr1, expr2) functions,
+ *     where expr1 and expr2 are themselves chains or MIN/MAX expressions.
  *
  * Pure function: no AG Grid, no Salesforce, no store access. The caller
  * supplies a lookup of code -> current value for "this statement" plus,
@@ -94,8 +96,8 @@ function parseChain(chainText: string, originalFormula: string): FormulaToken[] 
 /**
  * Parses a Formula__c string into a numerator chain and an optional
  * denominator chain. Throws on anything outside the supported grammar
- * (parentheses, `*`, more than one `/`, a malformed statement prefix) so a
- * malformed Formula__c value fails loudly at the point it's used, rather
+ * (unsupported parentheses, `*`, more than one `/`, a malformed statement prefix)
+ * so a malformed Formula__c value fails loudly at the point it's used, rather
  * than silently miscalculating.
  */
 export function parseFormula(formula: string): ParsedFormula {
@@ -103,9 +105,18 @@ export function parseFormula(formula: string): ParsedFormula {
 	if (trimmed === "") {
 		throw new Error("Formula is empty.");
 	}
-	if (/[()*]/.test(trimmed)) {
+
+	// Check for unsupported syntax: multiplication or parentheses that aren't part of MIN/MAX
+	if (/[*]/.test(trimmed)) {
 		throw new Error(
-			`Formula "${formula}" uses unsupported syntax — only +, -, a single /, and (optionally statement-prefixed) line item codes are allowed.`,
+			`Formula "${formula}" uses unsupported syntax — only +, -, a single /, MIN(), MAX(), and (optionally statement-prefixed) line item codes are allowed.`,
+		);
+	}
+
+	// Check for parentheses that aren't MIN/MAX: look for ( not preceded by MIN or MAX
+	if (/[^NX]\(/i.test(trimmed) || /^\(/.test(trimmed)) {
+		throw new Error(
+			`Formula "${formula}" uses unsupported syntax — only +, -, a single /, MIN(), MAX(), and (optionally statement-prefixed) line item codes are allowed.`,
 		);
 	}
 
@@ -132,6 +143,38 @@ function sumChain(
 }
 
 /**
+ * Recursively evaluates an expression that may contain MIN/MAX functions
+ * or simple +/- chains.
+ */
+function evaluateExpression(
+	expr: string,
+	valuesByCode: Map<string, number | null>,
+	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
+): number {
+	const trimmed = expr.trim();
+
+	// Try to match MIN(arg1, arg2)
+	const minMatch = trimmed.match(/^MIN\s*\(\s*(.*?)\s*,\s*(.*?)\s*\)$/i);
+	if (minMatch) {
+		const val1 = evaluateExpression(minMatch[1], valuesByCode, resolveCrossStatement);
+		const val2 = evaluateExpression(minMatch[2], valuesByCode, resolveCrossStatement);
+		return Math.min(val1, val2);
+	}
+
+	// Try to match MAX(arg1, arg2)
+	const maxMatch = trimmed.match(/^MAX\s*\(\s*(.*?)\s*,\s*(.*?)\s*\)$/i);
+	if (maxMatch) {
+		const val1 = evaluateExpression(maxMatch[1], valuesByCode, resolveCrossStatement);
+		const val2 = evaluateExpression(maxMatch[2], valuesByCode, resolveCrossStatement);
+		return Math.max(val1, val2);
+	}
+
+	// Otherwise, treat as a simple +/- chain
+	const tokens = parseChain(trimmed, expr);
+	return sumChain(tokens, valuesByCode, resolveCrossStatement);
+}
+
+/**
  * Evaluates a formula against a map of code -> current numeric value for
  * "this statement" (`valuesByCode`) and, when the formula references
  * another statement via a `PREFIX.` token, a `resolveCrossStatement`
@@ -141,8 +184,8 @@ function sumChain(
  * always renders a number rather than blank/NaN while a user is
  * mid-entry — matching ordinary spreadsheet behavior.
  *
- * A formula with a `/` divides the numerator chain's sum by the
- * denominator chain's sum. A zero denominator returns `null` rather than
+ * A formula with a `/` divides the numerator expression's value by the
+ * denominator expression's value. A zero denominator returns `null` rather than
  * NaN/Infinity — safe division is a hard requirement for ratio rows (DSCR,
  * Current Ratio, Debt-to-Equity, ...), which can easily see a zero
  * denominator (e.g. no debt, no liabilities yet) during normal data entry.
@@ -152,17 +195,52 @@ export function evaluateFormula(
 	valuesByCode: Map<string, number | null>,
 	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
 ): number | null {
-	const parsed = parseFormula(formula);
-	const numerator = sumChain(parsed.numerator, valuesByCode, resolveCrossStatement);
-
-	if (parsed.denominator === null) {
-		return numerator;
+	const trimmed = formula.trim();
+	if (trimmed === "") {
+		throw new Error("Formula is empty.");
 	}
 
-	const denominator = sumChain(parsed.denominator, valuesByCode, resolveCrossStatement);
+	// Check if this is a formula with a "/" at the top level (for division/ratio)
+	// We need to find the "/" outside of MIN/MAX parens
+	const slashIndex = findTopLevelSlash(trimmed);
+
+	if (slashIndex === -1) {
+		// No division, just evaluate the whole thing as an expression
+		return evaluateExpression(trimmed, valuesByCode, resolveCrossStatement);
+	}
+
+	// Split at the "/" and evaluate both sides
+	const numeratorStr = trimmed.substring(0, slashIndex);
+	const denominatorStr = trimmed.substring(slashIndex + 1);
+
+	const numerator = evaluateExpression(numeratorStr, valuesByCode, resolveCrossStatement);
+	const denominator = evaluateExpression(denominatorStr, valuesByCode, resolveCrossStatement);
+
 	if (denominator === 0) {
 		return null;
 	}
 
 	return numerator / denominator;
+}
+
+/**
+ * Finds the index of "/" that is at the top level (not inside MIN/MAX parens).
+ * Returns -1 if no top-level "/" is found.
+ */
+function findTopLevelSlash(expr: string): number {
+	let depth = 0;
+	for (let i = 0; i < expr.length; i++) {
+		const ch = expr[i];
+		const before = i > 0 ? expr.substring(i - 3, i) : "";
+
+		// Check if we're entering a MIN/MAX function
+		if (ch === "(" && /MIN|MAX$/i.test(before)) {
+			depth++;
+		} else if (ch === ")") {
+			depth--;
+		} else if (ch === "/" && depth === 0) {
+			return i;
+		}
+	}
+	return -1;
 }
