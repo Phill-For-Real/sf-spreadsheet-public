@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Plus } from "lucide-react";
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
@@ -22,6 +22,7 @@ import { MockFinancialSpreadRepository } from "../../data/repositories/MockFinan
 import { searchSubjects, type SubjectSearchResult } from "../../data/financialSpread/subjectSearchService";
 import { searchMockSubjects } from "../../data/financialSpread/mockSubjectSearchService";
 import { buildInitialPeriodInputs } from "./initialPeriods";
+import { isKnownSubjectObject } from "../../data/financialSpread/subjectFieldResolver";
 import type { SpreadSummary, SubjectRef } from "../../types/financialSpread";
 
 type SubjectKind = "Account" | "Contact" | "Location";
@@ -32,12 +33,21 @@ type SpreadCategory = "Business" | "Guarantor" | "Leveraged_Buyout" | "Asset_Bas
 /**
  * Entry point for financial spreading: search for the subject being
  * underwritten (an Account for a business spread, a Contact for a
- * guarantor spread) and list their existing spreads, with a "New Spread"
- * action. Mirrors the spreadsheet workbench's own search-then-act pattern
- * rather than introducing a new UI idiom.
+ * guarantor spread, a Location for CRE spreads) and list their existing spreads,
+ * with a "New Spread" action. Mirrors the spreadsheet workbench's own search-then-act
+ * pattern rather than introducing a new UI idiom.
+ *
+ * Supports deep-linking via URL query parameters:
+ * - ?objectApiName=Account&recordId=001... pre-selects the subject and skips search
+ * - ?objectApiName=Contact&recordId=003...
+ * - ?objectApiName=Location&recordId=a01...
+ *
+ * This allows external navigation (e.g., Quick Actions on record pages) to deep-link
+ * directly to starting a spread for a specific record.
  */
 export default function FinancialSpreadListPage() {
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
 	const repository = useMemo(() => getFinancialSpreadRepository(), []);
 	const mockMode = isMockModeActive();
 
@@ -54,6 +64,67 @@ export default function FinancialSpreadListPage() {
 	const [recentSpreads, setRecentSpreads] = useState<SpreadSummary[]>([]);
 	const [recentLoading, setRecentLoading] = useState(true);
 
+	// Consolidation ("Consolidate Child Accounts") state for the New Spread
+	// dialog — only offered for a Business (Account) spread, since rolling up
+	// child accounts' financials is specifically what this feature is for;
+	// a Guarantor (Contact) spread has no "child accounts" concept.
+	const [consolidateChildren, setConsolidateChildren] = useState(false);
+	const [childSearchTerm, setChildSearchTerm] = useState("");
+	const [childCandidates, setChildCandidates] = useState<SpreadSummary[]>([]);
+	const [selectedChildSpreadIds, setSelectedChildSpreadIds] = useState<string[]>([]);
+	const [creatingSpread, setCreatingSpread] = useState(false);
+
+	const loadSpreadsForSubject = useCallback(
+		async (subject: SubjectRef) => {
+			setLoading(true);
+			setError(null);
+			try {
+				const result = await repository.listSpreadsForSubject(subject);
+				setSpreads(result);
+			} catch (err) {
+				setError(err instanceof Error ? err.message : "Failed to load spreads.");
+			} finally {
+				setLoading(false);
+			}
+		},
+		[repository],
+	);
+
+	// Handle deep-linking via URL query parameters (e.g., from global Quick Actions)
+	// objectApiName=Account&recordId=001... pre-selects that subject
+	useEffect(() => {
+		const objectApiName = searchParams.get("objectApiName");
+		const recordId = searchParams.get("recordId");
+
+		if (objectApiName && recordId && isKnownSubjectObject(objectApiName)) {
+			const subject: SubjectRef = { objectApiName, recordId };
+			setSubjectKind(objectApiName as SubjectKind);
+
+			// Look up the subject by Id (not by the name-search path, since
+			// recordId isn't a name the search queries' "like" filters can match)
+			// to get its display name without requiring the manual search step.
+			let cancelled = false;
+			void (async () => {
+				try {
+					const details = await repository.getSubjectDetails(subject);
+					if (!cancelled && details) {
+						setSelectedSubject({ subject, displayName: details.displayName });
+						setSearchTerm(details.displayName);
+						void loadSpreadsForSubject(subject);
+					}
+				} catch (err) {
+					if (!cancelled) {
+						setError(err instanceof Error ? err.message : "Failed to load pre-selected subject.");
+					}
+				}
+			})();
+
+			return () => {
+				cancelled = true;
+			};
+		}
+	}, [searchParams, repository, loadSpreadsForSubject]);
+
 	useEffect(() => {
 		let cancelled = false;
 		setRecentLoading(true);
@@ -69,16 +140,6 @@ export default function FinancialSpreadListPage() {
 			cancelled = true;
 		};
 	}, [repository]);
-
-	// Consolidation ("Consolidate Child Accounts") state for the New Spread
-	// dialog — only offered for a Business (Account) spread, since rolling up
-	// child accounts' financials is specifically what this feature is for;
-	// a Guarantor (Contact) spread has no "child accounts" concept.
-	const [consolidateChildren, setConsolidateChildren] = useState(false);
-	const [childSearchTerm, setChildSearchTerm] = useState("");
-	const [childCandidates, setChildCandidates] = useState<SpreadSummary[]>([]);
-	const [selectedChildSpreadIds, setSelectedChildSpreadIds] = useState<string[]>([]);
-	const [creatingSpread, setCreatingSpread] = useState(false);
 
 	// Category selection for Account and Location subjects.
 	// For Account: one of Business / Leveraged_Buyout / Asset_Based_Lending
@@ -103,22 +164,6 @@ export default function FinancialSpreadListPage() {
 			cancelled = true;
 		};
 	}, [searchTerm, subjectKind, repository, mockMode]);
-
-	const loadSpreadsForSubject = useCallback(
-		async (subject: SubjectRef) => {
-			setLoading(true);
-			setError(null);
-			try {
-				const result = await repository.listSpreadsForSubject(subject);
-				setSpreads(result);
-			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to load spreads.");
-			} finally {
-				setLoading(false);
-			}
-		},
-		[repository],
-	);
 
 	const handleSelectSubject = (result: SubjectSearchResult) => {
 		setSelectedSubject(result);
