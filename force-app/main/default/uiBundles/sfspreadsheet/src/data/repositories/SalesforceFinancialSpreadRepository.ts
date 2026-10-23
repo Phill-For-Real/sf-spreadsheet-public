@@ -87,7 +87,7 @@ interface AssumptionConnectionResponse {
 interface AccountDetailsResponse {
 	uiapi: {
 		query: {
-			Account: { edges: ({ node: { Id: string; Name?: { value?: string | null } | null; Industry?: { value?: string | null } | null; Phone?: { value?: string | null } | null; Website?: { value?: string | null } | null; Owner?: { value?: { Name: { value?: string | null } } } | null } } | null)[] | null } | null;
+			Account: { edges: ({ node: { Id: string; Name?: { value?: string | null } | null; Industry?: { value?: string | null } | null; Phone?: { value?: string | null } | null; Website?: { value?: string | null } | null; Owner?: { Name?: { value?: string | null } | null } | null } } | null)[] | null } | null;
 		};
 	};
 }
@@ -95,7 +95,7 @@ interface AccountDetailsResponse {
 interface ContactDetailsResponse {
 	uiapi: {
 		query: {
-			Contact: { edges: ({ node: { Id: string; FirstName?: { value?: string | null } | null; LastName?: { value?: string | null } | null; Email?: { value?: string | null } | null; Phone?: { value?: string | null } | null; Account?: { value?: { Name: { value?: string | null } } } | null } } | null)[] | null } | null;
+			Contact: { edges: ({ node: { Id: string; FirstName?: { value?: string | null } | null; LastName?: { value?: string | null } | null; Email?: { value?: string | null } | null; Phone?: { value?: string | null } | null; Account?: { Name?: { value?: string | null } | null } | null } } | null)[] | null } | null;
 		};
 	};
 }
@@ -103,7 +103,19 @@ interface ContactDetailsResponse {
 interface LocationDetailsResponse {
 	uiapi: {
 		query: {
-			Location: { edges: ({ node: { Id: string; Name?: { value?: string | null } | null; Address?: { value?: string | null } | null } } | null)[] | null } | null;
+			Location: {
+				edges:
+					| ({
+							node: {
+								Id: string;
+								Name?: { value?: string | null } | null;
+								Addresses?: {
+									edges: ({ node: { Id: string; Address?: { Street?: { value?: string | null } | null; City?: { value?: string | null } | null; State?: { value?: string | null } | null; PostalCode?: { value?: string | null } | null } | null } } | null)[] | null;
+								} | null;
+							};
+					  } | null)[]
+					| null;
+			} | null;
 		};
 	};
 }
@@ -439,7 +451,7 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 					Industry: node.Industry?.value ?? null,
 					Phone: node.Phone?.value ?? null,
 					Website: node.Website?.value ?? null,
-					Owner: node.Owner?.value?.Name?.value ?? null,
+					Owner: node.Owner?.Name?.value ?? null,
 				},
 			};
 		}
@@ -458,7 +470,7 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 				fields: {
 					Email: node.Email?.value ?? null,
 					Phone: node.Phone?.value ?? null,
-					Account: node.Account?.value?.Name?.value ?? null,
+					Account: node.Account?.Name?.value ?? null,
 				},
 			};
 		}
@@ -469,12 +481,17 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 			const edges = response.data?.uiapi?.query?.Location?.edges ?? [];
 			const node = edges[0]?.node;
 			if (!node) return null;
+			const addressNode = node.Addresses?.edges?.[0]?.node;
+			const address = addressNode?.Address;
+			const addressLine = address
+				? [address.Street?.value, address.City?.value, address.State?.value, address.PostalCode?.value].filter(Boolean).join(", ")
+				: null;
 			return {
 				objectApiName: "Location",
 				recordId: node.Id,
 				displayName: node.Name?.value ?? node.Id,
 				fields: {
-					Address: node.Address?.value ?? null,
+					Address: addressLine || null,
 				},
 			};
 		}

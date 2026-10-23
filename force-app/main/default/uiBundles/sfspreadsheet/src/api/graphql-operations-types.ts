@@ -184,6 +184,13 @@ export type DeletePeriodMutationVariables = Exact<{
 
 export type DeletePeriodMutation = { uiapi: { Financial_Period__cDelete?: { Id?: string | null } | null } };
 
+export type GetAccountByIdQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetAccountByIdQuery = { uiapi: { query: { Account?: { edges?: Array<{ node?: { Id: string, Name?: { value?: string | null } | null, Industry?: { value?: string | null } | null, Phone?: { value?: string | null } | null, Website?: { value?: string | null } | null, Owner?: { Name?: { value?: string | null } | null } | null } | null } | null> | null } | null } } };
+
 export type GetAssumptionsForSpreadQueryVariables = Exact<{
   spreadId: Scalars['ID']['input'];
 }>;
@@ -191,12 +198,26 @@ export type GetAssumptionsForSpreadQueryVariables = Exact<{
 
 export type GetAssumptionsForSpreadQuery = { uiapi: { query: { Financial_Assumption__c?: { edges?: Array<{ node?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Revenue_Growth_Percent__c?: { value?: number | null } | null, COGS_Percent_Of_Revenue__c?: { value?: number | null } | null, OpEx_Growth_Percent__c?: { value?: number | null } | null } | null } | null> | null } | null } } };
 
+export type GetContactByIdQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetContactByIdQuery = { uiapi: { query: { Contact?: { edges?: Array<{ node?: { Id: string, FirstName?: { value?: string | null } | null, LastName?: { value?: string | null } | null, Email?: { value?: string | null } | null, Phone?: { value?: string | null } | null, Account?: { Name?: { value?: string | null } | null } | null } | null } | null> | null } | null } } };
+
 export type GetLineValuesForPeriodsQueryVariables = Exact<{
   periodIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
 }>;
 
 
 export type GetLineValuesForPeriodsQuery = { uiapi: { query: { Financial_Line_Value__c?: { edges?: Array<{ node?: { Id: string, Financial_Period__c?: { value?: string | null } | null, Line_Item_Code__c?: { value?: string | null } | null, Value__c?: { value?: number | null } | null } | null } | null> | null } | null } } };
+
+export type GetLocationByIdQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetLocationByIdQuery = { uiapi: { query: { Location?: { edges?: Array<{ node?: { Id: string, Name?: { value?: string | null } | null, Addresses?: { edges?: Array<{ node?: { Id: string, Address?: { Street?: { value?: string | null } | null, City?: { value?: string | null } | null, State?: { value?: string | null } | null, PostalCode?: { value?: string | null } | null } | null } | null } | null> | null } | null } | null } | null> | null } | null } } };
 
 export type GetPeriodsForSpreadQueryVariables = Exact<{
   spreadId: Scalars['ID']['input'];
@@ -247,6 +268,13 @@ export type SearchSubjectContactsQueryVariables = Exact<{
 
 
 export type SearchSubjectContactsQuery = { uiapi: { query: { Contact?: { edges?: Array<{ node?: { Id: string, FirstName?: { value?: string | null } | null, LastName?: { value?: string | null } | null } | null } | null> | null } | null } } };
+
+export type SearchSubjectLocationsQueryVariables = Exact<{
+  term: Scalars['String']['input'];
+}>;
+
+
+export type SearchSubjectLocationsQuery = { uiapi: { query: { Location?: { edges?: Array<{ node?: { Id: string, Name?: { value?: string | null } | null } | null } | null> | null } | null } } };
 
 export type SearchSubjectAccountsQueryVariables = Exact<{
   term: Scalars['String']['input'];

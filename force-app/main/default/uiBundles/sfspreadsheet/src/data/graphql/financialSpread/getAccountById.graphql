@@ -18,10 +18,8 @@ query GetAccountById($id: ID!) {
 							value
 						}
 						Owner @optional {
-							value {
-								Name {
-									value
-								}
+							Name @optional {
+								value
 							}
 						}
 					}

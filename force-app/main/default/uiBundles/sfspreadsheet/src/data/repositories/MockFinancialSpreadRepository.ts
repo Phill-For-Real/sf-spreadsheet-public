@@ -16,7 +16,7 @@ import type {
 	SubjectRef,
 } from "../../types/financialSpread";
 import { getMockApplicableStatementTypes, getMockLineItemTemplate } from "../../mocks/mockLineItemTemplates";
-import { MockFinancialDataStore, generateMockContacts, type MockContact } from "../../mocks/mockFinancialData";
+import { MockFinancialDataStore, generateMockContacts, generateMockLocations, type MockContact, type MockLocation } from "../../mocks/mockFinancialData";
 import { generateMockAccounts, type MockAccount } from "../../mocks/mockDataGenerator";
 
 /** Simulated network latency, matching MockRecordRepository's convention so loading states are visible/testable in mock mode. */
@@ -38,6 +38,7 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	private store = new MockFinancialDataStore();
 	accounts: MockAccount[];
 	contacts: MockContact[];
+	locations: MockLocation[];
 	/** Period IDs that should simulate a Salesforce-side save failure, for testing partial-failure handling — mirrors MockRecordRepository's setFailingRecordIds. */
 	private failingPeriodLineItemPairs: Set<string> = new Set();
 	/** Tracks the most recently loaded spread's category, used for filtering statement types (see getApplicableStatementTypes). */
@@ -47,6 +48,7 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		const { accountCount = 20, seed = 42 } = options;
 		this.accounts = generateMockAccounts(accountCount, seed);
 		this.contacts = generateMockContacts(this.accounts, seed + 1);
+		this.locations = generateMockLocations(8);
 		this.store.seedDemoData(this.accounts, this.contacts);
 	}
 

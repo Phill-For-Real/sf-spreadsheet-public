@@ -8,8 +8,26 @@ query GetLocationById($id: ID!) {
 						Name @optional {
 							value
 						}
-						Address @optional {
-							value
+						Addresses(first: 1) {
+							edges {
+								node {
+									Id
+									Address @optional {
+										Street {
+											value
+										}
+										City {
+											value
+										}
+										State {
+											value
+										}
+										PostalCode {
+											value
+										}
+									}
+								}
+							}
 						}
 					}
 				}

@@ -18,10 +18,8 @@ query GetContactById($id: ID!) {
 							value
 						}
 						Account @optional {
-							value {
-								Name {
-									value
-								}
+							Name @optional {
+								value
 							}
 						}
 					}
