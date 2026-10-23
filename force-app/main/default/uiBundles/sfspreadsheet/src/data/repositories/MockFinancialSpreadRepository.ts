@@ -12,6 +12,7 @@ import type {
 	NewSpreadInput,
 	Period,
 	SpreadSummary,
+	SubjectDetails,
 	SubjectRef,
 } from "../../types/financialSpread";
 import { getMockApplicableStatementTypes, getMockLineItemTemplate } from "../../mocks/mockLineItemTemplates";
@@ -184,5 +185,56 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 			lineValuesWritten,
 			message: `Consolidated ${childSpreadIds.length} child spread(s) onto parent spread ${parentSpreadId}.`,
 		};
+	}
+
+	async getSubjectDetails(subject: SubjectRef): Promise<SubjectDetails | null> {
+		await delay(SIMULATED_LATENCY_MS);
+
+		if (subject.objectApiName === "Account") {
+			const account = this.accounts.find((a) => a.id === subject.recordId);
+			if (!account) return null;
+			return {
+				objectApiName: "Account",
+				recordId: account.id,
+				displayName: account.name,
+				fields: {
+					Industry: account.industry || null,
+					Phone: account.phone || null,
+					Website: account.website || null,
+					Owner: account.ownerName || null,
+				},
+			};
+		}
+
+		if (subject.objectApiName === "Contact") {
+			const contact = this.contacts.find((c) => c.id === subject.recordId);
+			if (!contact) return null;
+			const displayName = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
+			const linkedAccount = this.accounts.find((a) => a.id === contact.accountId);
+			return {
+				objectApiName: "Contact",
+				recordId: contact.id,
+				displayName,
+				fields: {
+					Email: null,
+					Phone: null,
+					Account: linkedAccount?.name || null,
+				},
+			};
+		}
+
+		if (subject.objectApiName === "Location") {
+			// Location mock data not yet fully implemented; return minimal placeholder
+			return {
+				objectApiName: "Location",
+				recordId: subject.recordId,
+				displayName: `Location ${subject.recordId}`,
+				fields: {
+					Address: null,
+				},
+			};
+		}
+
+		return null;
 	}
 }

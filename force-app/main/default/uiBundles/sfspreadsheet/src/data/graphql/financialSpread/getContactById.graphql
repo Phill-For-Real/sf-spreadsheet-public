@@ -1,0 +1,32 @@
+query GetContactById($id: ID!) {
+	uiapi {
+		query {
+			Contact(where: { Id: { eq: $id } }, first: 1) {
+				edges {
+					node {
+						Id
+						FirstName @optional {
+							value
+						}
+						LastName @optional {
+							value
+						}
+						Email @optional {
+							value
+						}
+						Phone @optional {
+							value
+						}
+						Account @optional {
+							value {
+								Name {
+									value
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

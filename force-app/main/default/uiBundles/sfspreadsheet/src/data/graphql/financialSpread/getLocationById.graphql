@@ -1,0 +1,19 @@
+query GetLocationById($id: ID!) {
+	uiapi {
+		query {
+			Location(where: { Id: { eq: $id } }, first: 1) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+						}
+						Address @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}
