@@ -2,7 +2,7 @@ query ListConsolidationCandidates($excludeSpreadId: ID!, $labelTerm: String!) {
 	uiapi {
 		query {
 			Financial_Spread__c(
-				where: { and: [{ Statement_Category__c: { eq: "Business" } }, { Spread_Label__c: { like: $labelTerm } }, { Id: { neq: $excludeSpreadId } }] }
+				where: { and: [{ Statement_Category__c: { eq: "Business" } }, { Spread_Label__c: { like: $labelTerm } }, { Id: { ne: $excludeSpreadId } }] }
 				first: 50
 			) {
 				edges {
