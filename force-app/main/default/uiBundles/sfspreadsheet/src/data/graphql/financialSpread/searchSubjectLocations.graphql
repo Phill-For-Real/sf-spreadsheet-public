@@ -1,0 +1,16 @@
+query SearchSubjectLocations($term: String!) {
+	uiapi {
+		query {
+			Location(where: { Name: { like: $term } }, first: 10) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}

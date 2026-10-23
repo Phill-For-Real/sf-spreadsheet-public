@@ -24,7 +24,10 @@ import { searchMockSubjects } from "../../data/financialSpread/mockSubjectSearch
 import { buildInitialPeriodInputs } from "./initialPeriods";
 import type { SpreadSummary, SubjectRef } from "../../types/financialSpread";
 
-type SubjectKind = "Account" | "Contact";
+type SubjectKind = "Account" | "Contact" | "Location";
+
+/** Category options for each subject kind. */
+type SpreadCategory = "Business" | "Guarantor" | "Leveraged_Buyout" | "Asset_Based_Lending" | "CRE_NOI" | "CRE_Construction_Drawdown";
 
 /**
  * Entry point for financial spreading: search for the subject being
@@ -77,6 +80,12 @@ export default function FinancialSpreadListPage() {
 	const [selectedChildSpreadIds, setSelectedChildSpreadIds] = useState<string[]>([]);
 	const [creatingSpread, setCreatingSpread] = useState(false);
 
+	// Category selection for Account and Location subjects.
+	// For Account: one of Business / Leveraged_Buyout / Asset_Based_Lending
+	// For Location: one of CRE_NOI / CRE_Construction_Drawdown
+	// For Contact: always Guarantor (no picker shown)
+	const [selectedCategory, setSelectedCategory] = useState<SpreadCategory>("Business");
+
 	useEffect(() => {
 		let cancelled = false;
 		if (searchTerm.trim() === "") {
@@ -115,10 +124,20 @@ export default function FinancialSpreadListPage() {
 		setSelectedSubject(result);
 		setSearchResults([]);
 		setSearchTerm(result.displayName);
+		// Reset category picker to appropriate default for this subject kind
+		if (result.subject.objectApiName === "Contact") {
+			setSelectedCategory("Guarantor");
+		} else if (result.subject.objectApiName === "Location") {
+			setSelectedCategory("CRE_NOI");
+		} else {
+			setSelectedCategory("Business");
+		}
 		void loadSpreadsForSubject(result.subject);
 	};
 
-	const isBusinessSpread = selectedSubject?.subject.objectApiName === "Account";
+	const isAccountSpread = selectedSubject?.subject.objectApiName === "Account";
+	const isLocationSpread = selectedSubject?.subject.objectApiName === "Location";
+	const isBusinessSpread = isAccountSpread && selectedCategory === "Business";
 
 	// Search consolidation-child candidates as the user types in the picker,
 	// mirroring the subject search's own debounce-free "search on every
@@ -153,6 +172,7 @@ export default function FinancialSpreadListPage() {
 		setChildSearchTerm("");
 		setChildCandidates([]);
 		setSelectedChildSpreadIds([]);
+		setSelectedCategory("Business");
 	};
 
 	const handleCreateSpread = async () => {
@@ -160,10 +180,9 @@ export default function FinancialSpreadListPage() {
 		setCreatingSpread(true);
 		setError(null);
 		try {
-			const statementCategory = selectedSubject.subject.objectApiName === "Account" ? "Business" : "Guarantor";
 			const spread = await repository.createSpread(selectedSubject.subject, {
-				label: newSpreadLabel.trim() || `${selectedSubject.displayName} - ${statementCategory} Spread`,
-				statementCategory,
+				label: newSpreadLabel.trim() || `${selectedSubject.displayName} - ${selectedCategory} Spread`,
+				statementCategory: selectedCategory,
 			});
 			// Auto-create 3 periods (current calendar year + 2 prior years) so the
 			// workbench has something to compare/project from immediately, without
@@ -237,8 +256,9 @@ export default function FinancialSpreadListPage() {
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									<SelectItem value="Account">Business (Account)</SelectItem>
-									<SelectItem value="Contact">Guarantor (Contact)</SelectItem>
+									<SelectItem value="Account">Account</SelectItem>
+									<SelectItem value="Contact">Contact</SelectItem>
+									<SelectItem value="Location">Location</SelectItem>
 								</SelectContent>
 							</Select>
 							<Input
@@ -248,7 +268,13 @@ export default function FinancialSpreadListPage() {
 									setSelectedSubject(null);
 									setSpreads([]);
 								}}
-								placeholder={subjectKind === "Account" ? "Search accounts by name…" : "Search contacts by name…"}
+								placeholder={
+									subjectKind === "Account"
+										? "Search accounts by name…"
+										: subjectKind === "Contact"
+											? "Search contacts by name…"
+											: "Search locations by name…"
+								}
 								className="flex-1"
 							/>
 						</div>
@@ -323,6 +349,40 @@ export default function FinancialSpreadListPage() {
 						onChange={(e) => setNewSpreadLabel(e.target.value)}
 						placeholder="Spread label (optional)"
 					/>
+
+					{(isAccountSpread || isLocationSpread) && (
+						<div className="space-y-2">
+							<Label htmlFor="spread-category" className="text-sm font-medium">
+								{isAccountSpread ? "Spread Type" : "CRE Use Case"}
+							</Label>
+							<Select value={selectedCategory} onValueChange={(v) => setSelectedCategory(v as SpreadCategory)}>
+								<SelectTrigger id="spread-category">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{isAccountSpread && (
+										<>
+											<SelectItem value="Business">Business</SelectItem>
+											<SelectItem value="Leveraged_Buyout">Leveraged Buyout (LBO)</SelectItem>
+											<SelectItem value="Asset_Based_Lending">Asset-Based Lending (ABL)</SelectItem>
+										</>
+									)}
+									{isLocationSpread && (
+										<>
+											<SelectItem value="CRE_NOI">CRE Rent Roll / NOI</SelectItem>
+											<SelectItem value="CRE_Construction_Drawdown">CRE Construction Drawdown</SelectItem>
+										</>
+									)}
+								</SelectContent>
+							</Select>
+							{isLocationSpread && (
+								<p className="text-xs text-muted-foreground">
+									Note: Both CRE use cases currently show all statement types. Category selection is documented for future narrowing
+									when per-Location category storage is added.
+								</p>
+							)}
+						</div>
+					)}
 
 					{isBusinessSpread && (
 						<div className="space-y-3 rounded-md border p-3">

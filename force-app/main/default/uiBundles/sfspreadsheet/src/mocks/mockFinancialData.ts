@@ -29,11 +29,27 @@ function mockId(prefix: string, index: number): string {
 const FIRST_NAMES = ["James", "Maria", "Robert", "Linda", "David", "Susan", "Michael", "Karen"];
 const LAST_NAMES = ["Nguyen", "Garcia", "Patel", "Kim", "O'Brien", "Rossi", "Schmidt", "Dubois"];
 
+const LOCATION_NAMES = [
+	"Downtown Plaza",
+	"Westside Commerce Park",
+	"Tech Hub North",
+	"Riverfront Mixed-Use",
+	"Gateway Office Tower",
+	"Sunset Medical Center",
+	"University Village",
+	"Central Station Complex",
+];
+
 export interface MockContact {
 	id: string;
 	firstName: string;
 	lastName: string;
 	accountId: string;
+}
+
+export interface MockLocation {
+	id: string;
+	name: string;
 }
 
 /** Generates one guarantor Contact per Account, so every mock Account has a linked individual to spread a Personal Financial Statement for. */
@@ -44,6 +60,14 @@ export function generateMockContacts(accounts: MockAccount[], seed = 7): MockCon
 		firstName: FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)],
 		lastName: LAST_NAMES[Math.floor(rand() * LAST_NAMES.length)],
 		accountId: account.id,
+	}));
+}
+
+/** Generates mock Locations (CRE properties) for demonstrating Location-subject spreads. */
+export function generateMockLocations(count = 8): MockLocation[] {
+	return Array.from({ length: count }, (_, i) => ({
+		id: mockId("001LOCMOCK", i + 1),
+		name: LOCATION_NAMES[i % LOCATION_NAMES.length],
 	}));
 }
 
@@ -208,6 +232,54 @@ export class MockFinancialDataStore {
 			this.setLineValue(current.periodId, "PFS_INVESTMENTS", 120_000);
 			this.setLineValue(current.periodId, "PFS_MORTGAGES", 280_000);
 			this.setLineValue(current.periodId, "PFS_OTHER_LIAB", 15_000);
+		}
+
+		// Create a demo Location (CRE property) spread for NOI analysis
+		const demoLocations = generateMockLocations(8);
+		if (demoLocations.length > 0) {
+			const demoLocation = demoLocations[0];
+			const creSpread = this.createSpread({ objectApiName: "Location", recordId: demoLocation.id }, {
+				label: `${demoLocation.name} - CRE Rent Roll & NOI`,
+				statementCategory: "CRE_NOI",
+			});
+			const fy24 = this.createPeriod(creSpread.id, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+			const fy25 = this.createPeriod(creSpread.id, { label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 });
+
+			// NOI statement: Gross Potential Rent and income
+			this.setLineValue(fy24.periodId, "REV_GPR", 2_400_000);
+			this.setLineValue(fy24.periodId, "REV_REIMB", 180_000);
+			this.setLineValue(fy24.periodId, "REV_OTHER", 60_000);
+			this.setLineValue(fy24.periodId, "VAC_CREDIT", 120_000);
+			this.setLineValue(fy24.periodId, "CONCESS", 30_000);
+			// Operating expenses
+			this.setLineValue(fy24.periodId, "EXP_TAX", 240_000);
+			this.setLineValue(fy24.periodId, "EXP_INS", 85_000);
+			this.setLineValue(fy24.periodId, "EXP_UTIL", 120_000);
+			this.setLineValue(fy24.periodId, "EXP_MAINT", 180_000);
+			this.setLineValue(fy24.periodId, "EXP_MGMT", 200_000);
+			this.setLineValue(fy24.periodId, "EXP_GA", 45_000);
+			// Capital costs
+			this.setLineValue(fy24.periodId, "CAP_REPLACE", 50_000);
+			this.setLineValue(fy24.periodId, "CAP_TI", 30_000);
+			this.setLineValue(fy24.periodId, "CAP_LC", 10_000);
+			this.setLineValue(fy24.periodId, "CAP_EX", 20_000);
+
+			// FY25 projections
+			this.setLineValue(fy25.periodId, "REV_GPR", 2_520_000);
+			this.setLineValue(fy25.periodId, "REV_REIMB", 189_000);
+			this.setLineValue(fy25.periodId, "REV_OTHER", 66_000);
+			this.setLineValue(fy25.periodId, "VAC_CREDIT", 110_000);
+			this.setLineValue(fy25.periodId, "CONCESS", 25_000);
+			this.setLineValue(fy25.periodId, "EXP_TAX", 250_000);
+			this.setLineValue(fy25.periodId, "EXP_INS", 88_000);
+			this.setLineValue(fy25.periodId, "EXP_UTIL", 125_000);
+			this.setLineValue(fy25.periodId, "EXP_MAINT", 190_000);
+			this.setLineValue(fy25.periodId, "EXP_MGMT", 210_000);
+			this.setLineValue(fy25.periodId, "EXP_GA", 48_000);
+			this.setLineValue(fy25.periodId, "CAP_REPLACE", 55_000);
+			this.setLineValue(fy25.periodId, "CAP_TI", 35_000);
+			this.setLineValue(fy25.periodId, "CAP_LC", 12_000);
+			this.setLineValue(fy25.periodId, "CAP_EX", 25_000);
 		}
 	}
 
