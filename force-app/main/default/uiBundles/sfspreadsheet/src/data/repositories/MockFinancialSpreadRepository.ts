@@ -39,6 +39,8 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	contacts: MockContact[];
 	/** Period IDs that should simulate a Salesforce-side save failure, for testing partial-failure handling — mirrors MockRecordRepository's setFailingRecordIds. */
 	private failingPeriodLineItemPairs: Set<string> = new Set();
+	/** Tracks the most recently loaded spread's category, used for filtering statement types (see getApplicableStatementTypes). */
+	private currentSpreadCategory: string | null = null;
 
 	constructor(options: { accountCount?: number; seed?: number } = {}) {
 		const { accountCount = 20, seed = 42 } = options;
@@ -64,7 +66,11 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 
 	async getSpread(spreadId: string): Promise<SpreadSummary | null> {
 		await delay(SIMULATED_LATENCY_MS);
-		return this.store.getSpread(spreadId) ?? null;
+		const spread = this.store.getSpread(spreadId) ?? null;
+		if (spread) {
+			this.currentSpreadCategory = spread.statementCategory;
+		}
+		return spread;
 	}
 
 	async loadSpread(spreadId: string): Promise<{ periods: Period[]; values: LineValue[] }> {
@@ -82,7 +88,17 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 
 	async getApplicableStatementTypes(subjectObjectApiName: string): Promise<string[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return getMockApplicableStatementTypes(subjectObjectApiName);
+		const allTypes = getMockApplicableStatementTypes(subjectObjectApiName);
+		// Filter based on spread category: Leveraged_Buyout spreads show only LBO statements
+		if (this.currentSpreadCategory === "Leveraged_Buyout" && subjectObjectApiName === "Account") {
+			return allTypes.filter((t) => t.startsWith("LBO_"));
+		}
+		// Business/Guarantor spreads show traditional statements
+		if (this.currentSpreadCategory && subjectObjectApiName === "Account") {
+			return allTypes.filter((t) => !t.startsWith("LBO_"));
+		}
+		// Default: return all non-LBO types for traditional spreads
+		return allTypes.filter((t) => !t.startsWith("LBO_"));
 	}
 
 	async getLineItemTemplate(statementType: string): Promise<LineItemTemplateRow[]> {
