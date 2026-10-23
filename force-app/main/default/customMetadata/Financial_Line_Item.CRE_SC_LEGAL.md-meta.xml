@@ -4,11 +4,11 @@
     <protected>false</protected>
     <values><field>Statement_Type__c</field><value xsi:type="xsd:string">CRE_Construction_Drawdown</value></values>
     <values><field>Code__c</field><value xsi:type="xsd:string">SC_LEGAL</value></values>
-    <values><field>Label__c</field><value xsi:type="xsd:string">Legal, Title & Insurance</value></values>
+    <values><field>Label__c</field><value xsi:type="xsd:string">Legal, Title &amp; Insurance</value></values>
     <values><field>Sort_Order__c</field><value xsi:type="xsd:double">110</value></values>
     <values><field>Indent_Level__c</field><value xsi:type="xsd:double">1</value></values>
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
     <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">false</value></values>
     <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">true</value></values>
-    <values><field>Formula__c</field><valuexsi:nil="true" /></values>
+    <values><field>Formula__c</field><value xsi:nil="true" /></values>
 </CustomMetadata>

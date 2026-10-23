@@ -4,7 +4,7 @@
     <protected>false</protected>
     <values><field>Statement_Type__c</field><value xsi:type="xsd:string">CRE_Construction_Drawdown</value></values>
     <values><field>Code__c</field><value xsi:type="xsd:string">HC_SITE</value></values>
-    <values><field>Label__c</field><value xsi:type="xsd:string">02 - Existing Conditions & Site Work</value></values>
+    <values><field>Label__c</field><value xsi:type="xsd:string">02 - Existing Conditions &amp; Site Work</value></values>
     <values><field>Sort_Order__c</field><value xsi:type="xsd:double">20</value></values>
     <values><field>Indent_Level__c</field><value xsi:type="xsd:double">1</value></values>
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
