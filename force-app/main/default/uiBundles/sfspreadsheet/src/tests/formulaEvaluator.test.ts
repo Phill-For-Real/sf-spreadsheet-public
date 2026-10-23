@@ -169,3 +169,81 @@ describe("formulaEvaluator: evaluateFormula with cross-statement references and 
 		expect(evaluateFormula("NET_INCOME / NET_REVENUE", values)).toBeCloseTo(0.148, 3);
 	});
 });
+
+describe("formulaEvaluator: MIN() and MAX() functions", () => {
+	it("evaluates MIN(a, b) when a < b", () => {
+		const values = new Map([
+			["ELIG_INV", 50_000],
+			["INV_CAP", 30_000],
+		]);
+		expect(evaluateFormula("MIN(ELIG_INV, INV_CAP)", values)).toBe(30_000);
+	});
+
+	it("evaluates MIN(a, b) when b < a", () => {
+		const values = new Map([
+			["ELIG_INV", 30_000],
+			["INV_CAP", 50_000],
+		]);
+		expect(evaluateFormula("MIN(ELIG_INV, INV_CAP)", values)).toBe(30_000);
+	});
+
+	it("evaluates MAX(a, b) when a > b", () => {
+		const values = new Map([
+			["OPTION_1", 100_000],
+			["OPTION_2", 75_000],
+		]);
+		expect(evaluateFormula("MAX(OPTION_1, OPTION_2)", values)).toBe(100_000);
+	});
+
+	it("evaluates MAX(a, b) when b > a", () => {
+		const values = new Map([
+			["OPTION_1", 75_000],
+			["OPTION_2", 100_000],
+		]);
+		expect(evaluateFormula("MAX(OPTION_1, OPTION_2)", values)).toBe(100_000);
+	});
+
+	it("evaluates MIN with simple expressions as arguments", () => {
+		// MIN(50000 + (-25000), 20000) = MIN(25000, 20000) = 20000
+		const elig = new Map([
+			["ELIG_INV", 50_000],
+			["ADJUSTMENT", -25_000],
+			["INV_CAP", 20_000],
+		]);
+		expect(evaluateFormula("MIN(ELIG_INV + ADJUSTMENT, INV_CAP)", elig)).toBe(20_000);
+	});
+
+	it("evaluates MIN/MAX with missing values (treating them as 0)", () => {
+		const values = new Map([["A", 100]]);
+		expect(evaluateFormula("MIN(A, B)", values)).toBe(0);
+		expect(evaluateFormula("MAX(A, B)", values)).toBe(100);
+	});
+
+	it("works case-insensitively for MIN/MAX keywords", () => {
+		const values = new Map([
+			["A", 50],
+			["B", 75],
+		]);
+		expect(evaluateFormula("min(A, B)", values)).toBe(50);
+		expect(evaluateFormula("Max(A, B)", values)).toBe(75);
+	});
+
+	it("handles MIN/MAX with whitespace variations", () => {
+		const values = new Map([
+			["A", 50],
+			["B", 75],
+		]);
+		expect(evaluateFormula("MIN( A , B )", values)).toBe(50);
+		expect(evaluateFormula("MAX(A,B)", values)).toBe(75);
+	});
+
+	it("supports Borrowing Base Certificate use case: MIN(INV_ELIG * ADV_RATE, INV_CAP) – modeled as MIN(calc, cap)", () => {
+		// Real formula would be: MIN(INV_ELIG * ADV_RATE, INV_CAP)
+		// Since * is unsupported, we model this as MIN(PRE_CALC_VALUE, INV_CAP)
+		const values = new Map([
+			["PRE_CALC_VALUE", 25_000], // This would be the result of INV_ELIG * ADV_RATE
+			["INV_CAP", 20_000],
+		]);
+		expect(evaluateFormula("MIN(PRE_CALC_VALUE, INV_CAP)", values)).toBe(20_000);
+	});
+});

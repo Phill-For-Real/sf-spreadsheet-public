@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { MockFinancialSpreadRepository } from "../data/repositories/MockFinancialSpreadRepository";
 
 describe("MockFinancialSpreadRepository: subject-mapping-driven statement types", () => {
-	it("an Account subject resolves to the Business statement types (Income Statement + Balance Sheet) plus Key Ratios", async () => {
+	it("an Account subject resolves to the Business statement types (Income Statement + Balance Sheet) plus Key Ratios and Borrowing Base Certificate", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Account");
-		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios"]);
+		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios", "BorrowingBaseCertificate"]);
 	});
 
 	it("a Contact subject resolves to the Personal Financial Statement type plus Key Ratios", async () => {

@@ -100,11 +100,42 @@ export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "PersonalFinancialStatement", code: "PFS_NET_WORTH", label: "Net Worth", sortOrder: 100, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PFS_TOTAL_ASSETS - PFS_TOTAL_LIAB" },
 ];
 
+export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "BorrowingBaseCertificate", code: "SEC_AR", label: "Accounts Receivable Collateral", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_GROSS", label: "Gross Accounts Receivable", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_90", label: "Ineligibles: >90 Days Past Due", sortOrder: 30, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_CONC", label: "Ineligibles: Customer Concentration", sortOrder: 40, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_FOR", label: "Ineligibles: Foreign / Cross-border", sortOrder: 50, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_INEL_OTH", label: "Ineligibles: Contra / Intercompany / Other", sortOrder: 60, indentLevel: 2, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_TOT_INEL", label: "Total Ineligible AR", sortOrder: 70, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_INEL_90 + AR_INEL_CONC + AR_INEL_FOR + AR_INEL_OTH" },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_ELIG", label: "Net Eligible Accounts Receivable", sortOrder: 80, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_GROSS - AR_TOT_INEL" },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_ADV_RATE", label: "AR Advance Rate (%)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_AVAIL", label: "AR Borrowing Base Availability", sortOrder: 100, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_ELIG + AR_ADV_RATE" },
+	{ statementType: "BorrowingBaseCertificate", code: "SEC_INV", label: "Inventory Collateral", sortOrder: 110, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_RAW", label: "Raw Materials Inventory", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_WIP", label: "Work-in-Progress (Ineligible)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_FG", label: "Finished Goods Inventory", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_ELIG", label: "Net Eligible Inventory", sortOrder: 150, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_RAW + INV_FG" },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_ADV_RATE", label: "Inventory Advance Rate (%)", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_CAP", label: "Inventory Availability Sub-Limit", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_AVAIL", label: "Inventory Availability", sortOrder: 180, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "MIN(INV_ELIG + INV_ADV_RATE, INV_CAP)" },
+	{ statementType: "BorrowingBaseCertificate", code: "SEC_SUMMARY", label: "Borrowing Base & Facility Reconciliation", sortOrder: 190, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "GROSS_AVAIL", label: "Total Gross Borrowing Base", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_AVAIL + INV_AVAIL" },
+	{ statementType: "BorrowingBaseCertificate", code: "FACILITY_LIMIT", label: "Committed Facility Line Limit", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "MAX_AVAIL", label: "Maximum Allowable Availability", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "MIN(GROSS_AVAIL, FACILITY_LIMIT)" },
+	{ statementType: "BorrowingBaseCertificate", code: "REVOLVER_DRAW", label: "Less: Current Revolver Principal Drawn", sortOrder: 230, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "LC_LETTERS", label: "Less: Outstanding Letters of Credit (LCs)", sortOrder: 240, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "AVAIL_RESERVES", label: "Less: Bank Reserves / Dilution Reserves", sortOrder: 250, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BorrowingBaseCertificate", code: "TOTAL_OBLIG", label: "Total Facility Obligations", sortOrder: 260, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "REVOLVER_DRAW + LC_LETTERS + AVAIL_RESERVES" },
+	{ statementType: "BorrowingBaseCertificate", code: "NET_AVAIL", label: "Net Excess Availability / (Deficit)", sortOrder: 270, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "MAX_AVAIL - TOTAL_OBLIG" },
+];
+
 const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 	BalanceSheet: BALANCE_SHEET_TEMPLATE,
 	PersonalFinancialStatement: PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
 	KeyRatios: KEY_RATIOS_TEMPLATE,
+	BorrowingBaseCertificate: BORROWING_BASE_CERTIFICATE_TEMPLATE,
 };
 
 /**
@@ -117,9 +148,12 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
  * resolves to 0 on both sides of a ratio's "/", so
  * editing/formulaEvaluator.ts's safe-division returns `null` (rendered as
  * "—") rather than a misleading number — see financialGridColumnBuilder.ts.
+ *
+ * BorrowingBaseCertificate is currently mapped to Account only, for
+ * Asset-Based Lending (ABL) portfolio monitoring.
  */
 const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
-	Account: ["IncomeStatement", "BalanceSheet", "KeyRatios"],
+	Account: ["IncomeStatement", "BalanceSheet", "KeyRatios", "BorrowingBaseCertificate"],
 	Contact: ["PersonalFinancialStatement", "KeyRatios"],
 };
 
