@@ -9,6 +9,9 @@ mutation CreateSpread($input: Financial_Spread__cCreateRepresentation!) {
 				Contact__c {
 					value
 				}
+				Location__c {
+					value
+				}
 				Related_Opportunity__c {
 					value
 				}

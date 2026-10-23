@@ -11,6 +11,9 @@ query SearchSpreadsByAccount($accountId: ID!) {
 						Contact__c @optional {
 							value
 						}
+						Location__c @optional {
+							value
+						}
 						Related_Opportunity__c @optional {
 							value
 						}

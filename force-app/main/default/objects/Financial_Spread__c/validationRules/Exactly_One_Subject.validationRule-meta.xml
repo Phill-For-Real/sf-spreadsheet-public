@@ -3,8 +3,9 @@
     <fullName>Exactly_One_Subject</fullName>
     <active>true</active>
     <errorConditionFormula>NOT(
-    (NOT(ISBLANK(Account__c)) &amp;&amp; ISBLANK(Contact__c)) ||
-    (ISBLANK(Account__c) &amp;&amp; NOT(ISBLANK(Contact__c)))
+    (NOT(ISBLANK(Account__c)) &amp;&amp; ISBLANK(Contact__c) &amp;&amp; ISBLANK(Location__c)) ||
+    (ISBLANK(Account__c) &amp;&amp; NOT(ISBLANK(Contact__c)) &amp;&amp; ISBLANK(Location__c)) ||
+    (ISBLANK(Account__c) &amp;&amp; ISBLANK(Contact__c) &amp;&amp; NOT(ISBLANK(Location__c)))
 )</errorConditionFormula>
-    <errorMessage>A Financial Spread must be linked to exactly one subject: either an Account or a Contact, not both and not neither.</errorMessage>
+    <errorMessage>A Financial Spread must be linked to exactly one subject: an Account, a Contact, or a Location — not more than one, and not none.</errorMessage>
 </ValidationRule>

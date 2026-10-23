@@ -8,5 +8,5 @@
     <relationshipLabel>Financial Spreads</relationshipLabel>
     <deleteConstraint>SetNull</deleteConstraint>
     <required>false</required>
-    <description>The business subject being spread. Exactly one of Account__c/Contact__c must be populated — enforced by the Exactly_One_Subject validation rule, not by the schema itself, since Salesforce has no construct for "Lookup to exactly one of several object types."</description>
+    <description>The business subject being spread. Exactly one of Account__c/Contact__c/Location__c must be populated — enforced by the Exactly_One_Subject validation rule, not by the schema itself, since Salesforce has no construct for "Lookup to exactly one of several object types."</description>
 </CustomField>

@@ -71,6 +71,11 @@
         <editable>true</editable>
     </fieldPermissions>
     <fieldPermissions>
+        <field>Financial_Spread__c.Location__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
         <field>Financial_Spread__c.Related_Opportunity__c</field>
         <readable>true</readable>
         <editable>true</editable>
