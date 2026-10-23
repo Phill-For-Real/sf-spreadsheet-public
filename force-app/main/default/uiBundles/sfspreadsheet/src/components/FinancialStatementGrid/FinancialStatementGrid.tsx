@@ -7,6 +7,7 @@ import { computeVisibleRows } from "./lineItemHierarchy";
 import { ensureGridModulesRegistered } from "../SpreadsheetGrid/gridSetup";
 import { spreadsheetGridTheme } from "../SpreadsheetGrid/gridTheme";
 import { useDraftStore } from "../../editing/draftStore";
+import { useKeyboardNavigation } from "../../hooks/useKeyboardNavigation";
 
 ensureGridModulesRegistered();
 
@@ -139,7 +140,7 @@ export function FinancialStatementGrid({
 		<div className="flex flex-col">
 			<h2 className="px-1 pb-1 text-sm font-semibold text-gray-700">{statementType.replace(/([a-z])([A-Z])/g, "$1 $2")}</h2>
 			<div role="grid" aria-label={`${statementType} grid`}>
-				<FinancialStatementGridInner rowData={rowData} columnDefs={columnDefs} loading={loading} draftsVersion={drafts} />
+				<FinancialStatementGridInner rowData={rowData} columnDefs={columnDefs} loading={loading} draftsVersion={drafts} periods={periods} />
 			</div>
 		</div>
 	);
@@ -155,13 +156,17 @@ function FinancialStatementGridInner({
 	columnDefs,
 	loading,
 	draftsVersion,
+	periods,
 }: {
 	rowData: FinancialGridRowData[];
 	columnDefs: ColDef<FinancialGridRowData>[];
 	loading: boolean;
 	draftsVersion: unknown;
+	periods: Period[];
 }) {
 	const gridApiRef = useRef<GridApi<FinancialGridRowData> | null>(null);
+	const periodIds = useMemo(() => periods.map((p) => p.periodId), [periods]);
+	const { handleCellKeyDown } = useKeyboardNavigation(gridApiRef.current, rowData, periods, periodIds);
 
 	useEffect(() => {
 		gridApiRef.current?.refreshCells({ force: true });
@@ -180,6 +185,12 @@ function FinancialStatementGridInner({
 			loading={loading}
 			animateRows={false}
 			suppressCellFocus={false}
+			enableCellTextSelection={false}
+			singleClickEdit={false}
+			stopEditingWhenCellsLoseFocus={true}
+			onCellKeyDown={(event) => {
+				handleCellKeyDown(event.event as KeyboardEvent);
+			}}
 			headerHeight={36}
 			rowHeight={32}
 			domLayout="autoHeight"
