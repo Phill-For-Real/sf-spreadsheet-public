@@ -16,6 +16,7 @@ import type { SubjectRef } from "../../types/financialSpread";
 const SUBJECT_FIELD_BY_OBJECT: Record<string, string> = {
 	Account: "Account__c",
 	Contact: "Contact__c",
+	Location: "Location__c",
 };
 
 export function subjectFieldFor(objectApiName: string): string {
@@ -40,6 +41,7 @@ export function isKnownSubjectObject(objectApiName: string): boolean {
 export function subjectFromSpreadFields(fields: {
 	Account__c?: { value?: string | null } | null;
 	Contact__c?: { value?: string | null } | null;
+	Location__c?: { value?: string | null } | null;
 }): SubjectRef {
 	const accountId = fields.Account__c?.value;
 	if (accountId) return { objectApiName: "Account", recordId: accountId };
@@ -47,5 +49,8 @@ export function subjectFromSpreadFields(fields: {
 	const contactId = fields.Contact__c?.value;
 	if (contactId) return { objectApiName: "Contact", recordId: contactId };
 
-	throw new Error("Financial_Spread__c record has neither Account__c nor Contact__c populated — this should be impossible under the Exactly_One_Subject validation rule.");
+	const locationId = fields.Location__c?.value;
+	if (locationId) return { objectApiName: "Location", recordId: locationId };
+
+	throw new Error("Financial_Spread__c record has neither Account__c, Contact__c, nor Location__c populated — this should be impossible under the subject validation rule.");
 }
