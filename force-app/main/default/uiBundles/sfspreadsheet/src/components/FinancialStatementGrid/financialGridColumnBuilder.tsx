@@ -192,6 +192,7 @@ export function evaluateRowForPeriod(
 	allRows: FinancialGridRowData[],
 	visiting: Set<string> = new Set(),
 	templatesByStatementType: TemplatesByStatementType = {},
+	allPeriods: Period[] = [],
 ): number | null {
 	if (!row.formula) return null;
 	const visitKey = `${row.statementType}:${row.code}`;
@@ -205,7 +206,7 @@ export function evaluateRowForPeriod(
 			valuesByCode.set(
 				otherRow.code,
 				otherRow.isCalculated
-					? evaluateRowForPeriod(otherRow, period, allRows, visiting, templatesByStatementType)
+					? evaluateRowForPeriod(otherRow, period, allRows, visiting, templatesByStatementType, allPeriods)
 					: getRowValueForPeriod(period, otherRow.code),
 			);
 		}
@@ -219,11 +220,27 @@ export function evaluateRowForPeriod(
 			if (!otherRow) return null;
 
 			return otherRow.isCalculated
-				? evaluateRowForPeriod(otherRow, period, otherStatementRows, visiting, templatesByStatementType)
+				? evaluateRowForPeriod(otherRow, period, otherStatementRows, visiting, templatesByStatementType, allPeriods)
 				: getRowValueForPeriod(period, otherRow.code);
 		};
 
-		return evaluateFormula(row.formula, valuesByCode, resolveCrossStatement);
+		const resolvePrevPeriod = (code: string): number | null => {
+			// Find the prior period (one with a lower sequence number)
+			const periodIndex = allPeriods.findIndex((p) => p.periodId === period.periodId);
+			if (periodIndex <= 0) return null; // No prior period
+			const priorPeriod = allPeriods[periodIndex - 1];
+
+			// Find the row in the current template
+			const targetRow = allRows.find((r) => r.code === code);
+			if (!targetRow) return null;
+
+			// Evaluate recursively for calculated rows
+			return targetRow.isCalculated
+				? evaluateRowForPeriod(targetRow, priorPeriod, allRows, new Set(), templatesByStatementType, allPeriods)
+				: getRowValueForPeriod(priorPeriod, code);
+		};
+
+		return evaluateFormula(row.formula, valuesByCode, resolveCrossStatement, resolvePrevPeriod);
 	} catch {
 		return null;
 	} finally {
@@ -240,9 +257,9 @@ export function evaluateRowForPeriod(
  * period X" identically to how the period's own column resolves it,
  * instead of re-deriving the branch and risking drift between the two.
  */
-function resolveRowValueForPeriod(row: FinancialGridRowData, period: Period, allRows: FinancialGridRowData[]): number | null {
+function resolveRowValueForPeriod(row: FinancialGridRowData, period: Period, allRows: FinancialGridRowData[], allPeriods: Period[] = []): number | null {
 	if (row.rowType === "SectionHeader") return null;
-	if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows);
+	if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows, new Set(), {}, allPeriods);
 	return getRowValueForPeriod(period, row.code);
 }
 
@@ -306,11 +323,12 @@ export function computeVariance(
 	priorPeriod: Period,
 	currentPeriod: Period,
 	allRows: FinancialGridRowData[],
+	allPeriods: Period[] = [],
 ): VarianceResult {
 	if (row.rowType === "SectionHeader") return { absolute: null, percent: null };
 
-	const priorValue = resolveRowValueForPeriod(row, priorPeriod, allRows);
-	const currentValue = resolveRowValueForPeriod(row, currentPeriod, allRows);
+	const priorValue = resolveRowValueForPeriod(row, priorPeriod, allRows, allPeriods);
+	const currentValue = resolveRowValueForPeriod(row, currentPeriod, allRows, allPeriods);
 	if (priorValue === null || currentValue === null) return { absolute: null, percent: null };
 
 	const absolute = currentValue - priorValue;
@@ -354,7 +372,7 @@ function VarianceCellRenderer(params: CustomCellRendererProps<FinancialGridRowDa
  * affordance for this column and a variance value can never be written
  * into the draft store.
  */
-export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, allRows: FinancialGridRowData[]): ColDef<FinancialGridRowData> {
+export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, allRows: FinancialGridRowData[], allPeriods: Period[] = []): ColDef<FinancialGridRowData> {
 	return {
 		colId: `__variance_${priorPeriod.periodId}_${currentPeriod.periodId}`,
 		headerName: `Δ ${priorPeriod.label} → ${currentPeriod.label}`,
@@ -369,7 +387,7 @@ export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, 
 		valueGetter: (params: ValueGetterParams<FinancialGridRowData>) => {
 			const row = params.data;
 			if (!row) return null;
-			return computeVariance(row, priorPeriod, currentPeriod, allRows);
+			return computeVariance(row, priorPeriod, currentPeriod, allRows, allPeriods);
 		},
 		cellRenderer: VarianceCellRenderer,
 		// No valueFormatter: the custom cellRenderer owns display. AG Grid still
@@ -524,6 +542,7 @@ export function buildPeriodColumn(
 	readOnly = false,
 	templatesByStatementType: TemplatesByStatementType = {},
 	onDeletePeriod?: (period: Period) => void,
+	allPeriods: Period[] = [],
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
@@ -555,7 +574,7 @@ export function buildPeriodColumn(
 			const row = params.data;
 			if (!row) return null;
 			if (row.rowType === "SectionHeader") return null;
-			if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows, undefined, templatesByStatementType);
+			if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows, undefined, templatesByStatementType, allPeriods);
 			return getRowValueForPeriod(period, row.code);
 		},
 		valueSetter: (params) => {
@@ -627,9 +646,9 @@ export function buildFinancialColumnDefs(
 	const columns: ColDef<FinancialGridRowData>[] = [buildLineItemLabelColumn(collapsedSectionCodes, onToggleSection)];
 	sortedPeriods.forEach((period, index) => {
 		if (index > 0 && isVariance) {
-			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows));
+			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows, sortedPeriods));
 		}
-		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType, onDeletePeriod));
+		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType, onDeletePeriod, sortedPeriods));
 	});
 
 	return columns;

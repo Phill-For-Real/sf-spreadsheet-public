@@ -247,3 +247,36 @@ describe("formulaEvaluator: MIN() and MAX() functions", () => {
 		expect(evaluateFormula("MIN(PRE_CALC_VALUE, INV_CAP)", values)).toBe(20_000);
 	});
 });
+
+describe("formulaEvaluator: parseFormula with PREV_PERIOD", () => {
+	it("parses PREV_PERIOD(CODE) syntax", () => {
+		const parsed = parseFormula("PREV_PERIOD(CUMUL_DRAW) + NET_DRAW");
+		expect(parsed.numerator).toHaveLength(2);
+		expect(parsed.numerator[0]).toEqual({ code: "CUMUL_DRAW", sign: 1, statementPrefix: null, isPrevPeriod: true });
+		expect(parsed.numerator[1]).toEqual({ code: "NET_DRAW", sign: 1, statementPrefix: null });
+		expect(parsed.denominator).toBeNull();
+	});
+
+	it("rejects unmatched parentheses in PREV_PERIOD", () => {
+		expect(() => parseFormula("PREV_PERIOD(CODE")).toThrow(/unsupported syntax/);
+	});
+});
+
+describe("formulaEvaluator: evaluateFormula with PREV_PERIOD", () => {
+	it("computes cumulative draw as prior period cumulative + current net draw", () => {
+		const currentValues = new Map([["NET_DRAW", 50_000]]);
+		const resolvePrevPeriod = (code: string) => (code === "CUMUL_DRAW" ? 150_000 : null);
+		expect(evaluateFormula("PREV_PERIOD(CUMUL_DRAW) + NET_DRAW", currentValues, undefined, resolvePrevPeriod)).toBe(200_000);
+	});
+
+	it("treats a missing prior period value as 0 (first period cumulative = current period net)", () => {
+		const currentValues = new Map([["NET_DRAW", 75_000]]);
+		expect(evaluateFormula("PREV_PERIOD(CUMUL_DRAW) + NET_DRAW", currentValues, undefined, undefined)).toBe(75_000);
+	});
+
+	it("threads resolvePrevPeriod through a MIN()/MAX() argument too, not just a plain +/- chain", () => {
+		const currentValues = new Map([["CAP", 20_000]]);
+		const resolvePrevPeriod = (code: string) => (code === "PRIOR_DRAW" ? 15_000 : null);
+		expect(evaluateFormula("MIN(PREV_PERIOD(PRIOR_DRAW), CAP)", currentValues, undefined, resolvePrevPeriod)).toBe(15_000);
+	});
+});

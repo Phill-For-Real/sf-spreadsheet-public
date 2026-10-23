@@ -340,10 +340,10 @@ describe("MockFinancialSpreadRepository: projection assumptions CRUD", () => {
 });
 
 describe("MockFinancialSpreadRepository: CRE_NOI_Statement template for Location subjects", () => {
-	it("a Location subject resolves to CRE_NOI_Statement and KeyRatios statement types", async () => {
+	it("a Location subject resolves to CRE_NOI_Statement, KeyRatios, and CRE_Construction_Drawdown statement types", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Location");
-		expect(types).toEqual(["CRE_NOI_Statement", "KeyRatios"]);
+		expect(types).toEqual(["CRE_NOI_Statement", "KeyRatios", "CRE_Construction_Drawdown"]);
 	});
 
 	it("returns the CRE_NOI_Statement template with Revenue, OpEx, and Capital sections", async () => {

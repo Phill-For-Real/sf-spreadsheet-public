@@ -164,6 +164,33 @@ export const CRE_NOI_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "CRE_NOI_Statement", code: "NCF", label: "Net Cash Flow (NCF / Below-the-line)", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "NOI - TOTAL_CAP" },
 ];
 
+export const CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "CRE_Construction_Drawdown", code: "SEC_HARD", label: "Hard Costs (Construction)", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "HC_SITE", label: "02 - Existing Conditions & Site Work", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "HC_CONC", label: "03 - Concrete & Foundations", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "HC_MASON", label: "04 - Masonry & Structural Steel", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "HC_MEP", label: "21-26 - MEP (Mechanical, Electrical, Plumbing)", sortOrder: 50, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "HC_FIN", label: "09 - Interior Finishes", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "HC_TOTAL", label: "Total Hard Costs", sortOrder: 70, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "HC_SITE + HC_CONC + HC_MASON + HC_MEP + HC_FIN" },
+	{ statementType: "CRE_Construction_Drawdown", code: "SEC_SOFT", label: "Soft Costs & Professional Fees", sortOrder: 80, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "SC_ARCH", label: "Architectural & Engineering", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "SC_PERMIT", label: "Permits, Licenses & Impact Fees", sortOrder: 100, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "SC_LEGAL", label: "Legal, Title & Insurance", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "SC_DEV", label: "Developer Management Fee", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "SC_TOTAL", label: "Total Soft Costs", sortOrder: 130, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "SC_ARCH + SC_PERMIT + SC_LEGAL + SC_DEV" },
+	{ statementType: "CRE_Construction_Drawdown", code: "SEC_CONT", label: "Contingency & Financing Reserves", sortOrder: 140, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "RES_HARD", label: "Hard Cost Contingency", sortOrder: 150, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "RES_SOFT", label: "Soft Cost Contingency", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "RES_INT", label: "Interest Reserve", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "RES_TOTAL", label: "Total Contingency & Reserves", sortOrder: 180, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "RES_HARD + RES_SOFT + RES_INT" },
+	{ statementType: "CRE_Construction_Drawdown", code: "SEC_TOTALS", label: "Drawdown Reconciliation", sortOrder: 190, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "TOTAL_COST", label: "Gross Project Costs Incurred", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "HC_TOTAL + SC_TOTAL + RES_TOTAL" },
+	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_RATE", label: "Retainage Withholding Rate (%)", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_HOLD", label: "Retainage Amount Withheld", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TOTAL_COST * RETAIN_RATE / 100" },
+	{ statementType: "CRE_Construction_Drawdown", code: "NET_DRAW", label: "Net Approved Draw Request", sortOrder: 230, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "TOTAL_COST - RETAIN_HOLD" },
+	{ statementType: "CRE_Construction_Drawdown", code: "CUMUL_DRAW", label: "Cumulative Disbursements to Date", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(CUMUL_DRAW) + NET_DRAW" },
+];
+
 export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "PersonalFinancialStatement", code: "PFS_ASSETS_HEADER", label: "Assets", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "PersonalFinancialStatement", code: "PFS_CASH", label: "Cash on Hand and in Banks", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
@@ -297,6 +324,7 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	LBO_DebtSchedule: LBO_DEBT_SCHEDULE_TEMPLATE,
 	LBO_ReturnsWaterfall: LBO_RETURNS_WATERFALL_TEMPLATE,
 	BorrowingBaseCertificate: BORROWING_BASE_CERTIFICATE_TEMPLATE,
+	CRE_Construction_Drawdown: CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE,
 };
 
 /**
@@ -322,7 +350,14 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
  * query time.
  *
  * Location (CRE properties) is mapped to CRE_NOI_Statement for property-level
- * rent roll and NOI analysis, plus KeyRatios for debt metrics (DSCR, Cap Rate).
+ * rent roll and NOI analysis, plus KeyRatios for debt metrics (DSCR, Cap
+ * Rate), and to CRE_Construction_Drawdown for construction-loan drawdown
+ * tracking. Like Account's superset above, both statement types are listed
+ * here unconditionally — there is currently no per-category narrowing for
+ * Location the way Account spreads narrow by statementCategory (every
+ * Location spread sees both grids). Narrowing this (e.g. a
+ * Construction_Drawdown vs. a stabilized-property category) is a known gap,
+ * not yet needed by either feature's seeded demo data.
  */
 const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 	Account: [
@@ -335,7 +370,7 @@ const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 		"BorrowingBaseCertificate",
 	],
 	Contact: ["PersonalFinancialStatement", "KeyRatios"],
-	Location: ["CRE_NOI_Statement", "KeyRatios"],
+	Location: ["CRE_NOI_Statement", "KeyRatios", "CRE_Construction_Drawdown"],
 };
 
 export function getMockLineItemTemplate(statementType: string): LineItemTemplateRow[] {
