@@ -36,6 +36,11 @@ export interface MockContact {
 	accountId: string;
 }
 
+export interface MockLocation {
+	id: string;
+	name: string;
+}
+
 /** Generates one guarantor Contact per Account, so every mock Account has a linked individual to spread a Personal Financial Statement for. */
 export function generateMockContacts(accounts: MockAccount[], seed = 7): MockContact[] {
 	const rand = mulberry32(seed);
@@ -44,6 +49,22 @@ export function generateMockContacts(accounts: MockAccount[], seed = 7): MockCon
 		firstName: FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)],
 		lastName: LAST_NAMES[Math.floor(rand() * LAST_NAMES.length)],
 		accountId: account.id,
+	}));
+}
+
+/** Generates a small set of mock Locations for CRE spreads. */
+export function generateMockLocations(_seed = 9): MockLocation[] {
+	const locationNames = [
+		"Downtown Office Tower",
+		"Tech Park Building A",
+		"Retail Strip Center",
+		"Multi-tenant Complex",
+		"Premium Warehouse",
+		"Corporate Campus",
+	];
+	return locationNames.map((name, i) => ({
+		id: mockId("a01MOCK", i + 1),
+		name,
 	}));
 }
 
