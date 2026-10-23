@@ -91,6 +91,14 @@ export default function FinancialStatementWorkbench() {
 	/** Shows/hides the read-only variance ($/%) columns between periods — purely a display-layer concern, same as isVerticalAnalysis above. */
 	const [isVariance, setIsVariance] = useState(true);
 
+	/**
+	 * Scales currency display to thousands (K), millions (M), or actual (full precision).
+	 * Purely a display-layer concern — never touches draftStore data or the underlying
+	 * value getters/setters, exactly like isVerticalAnalysis. Only applies to currency-
+	 * formatted cells, not to ratios or percentages.
+	 */
+	const [valueScale, setValueScale] = useState<"actual" | "thousands" | "millions">("actual");
+
 	// "Delete period" confirmation — a period delete is irreversible (it
 	// cascades to every Financial_Line_Value__c cell under it via
 	// Financial_Period__c's master-detail relationship), so it always goes
@@ -348,6 +356,21 @@ export default function FinancialStatementWorkbench() {
 						<Label htmlFor="variance-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
 							Variance view
 						</Label>
+					</div>
+					<div className="flex items-center gap-2 pr-2">
+						<Label htmlFor="value-scale-select" className="text-sm font-normal text-gray-700">
+							Units:
+						</Label>
+						<Select value={valueScale} onValueChange={(v) => setValueScale(v as "actual" | "thousands" | "millions")}>
+							<SelectTrigger id="value-scale-select" className="w-32">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="actual">Actual</SelectItem>
+								<SelectItem value="thousands">Thousands (K)</SelectItem>
+								<SelectItem value="millions">Millions (M)</SelectItem>
+							</SelectContent>
+						</Select>
 					</div>
 					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo">
 						<Undo2 className="size-4" />

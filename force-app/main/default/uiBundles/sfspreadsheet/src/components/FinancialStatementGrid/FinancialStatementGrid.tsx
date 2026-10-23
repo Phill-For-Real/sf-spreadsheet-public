@@ -39,6 +39,8 @@ export interface FinancialStatementGridProps {
 	isVerticalAnalysis?: boolean;
 	/** Shows/hides the read-only variance ($/%) columns between periods — see financialGridColumnBuilder.ts's buildFinancialColumnDefs. Defaults to true (the feature's original always-on behavior). */
 	isVariance?: boolean;
+	/** Currency display scale: "actual" (full precision), "thousands" (K), or "millions" (M). Purely a display-layer concern owned by FinancialStatementWorkbench.tsx — see financialGridColumnBuilder.ts for why this only ever changes valueFormatter's output, never valueGetter/valueSetter or draft-store data. */
+	valueScale?: "actual" | "thousands" | "millions";
 	/** Per-period delete action rendered in each period column's header (see financialGridColumnBuilder.ts's PeriodColumnHeader) — omit to hide the delete affordance entirely. */
 	onDeletePeriod?: (period: Period) => void;
 }
@@ -67,6 +69,7 @@ export function FinancialStatementGrid({
 	readOnly = false,
 	isVerticalAnalysis = false,
 	isVariance = true,
+	valueScale = "actual",
 	onDeletePeriod,
 }: FinancialStatementGridProps) {
 	const sortedRows: FinancialGridRowData[] = useMemo(
@@ -119,6 +122,7 @@ export function FinancialStatementGrid({
 				templatesByStatementType,
 				isVariance,
 				onDeletePeriod,
+				valueScale,
 			),
 		[
 			periods,
@@ -131,6 +135,7 @@ export function FinancialStatementGrid({
 			templatesByStatementType,
 			isVariance,
 			onDeletePeriod,
+			valueScale,
 		],
 	);
 

@@ -279,11 +279,35 @@ function resolveRowValueForPeriod(row: FinancialGridRowData, period: Period, all
 	return getRowValueForPeriod(period, row.code);
 }
 
-function formatCurrency(value: unknown): string {
+export function formatCurrency(value: unknown): string {
 	if (value === null || value === undefined || value === "") return "";
 	const num = Number(value);
 	if (Number.isNaN(num)) return "";
 	return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+}
+
+/**
+ * Formats currency values in thousands (K) — e.g. 500,000 displays as "$500.0K".
+ * Uses one decimal place and standard grouping (2-3 significant figures before K).
+ */
+export function formatCurrencyThousands(value: unknown): string {
+	if (value === null || value === undefined || value === "") return "";
+	const num = Number(value);
+	if (Number.isNaN(num)) return "";
+	const scaled = num / 1000;
+	return scaled.toLocaleString(undefined, { style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "K";
+}
+
+/**
+ * Formats currency values in millions (M) — e.g. 5,000,000 displays as "$5.0M".
+ * Uses one decimal place and standard grouping.
+ */
+export function formatCurrencyMillions(value: unknown): string {
+	if (value === null || value === undefined || value === "") return "";
+	const num = Number(value);
+	if (Number.isNaN(num)) return "";
+	const scaled = num / 1_000_000;
+	return scaled.toLocaleString(undefined, { style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "M";
 }
 
 /**
@@ -587,6 +611,7 @@ export function buildPeriodColumn(
 	templatesByStatementType: TemplatesByStatementType = {},
 	onDeletePeriod?: (period: Period) => void,
 	allPeriods: Period[] = [],
+	valueScale: "actual" | "thousands" | "millions" = "actual",
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
@@ -650,6 +675,9 @@ export function buildPeriodColumn(
 				const baseValue = getCommonSizeBaseValueForPeriod(statementType, period, allRows);
 				return formatCommonSizePercent(params.value, baseValue);
 			}
+			// Apply currency scaling only for plain currency-formatted cells (not percents/ratios)
+			if (valueScale === "thousands") return formatCurrencyThousands(params.value);
+			if (valueScale === "millions") return formatCurrencyMillions(params.value);
 			return formatCurrency(params.value);
 		},
 		cellEditor: "agNumberCellEditor",
@@ -697,6 +725,7 @@ export function buildFinancialColumnDefs(
 	templatesByStatementType: TemplatesByStatementType = {},
 	isVariance = true,
 	onDeletePeriod?: (period: Period) => void,
+	valueScale: "actual" | "thousands" | "millions" = "actual",
 ): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
 
@@ -705,7 +734,7 @@ export function buildFinancialColumnDefs(
 		if (index > 0 && isVariance) {
 			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows, sortedPeriods));
 		}
-		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType, onDeletePeriod, sortedPeriods));
+		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType, onDeletePeriod, sortedPeriods, valueScale));
 	});
 
 	return columns;

@@ -7,6 +7,8 @@ import {
 	computeVariance,
 	evaluateRowForPeriod,
 	formatCommonSizePercent,
+	formatCurrencyThousands,
+	formatCurrencyMillions,
 	isProjectedAndDriven,
 	type FinancialGridRowData,
 	type TemplatesByStatementType,
@@ -718,5 +720,113 @@ describe("financialGridColumnBuilder: LBO Sponsor IRR via IRR(MOIC)", () => {
 			[onlyPeriod],
 		);
 		expect(result).toBeNull();
+	});
+});
+
+describe("financialGridColumnBuilder: currency scaling formatters", () => {
+	it("formatCurrencyThousands formats large values as K with 1 decimal", () => {
+		expect(formatCurrencyThousands(500_000)).toBe("$500.0K");
+		expect(formatCurrencyThousands(1_234_567)).toBe("$1,234.6K");
+		expect(formatCurrencyThousands(12_345)).toBe("$12.3K");
+	});
+
+	it("formatCurrencyThousands handles negative values", () => {
+		expect(formatCurrencyThousands(-500_000)).toBe("-$500.0K");
+		expect(formatCurrencyThousands(-1234)).toBe("-$1.2K");
+	});
+
+	it("formatCurrencyThousands returns blank for null/undefined/empty", () => {
+		expect(formatCurrencyThousands(null)).toBe("");
+		expect(formatCurrencyThousands(undefined)).toBe("");
+		expect(formatCurrencyThousands("")).toBe("");
+	});
+
+	it("formatCurrencyThousands returns blank for non-numeric values", () => {
+		expect(formatCurrencyThousands("not-a-number")).toBe("");
+	});
+
+	it("formatCurrencyMillions formats large values as M with 1 decimal", () => {
+		expect(formatCurrencyMillions(5_000_000)).toBe("$5.0M");
+		expect(formatCurrencyMillions(500_000_000)).toBe("$500.0M");
+		expect(formatCurrencyMillions(1_234_567_890)).toBe("$1,234.6M");
+	});
+
+	it("formatCurrencyMillions handles negative values", () => {
+		expect(formatCurrencyMillions(-5_000_000)).toBe("-$5.0M");
+		expect(formatCurrencyMillions(-123_456)).toBe("-$0.1M");
+	});
+
+	it("formatCurrencyMillions returns blank for null/undefined/empty", () => {
+		expect(formatCurrencyMillions(null)).toBe("");
+		expect(formatCurrencyMillions(undefined)).toBe("");
+		expect(formatCurrencyMillions("")).toBe("");
+	});
+
+	it("formatCurrencyMillions returns blank for non-numeric values", () => {
+		expect(formatCurrencyMillions("not-a-number")).toBe("");
+	});
+});
+
+describe("financialGridColumnBuilder: buildPeriodColumn with valueScale", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("formats currency as thousands when valueScale='thousands'", () => {
+		seedCell("NET_REVENUE", 5_500_000);
+		const netRevenueRow = findRow("NET_REVENUE");
+		const col = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false, false, {}, undefined, [], "thousands");
+		const raw = getValue(col, netRevenueRow);
+		expect(raw).toBe(5_500_000); // Raw value unchanged
+		expect(formatValue(col, netRevenueRow, raw)).toBe("$5,500.0K");
+	});
+
+	it("formats currency as millions when valueScale='millions'", () => {
+		seedCell("NET_REVENUE", 500_000_000);
+		const netRevenueRow = findRow("NET_REVENUE");
+		const col = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false, false, {}, undefined, [], "millions");
+		const raw = getValue(col, netRevenueRow);
+		expect(raw).toBe(500_000_000); // Raw value unchanged
+		expect(formatValue(col, netRevenueRow, raw)).toBe("$500.0M");
+	});
+
+	it("formats currency normally when valueScale='actual' (default)", () => {
+		seedCell("NET_REVENUE", 1_250_000);
+		const netRevenueRow = findRow("NET_REVENUE");
+		const col = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", false, false, {}, undefined, [], "actual");
+		const raw = getValue(col, netRevenueRow);
+		expect(raw).toBe(1_250_000);
+		expect(formatValue(col, netRevenueRow, raw)).toBe((1_250_000).toLocaleString(undefined, { style: "currency", currency: "USD" }));
+	});
+
+	it("does NOT apply valueScale to PERCENT_RATE_CODES cells (advance rate)", () => {
+		seedCell("AR_ADV_RATE", 0.85); // 85% advance rate as decimal
+		const arRow = findRow("AR_ADV_RATE", BORROWING_BASE_CERTIFICATE_TEMPLATE);
+		const col = buildPeriodColumn(PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE, "BorrowingBaseCertificate", false, false, {}, undefined, [], "thousands");
+		const raw = getValue(col, arRow);
+		expect(raw).toBe(0.85);
+		// Should format as percentage, not as currency K
+		expect(formatValue(col, arRow, raw)).toBe("85.0%");
+	});
+
+	it("preserves valueScale when common-size toggle is on — formats as K%, not overriding K", () => {
+		// This documents the interaction: both toggles are independent.
+		// When isVerticalAnalysis is true, it takes precedence because it comes first in the valueFormatter logic.
+		seedCell("NET_REVENUE", 1_250_000);
+		seedCell("COGS", 700_000);
+
+		const cogsRow = findRow("COGS");
+		const col = buildPeriodColumn(PERIOD, INCOME_STATEMENT_TEMPLATE, "IncomeStatement", true, false, {}, undefined, [], "thousands");
+		const raw = getValue(col, cogsRow);
+		expect(raw).toBe(700_000);
+		// Common-size takes precedence in valueFormatter, so scaling does not apply
+		expect(formatValue(col, cogsRow, raw)).toBe("56.0%");
 	});
 });
