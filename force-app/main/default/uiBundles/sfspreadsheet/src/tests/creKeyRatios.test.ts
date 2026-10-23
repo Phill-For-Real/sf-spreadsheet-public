@@ -40,14 +40,20 @@ describe("Key Ratios for CRE_NOI_Statement", () => {
 		expect(oer?.formula).toBe("CRENOI.TOTAL_OPEX / CRENOI.EGI");
 	});
 
-	it("Cap Rate formula calculates NOI divided by property value (as proxy FIXED_ASSETS)", async () => {
+	it("Cap Rate formula calculates NOI divided by property value (as proxy FIXED_ASSETS), displayed as a percent via PERCENT_RATE_CODES rather than a formula-level * 100", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const rows = await repo.getLineItemTemplate("KeyRatios");
 
 		const capRate = rows.find((r) => r.code === "CAP_RATE");
-		expect(capRate?.formula).toContain("CRENOI.NOI");
-		expect(capRate?.formula).toContain("BS.FIXED_ASSETS");
-		expect(capRate?.formula).toContain("* 100"); // percentage format
+		expect(capRate?.formula).toBe("CRENOI.NOI / BS.FIXED_ASSETS");
+	});
+
+	it("Debt Yield formula calculates NOI divided by loan amount (as proxy BS.LT_DEBT), displayed as a percent via PERCENT_RATE_CODES rather than a formula-level * 100", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const rows = await repo.getLineItemTemplate("KeyRatios");
+
+		const debtYield = rows.find((r) => r.code === "DEBT_YIELD");
+		expect(debtYield?.formula).toBe("CRENOI.NOI / BS.LT_DEBT");
 	});
 
 	it("Key Ratios template maintains backward compatibility with existing IS/BS ratios", async () => {

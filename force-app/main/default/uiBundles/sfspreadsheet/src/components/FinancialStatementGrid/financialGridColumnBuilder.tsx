@@ -240,7 +240,23 @@ export function evaluateRowForPeriod(
 				: getRowValueForPeriod(priorPeriod, code);
 		};
 
-		return evaluateFormula(row.formula, valuesByCode, resolveCrossStatement, resolvePrevPeriod);
+		// For IRR(): the holding period in years, from the earliest period's
+		// endDate (entry) to this row's own period's endDate (exit) — using
+		// actual dates rather than `sequence` since sequence numbers aren't
+		// guaranteed to equal elapsed years (e.g. a seeded demo spread with
+		// periods sequenced 1/2/3/4 but labeled Year 0/1/2/5). Earliest period
+		// found by sortOrder of sequence, not array order, since allPeriods
+		// isn't guaranteed pre-sorted by every caller.
+		const resolveHoldingPeriodYears = (): number | null => {
+			if (allPeriods.length === 0) return null;
+			const entryPeriod = allPeriods.reduce((earliest, p) => (p.sequence < earliest.sequence ? p : earliest));
+			const entryYear = new Date(entryPeriod.endDate).getFullYear();
+			const exitYear = new Date(period.endDate).getFullYear();
+			if (Number.isNaN(entryYear) || Number.isNaN(exitYear)) return null;
+			return exitYear - entryYear;
+		};
+
+		return evaluateFormula(row.formula, valuesByCode, resolveCrossStatement, resolvePrevPeriod, resolveHoldingPeriodYears);
 	} catch {
 		return null;
 	} finally {
@@ -284,6 +300,34 @@ function formatRatio(value: unknown): string {
 	const num = Number(value);
 	if (Number.isNaN(num)) return "—";
 	return `${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
+}
+
+/**
+ * Codes outside the KeyRatios statement that still display with the "x"
+ * ratio suffix (via formatRatio) rather than currency — today just LBO's
+ * MOIC (Multiple on Invested Capital), a dimensionless multiple exactly
+ * like DSCR/Current Ratio/Debt-to-Equity, just computed on a different
+ * statement (LBO_ReturnsWaterfall, not KeyRatios).
+ */
+const RATIO_CODES: ReadonlySet<string> = new Set(["MOIC"]);
+
+/**
+ * Codes whose value is stored/computed as a decimal fraction (e.g. `0.85`
+ * for 85%, `0.1487` for 14.87%) but should display as a percentage, not as
+ * currency or an "x"-suffixed ratio — Borrowing Base Certificate's advance
+ * rates (user-entered), LBO's Sponsor IRR (calculated via IRR()), and CRE's
+ * Debt Yield/Cap Rate (calculated ratios, not multiplier-style like
+ * DSCR/Current Ratio/Debt-to-Equity). Checked in `buildPeriodColumn`'s
+ * `valueFormatter` before the final currency fallback.
+ */
+const PERCENT_RATE_CODES: ReadonlySet<string> = new Set(["AR_ADV_RATE", "INV_ADV_RATE", "SPONSOR_IRR", "DEBT_YIELD", "CAP_RATE"]);
+
+/** Decimal-fraction-to-percent display, e.g. `0.85` -> "85.0%" — see PERCENT_RATE_CODES. A `null`/non-numeric value renders "—", matching formatRatio's convention for "nothing to show" vs. "legitimately zero." */
+function formatPercentFromDecimal(value: unknown): string {
+	if (value === null || value === undefined || value === "") return "—";
+	const num = Number(value);
+	if (Number.isNaN(num)) return "—";
+	return `${(num * 100).toFixed(1)}%`;
 }
 
 /** Signed currency string for variance $ display, e.g. "+$12,345" / "-$3,000". */
@@ -570,6 +614,18 @@ export function buildPeriodColumn(
 			}
 			return classes;
 		},
+		cellStyle: (params) => {
+			// Borrowing Base Certificate's overadvance warning: NET_AVAIL going
+			// negative means the facility is over-drawn against its borrowing
+			// base, a condition a lender needs to see at a glance — inline style
+			// rather than a CSS class, since cellClass-driven styling for this
+			// grid has no backing stylesheet (see this file's module comment).
+			if (params.data?.code === "NET_AVAIL") {
+				const value = evaluateRowForPeriod(params.data, period, allRows, undefined, templatesByStatementType, allPeriods);
+				if (value !== null && value < 0) return { color: "#c23934", fontWeight: 700 };
+			}
+			return null;
+		},
 		valueGetter: (params: ValueGetterParams<FinancialGridRowData>) => {
 			const row = params.data;
 			if (!row) return null;
@@ -588,7 +644,8 @@ export function buildPeriodColumn(
 		},
 		valueFormatter: (params) => {
 			const row = params.data;
-			if (row?.statementType === "KeyRatios") return formatRatio(params.value);
+			if (row && PERCENT_RATE_CODES.has(row.code)) return formatPercentFromDecimal(params.value);
+			if (row && (row.statementType === "KeyRatios" || RATIO_CODES.has(row.code))) return formatRatio(params.value);
 			if (isVerticalAnalysis && row && row.rowType !== "SectionHeader" && COMMON_SIZE_BASE_CODE_BY_STATEMENT_TYPE[statementType]) {
 				const baseValue = getCommonSizeBaseValueForPeriod(statementType, period, allRows);
 				return formatCommonSizePercent(params.value, baseValue);

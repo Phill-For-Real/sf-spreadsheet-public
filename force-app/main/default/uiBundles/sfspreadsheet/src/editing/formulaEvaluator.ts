@@ -20,10 +20,25 @@
  *     or `IS.NET_INCOME + IS.DandA / BS.LT_DEBT` (numerator
  *     `IS.NET_INCOME + IS.DandA`, denominator `BS.LT_DEBT`). This is enough
  *     to express a ratio (DSCR, Current Ratio, Debt-to-Equity, ...) without
- *     a full expression grammar — nested/chained division, parentheses, and
- *     `*` remain unsupported and throw, by design.
+ *     a full expression grammar — nested/chained division and parentheses
+ *     (outside PREV_PERIOD()/MIN()/MAX()) remain unsupported and throw, by
+ *     design.
+ *   - A `*` chain ("CODE1 * CODE2 [* CODE3 ...]", each code optionally
+ *     "PREFIX.CODE" or "PREV_PERIOD(CODE)") for a product, e.g.
+ *     `AR_ELIG * AR_ADV_RATE` or `EXIT_EBITDA * EXIT_MULTIPLE`. A `*` chain
+ *     never mixes with `+`/`-` in the same formula — every real usage in
+ *     this codebase is a plain product with no addition/subtraction
+ *     alongside it — so a formula is either a +/- chain (optionally with
+ *     one top-level `/`) OR a `*` chain, never both. This keeps the grammar
+ *     unambiguous without needing real operator precedence.
  *   - Support for MIN(expr1, expr2) and MAX(expr1, expr2) functions,
  *     where expr1 and expr2 are themselves chains or MIN/MAX expressions.
+ *   - Support for IRR(expr), a closed-form annualized return:
+ *     `expr^(1/N) - 1`, where N is the holding period in years (supplied by
+ *     the caller via `resolveHoldingPeriodYears`, since it comes from period
+ *     dates, not from any line item code) and `expr` is normally a MOIC-style
+ *     multiple (e.g. `IRR(MOIC)`). Unlike MIN/MAX, IRR takes exactly one
+ *     argument and, like a `*` chain, only ever appears as the whole formula.
  *
  * Pure function: no AG Grid, no Salesforce, no store access. The caller
  * supplies a lookup of code -> current value for "this statement" plus,
@@ -43,7 +58,10 @@ export interface ParsedFormula {
 }
 
 const PLAIN_CODE_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const PREFIX_PATTERN = /^[A-Za-z][A-Za-z0-9]*$/;
+// Must allow underscores — financialGridColumnBuilder.tsx's STATEMENT_PREFIXES
+// includes multi-word aliases like "LBO_DS"/"LBO_RW" (e.g. a formula
+// referencing "LBO_DS.TOTAL_DEBT_ENDING"), not just single-word ones.
+const PREFIX_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 /** Splits one bare token ("CODE", "PREFIX.CODE", or "PREV_PERIOD(CODE)") into its components, validating all segments. */
 function parseCodeToken(token: string, originalFormula: string): { statementPrefix: string | null; code: string; isPrevPeriod: boolean } {
@@ -129,6 +147,78 @@ function parseChain(chainText: string, originalFormula: string): FormulaToken[] 
 	return tokens;
 }
 
+/** True when `chainText` is a pure `A * B [* C ...]` product with no `+`/`-` at the top level (PREV_PERIOD()'s own parens don't count). */
+function isProductChain(chainText: string): boolean {
+	const trimmed = chainText.trim();
+	if (!trimmed.includes("*")) return false;
+
+	let parenDepth = 0;
+	for (const char of trimmed) {
+		if (char === "(") parenDepth++;
+		else if (char === ")") parenDepth--;
+		else if ((char === "+" || char === "-") && parenDepth === 0) return false;
+	}
+	return true;
+}
+
+/** Parses one `*` chain ("CODE1 * CODE2 * CODE3", each code optionally "PREFIX.CODE" or "PREV_PERIOD(CODE)") into unsigned tokens — a `*` chain has no notion of sign, every term simply multiplies. Paren-aware the same way parseChain is, so a PREV_PERIOD(...)'s own parens never get mistaken for a split point. */
+function parseProductChain(chainText: string, originalFormula: string): FormulaToken[] {
+	const trimmed = chainText.trim();
+	if (trimmed === "") {
+		throw new Error(`Formula "${originalFormula}" contains no line item codes.`);
+	}
+
+	const parts: string[] = [];
+	let current = "";
+	let parenDepth = 0;
+	for (const char of trimmed) {
+		if (char === "(") {
+			parenDepth++;
+			current += char;
+		} else if (char === ")") {
+			parenDepth--;
+			current += char;
+		} else if (char === "*" && parenDepth === 0) {
+			parts.push(current.trim());
+			current = "";
+		} else {
+			current += char;
+		}
+	}
+	parts.push(current.trim());
+
+	if (parts.some((p) => p === "")) {
+		throw new Error(`Formula "${originalFormula}" contains no line item codes.`);
+	}
+
+	return parts.map((part) => {
+		const { statementPrefix, code, isPrevPeriod } = parseCodeToken(part, originalFormula);
+		const token: FormulaToken = { code, sign: 1, statementPrefix };
+		if (isPrevPeriod) token.isPrevPeriod = true;
+		return token;
+	});
+}
+
+/** Evaluates a parsed `*` chain's tokens as a product (mirrors sumChain's resolution rules, but multiplies instead of summing — a missing/unresolvable code is still treated as 0, matching sumChain, so a product mid-entry renders 0 rather than NaN). */
+function productChain(
+	tokens: FormulaToken[],
+	valuesByCode: Map<string, number | null>,
+	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
+	resolvePrevPeriod?: (code: string) => number | null,
+): number {
+	return tokens.reduce((product, token) => {
+		let value: number | null;
+		if (token.isPrevPeriod) {
+			value = resolvePrevPeriod?.(token.code) ?? null;
+		} else if (token.statementPrefix) {
+			value = resolveCrossStatement?.(token.statementPrefix, token.code) ?? null;
+		} else {
+			value = valuesByCode.get(token.code) ?? null;
+		}
+		return product * (value ?? 0);
+	}, 1);
+}
+
 /**
  * Parses a Formula__c string into a numerator chain and an optional
  * denominator chain. Throws on anything outside the supported grammar
@@ -142,13 +232,23 @@ export function parseFormula(formula: string): ParsedFormula {
 		throw new Error("Formula is empty.");
 	}
 
-	// A MIN(...)/MAX(...) call is parsed separately (see evaluateFormula /
-	// evaluateExpression) — parseFormula's own +/- chain grammar never sees
-	// one, since a MIN/MAX call only ever appears as the WHOLE formula, not
-	// mixed inline with +/- terms (see this file's header comment).
+	// An IRR(...)/MIN(...)/MAX(...) call or a pure `*` product chain is
+	// parsed separately (see evaluateFormula/evaluateExpression) —
+	// parseFormula's own +/- chain grammar never sees any of these, since
+	// none ever mixes inline with +/- terms (see this file's header comment).
+	if (/^IRR\s*\(/i.test(trimmed)) {
+		throw new Error(
+			`Formula "${formula}" is an IRR() call — call evaluateFormula directly rather than parseFormula for this formula shape.`,
+		);
+	}
 	if (/^(MIN|MAX)\s*\(/i.test(trimmed)) {
 		throw new Error(
 			`Formula "${formula}" is a MIN()/MAX() call — call evaluateFormula directly rather than parseFormula for this formula shape.`,
+		);
+	}
+	if (isProductChain(trimmed)) {
+		throw new Error(
+			`Formula "${formula}" is a "*" product chain — call evaluateFormula directly rather than parseFormula for this formula shape.`,
 		);
 	}
 
@@ -229,6 +329,14 @@ function evaluateExpression(
 		return Math.max(val1, val2);
 	}
 
+	// A pure "*" product chain (e.g. MIN(INV_ELIG * INV_ADV_RATE, INV_CAP)'s
+	// first argument) — checked before the +/- chain fallback since a
+	// product chain contains no +/- for parseChain to split on correctly.
+	if (isProductChain(trimmed)) {
+		const tokens = parseProductChain(trimmed, expr);
+		return productChain(tokens, valuesByCode, resolveCrossStatement, resolvePrevPeriod);
+	}
+
 	// Otherwise, treat as a simple +/- chain
 	const tokens = parseChain(trimmed, expr);
 	return sumChain(tokens, valuesByCode, resolveCrossStatement, resolvePrevPeriod);
@@ -250,16 +358,35 @@ function evaluateExpression(
  * NaN/Infinity — safe division is a hard requirement for ratio rows (DSCR,
  * Current Ratio, Debt-to-Equity, ...), which can easily see a zero
  * denominator (e.g. no debt, no liabilities yet) during normal data entry.
+ *
+ * `resolveHoldingPeriodYears`, when supplied, gives `IRR(expr)` the number
+ * of years (N) to annualize over — see this file's header comment. Omitted
+ * for every formula that doesn't use IRR(), same as the other optional
+ * resolver callbacks.
  */
 export function evaluateFormula(
 	formula: string,
 	valuesByCode: Map<string, number | null>,
 	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
 	resolvePrevPeriod?: (code: string) => number | null,
+	resolveHoldingPeriodYears?: () => number | null,
 ): number | null {
 	const trimmed = formula.trim();
 	if (trimmed === "") {
 		throw new Error("Formula is empty.");
+	}
+
+	// IRR(expr) only ever appears as the WHOLE formula (see header comment)
+	// — resolved before anything else since it needs the holding-period
+	// callback and returns null outright when N can't be determined, rather
+	// than falling into any of the chain-based paths below.
+	const irrMatch = trimmed.match(/^IRR\s*\(\s*(.*)\s*\)$/i);
+	if (irrMatch) {
+		const years = resolveHoldingPeriodYears?.() ?? null;
+		if (years === null || years <= 0) return null;
+		const multiple = evaluateExpression(irrMatch[1], valuesByCode, resolveCrossStatement, resolvePrevPeriod);
+		if (multiple < 0) return null;
+		return Math.pow(multiple, 1 / years) - 1;
 	}
 
 	// A MIN()/MAX() call only ever appears as the WHOLE formula, never mixed
@@ -269,6 +396,15 @@ export function evaluateFormula(
 	// token-based parseFormula/sumChain path below (which rejects MIN/MAX).
 	if (/^(MIN|MAX)\s*\(/i.test(trimmed)) {
 		return evaluateExpression(trimmed, valuesByCode, resolveCrossStatement, resolvePrevPeriod);
+	}
+
+	// A pure "*" product chain (e.g. "AR_ELIG * AR_ADV_RATE") is likewise
+	// its own top-level case — see this file's header comment for why a
+	// formula is either a +/- chain (optionally with one "/") or a "*"
+	// chain, never both.
+	if (isProductChain(trimmed)) {
+		const tokens = parseProductChain(trimmed, formula);
+		return productChain(tokens, valuesByCode, resolveCrossStatement, resolvePrevPeriod);
 	}
 
 	const parsed = parseFormula(formula);

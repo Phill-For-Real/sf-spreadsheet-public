@@ -14,8 +14,11 @@ import {
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
 import {
 	BALANCE_SHEET_TEMPLATE,
+	BORROWING_BASE_CERTIFICATE_TEMPLATE,
 	INCOME_STATEMENT_TEMPLATE,
 	KEY_RATIOS_TEMPLATE,
+	LBO_DEBT_SCHEDULE_TEMPLATE,
+	LBO_RETURNS_WATERFALL_TEMPLATE,
 	PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
 } from "../mocks/mockLineItemTemplates";
 import type { Period } from "../types/financialSpread";
@@ -545,5 +548,175 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 
 		const result = evaluateRowForPeriod(badRow, PERIOD, [badRow], undefined, TEMPLATES);
 		expect(result).toBe(0);
+	});
+});
+
+describe("financialGridColumnBuilder: Borrowing Base Certificate '*' product formulas", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("AR_AVAIL evaluates AR_ELIG * AR_ADV_RATE as a real product, not the old addition placeholder", () => {
+		seedCell("AR_GROSS", 500_000);
+		seedCell("AR_INEL_90", 50_000);
+		seedCell("AR_ADV_RATE", 0.85);
+		// AR_TOT_INEL = 50,000 (only AR_INEL_90 set); AR_ELIG = 500,000 - 50,000 = 450,000
+		// AR_AVAIL = 450,000 * 0.85 = 382,500
+		const result = evaluateRowForPeriod(findRow("AR_AVAIL", BORROWING_BASE_CERTIFICATE_TEMPLATE), PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE);
+		expect(result).toBe(382_500);
+	});
+
+	it("INV_AVAIL evaluates MIN(INV_ELIG * INV_ADV_RATE, INV_CAP) with real multiplication inside MIN()", () => {
+		seedCell("INV_RAW", 40_000);
+		seedCell("INV_FG", 20_000);
+		seedCell("INV_ADV_RATE", 0.5);
+		seedCell("INV_CAP", 25_000);
+		// INV_ELIG = 40,000 + 20,000 = 60,000; 60,000 * 0.5 = 30,000, capped at INV_CAP = 25,000
+		const result = evaluateRowForPeriod(findRow("INV_AVAIL", BORROWING_BASE_CERTIFICATE_TEMPLATE), PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE);
+		expect(result).toBe(25_000);
+	});
+
+	it("renders the overadvance warning style (red/bold) on NET_AVAIL when it goes negative, via inline cellStyle", () => {
+		seedCell("AR_GROSS", 10_000);
+		seedCell("AR_ADV_RATE", 0.5);
+		seedCell("FACILITY_LIMIT", 1_000_000);
+		seedCell("REVOLVER_DRAW", 900_000); // far exceeds the borrowing base below
+		const col = buildPeriodColumn(PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE, "BorrowingBaseCertificate", false);
+		const netAvailRow = findRow("NET_AVAIL", BORROWING_BASE_CERTIFICATE_TEMPLATE);
+
+		const style = col.cellStyle;
+		if (typeof style !== "function") throw new Error("Expected a function cellStyle");
+		const result = style({ data: netAvailRow } as Parameters<typeof style>[0]);
+		expect(result).toEqual({ color: "#c23934", fontWeight: 700 });
+	});
+
+	it("applies no special style to NET_AVAIL when it's non-negative", () => {
+		seedCell("AR_GROSS", 500_000);
+		seedCell("AR_ADV_RATE", 0.85);
+		seedCell("FACILITY_LIMIT", 1_000_000);
+		seedCell("REVOLVER_DRAW", 10_000);
+		const col = buildPeriodColumn(PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE, "BorrowingBaseCertificate", false);
+		const netAvailRow = findRow("NET_AVAIL", BORROWING_BASE_CERTIFICATE_TEMPLATE);
+
+		const style = col.cellStyle;
+		if (typeof style !== "function") throw new Error("Expected a function cellStyle");
+		const result = style({ data: netAvailRow } as Parameters<typeof style>[0]);
+		expect(result).toBeNull();
+	});
+});
+
+describe("financialGridColumnBuilder: PERCENT_RATE_CODES display formatting", () => {
+	it("formats AR_ADV_RATE as a percent (85.0%) rather than currency, even though it's not a KeyRatios row", () => {
+		const col = buildPeriodColumn(PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE, "BorrowingBaseCertificate", false);
+		const row = findRow("AR_ADV_RATE", BORROWING_BASE_CERTIFICATE_TEMPLATE);
+		expect(formatValue(col, row, 0.85)).toBe("85.0%");
+	});
+
+	it("formats a null AR_ADV_RATE as '—', not '$0.00'", () => {
+		const col = buildPeriodColumn(PERIOD, BORROWING_BASE_CERTIFICATE_TEMPLATE, "BorrowingBaseCertificate", false);
+		const row = findRow("AR_ADV_RATE", BORROWING_BASE_CERTIFICATE_TEMPLATE);
+		expect(formatValue(col, row, null)).toBe("—");
+	});
+
+	it("formats SPONSOR_IRR as a percent even though its statement type isn't KeyRatios", () => {
+		const col = buildPeriodColumn(PERIOD, LBO_RETURNS_WATERFALL_TEMPLATE, "LBO_ReturnsWaterfall", false);
+		const row = findRow("SPONSOR_IRR", LBO_RETURNS_WATERFALL_TEMPLATE);
+		expect(formatValue(col, row, 0.1487)).toBe("14.9%");
+	});
+
+	it("formats a KeyRatios percent-style row (DEBT_YIELD) as a percent, not the 'x' ratio suffix KeyRatios normally gets", () => {
+		const col = buildPeriodColumn(PERIOD, KEY_RATIOS_TEMPLATE, "KeyRatios", false);
+		const row = findRow("DEBT_YIELD", KEY_RATIOS_TEMPLATE);
+		expect(formatValue(col, row, 0.085)).toBe("8.5%");
+	});
+
+	it("still formats a plain KeyRatios row (DSCR) with the 'x' ratio suffix, unaffected by PERCENT_RATE_CODES", () => {
+		const col = buildPeriodColumn(PERIOD, KEY_RATIOS_TEMPLATE, "KeyRatios", false);
+		const row = findRow("DSCR", KEY_RATIOS_TEMPLATE);
+		expect(formatValue(col, row, 1.5)).toBe("1.50x");
+	});
+
+	it("formats LBO's MOIC with the 'x' ratio suffix even though its statement type isn't KeyRatios", () => {
+		const col = buildPeriodColumn(PERIOD, LBO_RETURNS_WATERFALL_TEMPLATE, "LBO_ReturnsWaterfall", false);
+		const row = findRow("MOIC", LBO_RETURNS_WATERFALL_TEMPLATE);
+		expect(formatValue(col, row, 22.4)).toBe("22.40x");
+	});
+});
+
+describe("financialGridColumnBuilder: LBO Sponsor IRR via IRR(MOIC)", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
+	it("SPONSOR_IRR computes IRR(MOIC) using the holding period derived from period dates", () => {
+		const entryPeriod: Period = { periodId: "p0", spreadId: "s1", label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
+		const exitPeriod: Period = { periodId: "p5", spreadId: "s1", label: "Year 5", endDate: "2029-12-31", periodType: "Projected", sequence: 2 };
+
+		// Bottom-level inputs for the full LBO_ReturnsWaterfall chain: ENTERPRISE_VAL
+		// (EXIT_EBITDA * EXIT_MULTIPLE) minus NET_DEBT (LESS_TOTAL_DEBT - PLUS_CASH,
+		// where LESS_TOTAL_DEBT cross-references LBO_DebtSchedule.TOTAL_DEBT_ENDING,
+		// itself a sum of 4 debt tranches' ending balances) over ENTRY_EQUITY.
+		seedCellForPeriod(exitPeriod, "EXIT_EBITDA", 3_600_000);
+		seedCellForPeriod(exitPeriod, "EXIT_MULTIPLE", 10);
+		seedCellForPeriod(exitPeriod, "PLUS_CASH", 2_000_000);
+		seedCellForPeriod(exitPeriod, "ENTRY_EQUITY", 18_000_000);
+		seedCellForPeriod(exitPeriod, "REVOLVER_BEG_BAL", 0);
+		seedCellForPeriod(exitPeriod, "REVOLVER_DRAW_PAYDOWN", 0);
+		seedCellForPeriod(exitPeriod, "TLA_BEG_BAL", 0);
+		seedCellForPeriod(exitPeriod, "TLA_MANDATORY_AMORT", 0);
+		seedCellForPeriod(exitPeriod, "TLA_SWEEP_PAYDOWN", 0);
+		seedCellForPeriod(exitPeriod, "TLB_BEG_BAL", 0);
+		seedCellForPeriod(exitPeriod, "TLB_MANDATORY_AMORT", 0);
+		seedCellForPeriod(exitPeriod, "TLB_SWEEP_PAYDOWN", 0);
+		seedCellForPeriod(exitPeriod, "MEZZ_BEG_BAL", 0);
+		seedCellForPeriod(exitPeriod, "MEZZ_PIK_INTEREST", 0);
+		seedCellForPeriod(exitPeriod, "MEZZ_CASH_PAYDOWN", 0);
+		// ENTERPRISE_VAL = 3,600,000 * 10 = 36,000,000; total debt = 0 (no draws/amort
+		// seeded above); NET_DEBT = 0 - 2,000,000 = -2,000,000;
+		// ENDING_EQUITY = 36,000,000 - (-2,000,000) = 38,000,000 -> MOIC = 38M / 18M ≈ 2.111
+		const result = evaluateRowForPeriod(
+			findRow("SPONSOR_IRR", LBO_RETURNS_WATERFALL_TEMPLATE),
+			exitPeriod,
+			LBO_RETURNS_WATERFALL_TEMPLATE,
+			undefined,
+			{ LBO_DebtSchedule: LBO_DEBT_SCHEDULE_TEMPLATE },
+			[entryPeriod, exitPeriod],
+		);
+		expect(result).not.toBeNull();
+		const moic = 38_000_000 / 18_000_000;
+		const expectedIrr = Math.pow(moic, 1 / 5) - 1;
+		expect(result as number).toBeCloseTo(expectedIrr, 6);
+	});
+
+	it("SPONSOR_IRR resolves to null (not NaN) when only one period exists — no holding period to annualize over", () => {
+		const onlyPeriod: Period = { periodId: "p0", spreadId: "s1", label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
+		seedCellForPeriod(onlyPeriod, "EXIT_EBITDA", 3_600_000);
+		seedCellForPeriod(onlyPeriod, "EXIT_MULTIPLE", 10);
+		seedCellForPeriod(onlyPeriod, "PLUS_CASH", 2_000_000);
+		seedCellForPeriod(onlyPeriod, "ENTRY_EQUITY", 18_000_000);
+
+		const result = evaluateRowForPeriod(
+			findRow("SPONSOR_IRR", LBO_RETURNS_WATERFALL_TEMPLATE),
+			onlyPeriod,
+			LBO_RETURNS_WATERFALL_TEMPLATE,
+			undefined,
+			{ LBO_DebtSchedule: LBO_DEBT_SCHEDULE_TEMPLATE },
+			[onlyPeriod],
+		);
+		expect(result).toBeNull();
 	});
 });

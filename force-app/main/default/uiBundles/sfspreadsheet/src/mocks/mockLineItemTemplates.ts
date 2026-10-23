@@ -105,7 +105,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "CRENOI.NOI / BS.LT_DEBT * 100",
+		formula: "CRENOI.NOI / BS.LT_DEBT",
 	},
 	{
 		statementType: "KeyRatios",
@@ -116,7 +116,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "CRENOI.NOI / BS.FIXED_ASSETS * 100",
+		formula: "CRENOI.NOI / BS.FIXED_ASSETS",
 	},
 	{
 		statementType: "KeyRatios",
@@ -186,7 +186,7 @@ export const CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "CRE_Construction_Drawdown", code: "SEC_TOTALS", label: "Drawdown Reconciliation", sortOrder: 190, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "CRE_Construction_Drawdown", code: "TOTAL_COST", label: "Gross Project Costs Incurred", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "HC_TOTAL + SC_TOTAL + RES_TOTAL" },
 	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_RATE", label: "Retainage Withholding Rate (%)", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_HOLD", label: "Retainage Amount Withheld", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TOTAL_COST * RETAIN_RATE / 100" },
+	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_HOLD", label: "Retainage Amount Withheld", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TOTAL_COST * RETAIN_RATE" },
 	{ statementType: "CRE_Construction_Drawdown", code: "NET_DRAW", label: "Net Approved Draw Request", sortOrder: 230, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "TOTAL_COST - RETAIN_HOLD" },
 	{ statementType: "CRE_Construction_Drawdown", code: "CUMUL_DRAW", label: "Cumulative Disbursements to Date", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(CUMUL_DRAW) + NET_DRAW" },
 ];
@@ -226,28 +226,28 @@ export const LBO_DEBT_SCHEDULE_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_REVOLVER_HEADER", label: "Revolving Credit Facility", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_BEG_BAL", label: "Beginning Balance", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_DRAW_PAYDOWN", label: "Draw/(Paydown)", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_END_BAL", label: "Ending Balance", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "REVOLVER_BEG_BAL + REVOLVER_DRAW_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_END_BAL", label: "Ending Balance", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "REVOLVER_BEG_BAL + REVOLVER_DRAW_PAYDOWN" },
 	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_INTEREST", label: "Interest Expense", sortOrder: 50, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 
 	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_TLA_HEADER", label: "Senior Term Loan A (TLA)", sortOrder: 60, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TLA_BEG_BAL", label: "Beginning Balance", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TLA_MANDATORY_AMORT", label: "Mandatory Amortization", sortOrder: 80, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TLA_SWEEP_PAYDOWN", label: "Excess Cash Sweep Paydown", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "LBO_DebtSchedule", code: "TLA_END_BAL", label: "Ending Balance", sortOrder: 100, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "TLA_BEG_BAL - TLA_MANDATORY_AMORT - TLA_SWEEP_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "TLA_END_BAL", label: "Ending Balance", sortOrder: 100, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "TLA_BEG_BAL - TLA_MANDATORY_AMORT - TLA_SWEEP_PAYDOWN" },
 	{ statementType: "LBO_DebtSchedule", code: "TLA_INTEREST", label: "Interest Expense", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 
 	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_TLB_HEADER", label: "Term Loan B (TLB)", sortOrder: 120, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TLB_BEG_BAL", label: "Beginning Balance", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TLB_MANDATORY_AMORT", label: "Mandatory Amortization", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TLB_SWEEP_PAYDOWN", label: "Cash Sweep Paydown", sortOrder: 150, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "LBO_DebtSchedule", code: "TLB_END_BAL", label: "Ending Balance", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "TLB_BEG_BAL - TLB_MANDATORY_AMORT - TLB_SWEEP_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "TLB_END_BAL", label: "Ending Balance", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "TLB_BEG_BAL - TLB_MANDATORY_AMORT - TLB_SWEEP_PAYDOWN" },
 	{ statementType: "LBO_DebtSchedule", code: "TLB_INTEREST", label: "Interest Expense", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 
 	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_MEZZ_HEADER", label: "Subordinated / Mezzanine Notes", sortOrder: 180, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "MEZZ_BEG_BAL", label: "Beginning Balance", sortOrder: 190, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "MEZZ_PIK_INTEREST", label: "Payment-in-Kind (PIK) Interest", sortOrder: 200, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "MEZZ_CASH_PAYDOWN", label: "Cash Paydown", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "LBO_DebtSchedule", code: "MEZZ_END_BAL", label: "Ending Balance", sortOrder: 220, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "MEZZ_BEG_BAL + MEZZ_PIK_INTEREST - MEZZ_CASH_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "MEZZ_END_BAL", label: "Ending Balance", sortOrder: 220, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "MEZZ_BEG_BAL + MEZZ_PIK_INTEREST - MEZZ_CASH_PAYDOWN" },
 
 	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_SUMMARY_HEADER", label: "Summary", sortOrder: 230, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "LBO_DebtSchedule", code: "TOTAL_MANDATORY_AMORT", label: "Total Mandatory Amortization", sortOrder: 240, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TLA_MANDATORY_AMORT + TLB_MANDATORY_AMORT" },
@@ -266,7 +266,7 @@ export const LBO_RETURNS_WATERFALL_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "LBO_ReturnsWaterfall", code: "ENTERPRISE_VAL", label: "Enterprise Value", sortOrder: 40, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "EXIT_EBITDA * EXIT_MULTIPLE" },
 
 	{ statementType: "LBO_ReturnsWaterfall", code: "LBO_RW_NETDEBT_HEADER", label: "Less: Net Debt at Exit", sortOrder: 50, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
-	{ statementType: "LBO_ReturnsWaterfall", code: "LESS_TOTAL_DEBT", label: "Total Debt at Exit", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "LBO_DS.TOTAL_DEBT_ENDING" },
+	{ statementType: "LBO_ReturnsWaterfall", code: "LESS_TOTAL_DEBT", label: "Total Debt at Exit", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "LBO_DS.TOTAL_DEBT_ENDING" },
 	{ statementType: "LBO_ReturnsWaterfall", code: "PLUS_CASH", label: "Plus: Cash Balance at Exit", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "LBO_ReturnsWaterfall", code: "NET_DEBT", label: "Net Debt", sortOrder: 80, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "LESS_TOTAL_DEBT - PLUS_CASH" },
 
@@ -276,7 +276,7 @@ export const LBO_RETURNS_WATERFALL_TEMPLATE: LineItemTemplateRow[] = [
 
 	{ statementType: "LBO_ReturnsWaterfall", code: "LBO_RW_METRICS_HEADER", label: "Investment Returns", sortOrder: 120, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "LBO_ReturnsWaterfall", code: "MOIC", label: "Multiple on Invested Capital (MOIC)", sortOrder: 130, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "ENDING_EQUITY / ENTRY_EQUITY" },
-	{ statementType: "LBO_ReturnsWaterfall", code: "SPONSOR_IRR", label: "Sponsor IRR (%)", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "SPONSOR_IRR", label: "Sponsor IRR (%)", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "IRR(MOIC)" },
 ];
 
 /**
@@ -294,7 +294,7 @@ export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "BorrowingBaseCertificate", code: "AR_TOT_INEL", label: "Total Ineligible AR", sortOrder: 70, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_INEL_90 + AR_INEL_CONC + AR_INEL_FOR + AR_INEL_OTH" },
 	{ statementType: "BorrowingBaseCertificate", code: "AR_ELIG", label: "Net Eligible Accounts Receivable", sortOrder: 80, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_GROSS - AR_TOT_INEL" },
 	{ statementType: "BorrowingBaseCertificate", code: "AR_ADV_RATE", label: "AR Advance Rate (%)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "BorrowingBaseCertificate", code: "AR_AVAIL", label: "AR Borrowing Base Availability", sortOrder: 100, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_ELIG + AR_ADV_RATE" },
+	{ statementType: "BorrowingBaseCertificate", code: "AR_AVAIL", label: "AR Borrowing Base Availability", sortOrder: 100, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_ELIG * AR_ADV_RATE" },
 	{ statementType: "BorrowingBaseCertificate", code: "SEC_INV", label: "Inventory Collateral", sortOrder: 110, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "BorrowingBaseCertificate", code: "INV_RAW", label: "Raw Materials Inventory", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "BorrowingBaseCertificate", code: "INV_WIP", label: "Work-in-Progress (Ineligible)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
@@ -302,7 +302,7 @@ export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "BorrowingBaseCertificate", code: "INV_ELIG", label: "Net Eligible Inventory", sortOrder: 150, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_RAW + INV_FG" },
 	{ statementType: "BorrowingBaseCertificate", code: "INV_ADV_RATE", label: "Inventory Advance Rate (%)", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "BorrowingBaseCertificate", code: "INV_CAP", label: "Inventory Availability Sub-Limit", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "BorrowingBaseCertificate", code: "INV_AVAIL", label: "Inventory Availability", sortOrder: 180, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "MIN(INV_ELIG + INV_ADV_RATE, INV_CAP)" },
+	{ statementType: "BorrowingBaseCertificate", code: "INV_AVAIL", label: "Inventory Availability", sortOrder: 180, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "MIN(INV_ELIG * INV_ADV_RATE, INV_CAP)" },
 	{ statementType: "BorrowingBaseCertificate", code: "SEC_SUMMARY", label: "Borrowing Base & Facility Reconciliation", sortOrder: 190, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "BorrowingBaseCertificate", code: "GROSS_AVAIL", label: "Total Gross Borrowing Base", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AR_AVAIL + INV_AVAIL" },
 	{ statementType: "BorrowingBaseCertificate", code: "FACILITY_LIMIT", label: "Committed Facility Line Limit", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },

@@ -34,8 +34,12 @@ describe("formulaEvaluator: parseFormula", () => {
 		expect(() => parseFormula("(A + B)")).toThrow(/unsupported syntax/);
 	});
 
-	it("rejects multiplication", () => {
-		expect(() => parseFormula("A * B")).toThrow(/unsupported syntax/);
+	it("rejects a pure product chain — that shape goes through evaluateFormula directly, not parseFormula", () => {
+		expect(() => parseFormula("A * B")).toThrow(/product chain/);
+	});
+
+	it("still rejects * mixed with +/- in the same formula (not a pure product chain, not a supported +/- chain either)", () => {
+		expect(() => parseFormula("A * B + C")).toThrow(/unsupported syntax/);
 	});
 
 	it("rejects an empty formula", () => {
@@ -117,9 +121,12 @@ describe("formulaEvaluator: parseFormula with statement prefixes and division", 
 		expect(() => parseFormula("1BS.CODE")).toThrow(/invalid token/);
 	});
 
-	it("still rejects parentheses and multiplication alongside the new grammar", () => {
+	it("still rejects bare parentheses outside PREV_PERIOD/MIN/MAX", () => {
 		expect(() => parseFormula("(BS.CASH)")).toThrow(/unsupported syntax/);
-		expect(() => parseFormula("BS.CASH * 2")).toThrow(/unsupported syntax/);
+	});
+
+	it("rejects a product chain with a literal-number term — evaluateFormula catches this as an invalid token, not a silently-wrong 0", () => {
+		expect(() => evaluateFormula("BS.CASH * 2", new Map(), () => 100)).toThrow(/invalid token/);
 	});
 });
 
@@ -237,14 +244,76 @@ describe("formulaEvaluator: MIN() and MAX() functions", () => {
 		expect(evaluateFormula("MAX(A,B)", values)).toBe(75);
 	});
 
-	it("supports Borrowing Base Certificate use case: MIN(INV_ELIG * ADV_RATE, INV_CAP) – modeled as MIN(calc, cap)", () => {
-		// Real formula would be: MIN(INV_ELIG * ADV_RATE, INV_CAP)
-		// Since * is unsupported, we model this as MIN(PRE_CALC_VALUE, INV_CAP)
+	it("supports Borrowing Base Certificate use case: MIN(INV_ELIG * INV_ADV_RATE, INV_CAP), real multiplication inside MIN()", () => {
 		const values = new Map([
-			["PRE_CALC_VALUE", 25_000], // This would be the result of INV_ELIG * ADV_RATE
+			["INV_ELIG", 50_000],
+			["INV_ADV_RATE", 0.5],
 			["INV_CAP", 20_000],
 		]);
-		expect(evaluateFormula("MIN(PRE_CALC_VALUE, INV_CAP)", values)).toBe(20_000);
+		// INV_ELIG * INV_ADV_RATE = 25,000, capped by INV_CAP at 20,000
+		expect(evaluateFormula("MIN(INV_ELIG * INV_ADV_RATE, INV_CAP)", values)).toBe(20_000);
+	});
+});
+
+describe("formulaEvaluator: '*' product chains", () => {
+	it("evaluates a two-term product, e.g. an advance-rate calculation", () => {
+		const values = new Map([
+			["AR_ELIG", 100_000],
+			["AR_ADV_RATE", 0.85],
+		]);
+		expect(evaluateFormula("AR_ELIG * AR_ADV_RATE", values)).toBe(85_000);
+	});
+
+	it("evaluates a three-term product left-to-right", () => {
+		const values = new Map([["A", 2], ["B", 3], ["C", 4]]);
+		expect(evaluateFormula("A * B * C", values)).toBe(24);
+	});
+
+	it("treats a missing term as 0, so the product renders 0 rather than NaN mid-entry", () => {
+		const values = new Map([["EXIT_EBITDA", 1_000_000]]);
+		expect(evaluateFormula("EXIT_EBITDA * EXIT_MULTIPLE", values)).toBe(0);
+	});
+
+	it("resolves a cross-statement-prefixed term inside a product chain", () => {
+		const resolveCrossStatement = (prefix: string, code: string) => (prefix === "BS" && code === "LT_DEBT" ? 500_000 : null);
+		const values = new Map([["RATE", 0.1]]);
+		expect(evaluateFormula("BS.LT_DEBT * RATE", values, resolveCrossStatement)).toBe(50_000);
+	});
+
+	it("parseFormula itself rejects a product chain with a clear, distinguishing error", () => {
+		expect(() => parseFormula("AR_ELIG * AR_ADV_RATE")).toThrow(/product chain/);
+	});
+});
+
+describe("formulaEvaluator: IRR()", () => {
+	it("computes IRR as MOIC^(1/N) - 1 for a 5-year hold", () => {
+		const values = new Map([["MOIC", 2.0]]);
+		// 2.0^(1/5) - 1 ≈ 0.148698...
+		const result = evaluateFormula("IRR(MOIC)", values, undefined, undefined, () => 5);
+		expect(result).not.toBeNull();
+		expect(result).toBeCloseTo(0.1487, 4);
+	});
+
+	it("returns null when no holding-period resolver is supplied", () => {
+		const values = new Map([["MOIC", 2.0]]);
+		expect(evaluateFormula("IRR(MOIC)", values)).toBeNull();
+	});
+
+	it("returns null when the holding period is zero or negative", () => {
+		const values = new Map([["MOIC", 2.0]]);
+		expect(evaluateFormula("IRR(MOIC)", values, undefined, undefined, () => 0)).toBeNull();
+		expect(evaluateFormula("IRR(MOIC)", values, undefined, undefined, () => -1)).toBeNull();
+	});
+
+	it("returns null for a negative multiple rather than NaN", () => {
+		const values = new Map([["MOIC", -1]]);
+		expect(evaluateFormula("IRR(MOIC)", values, undefined, undefined, () => 5)).toBeNull();
+	});
+
+	it("resolves IRR's argument via resolveCrossStatement too, e.g. IRR(LBO_RW.MOIC)", () => {
+		const resolveCrossStatement = (prefix: string, code: string) => (prefix === "LBO_RW" && code === "MOIC" ? 2.0 : null);
+		const result = evaluateFormula("IRR(LBO_RW.MOIC)", new Map(), resolveCrossStatement, undefined, () => 5);
+		expect(result).toBeCloseTo(0.1487, 4);
 	});
 });
 
