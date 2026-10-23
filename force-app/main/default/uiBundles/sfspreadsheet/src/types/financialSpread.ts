@@ -156,6 +156,8 @@ export interface AssumptionsInput {
  */
 export interface FinancialSpreadRepository {
 	listSpreadsForSubject(subject: SubjectRef): Promise<SpreadSummary[]>;
+	/** Lists the most recently modified spreads across every subject, for the Financial Spreading landing page's "Recent spreads" list — org-wide, not scoped to the current user. */
+	listRecentSpreads(limit?: number): Promise<SpreadSummary[]>;
 	/** Loads one spread's own summary (including its subject) by ID — needed by the workbench page, which is reached by spreadId alone and must resolve which subject/statement types apply before it can render anything. */
 	getSpread(spreadId: string): Promise<SpreadSummary | null>;
 	loadSpread(spreadId: string): Promise<{ periods: Period[]; values: LineValue[] }>;

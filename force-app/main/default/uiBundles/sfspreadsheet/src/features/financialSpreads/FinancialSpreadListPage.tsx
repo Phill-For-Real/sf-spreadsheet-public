@@ -15,11 +15,13 @@ import {
 	DialogTitle,
 } from "../../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { MockModeBanner } from "../../components/layout/MockModeBanner";
 import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getFinancialSpreadRepository } from "../../data/repositories/createFinancialSpreadRepository";
 import { MockFinancialSpreadRepository } from "../../data/repositories/MockFinancialSpreadRepository";
 import { searchSubjects, type SubjectSearchResult } from "../../data/financialSpread/subjectSearchService";
 import { searchMockSubjects } from "../../data/financialSpread/mockSubjectSearchService";
+import { buildInitialPeriodInputs } from "./initialPeriods";
 import type { SpreadSummary, SubjectRef } from "../../types/financialSpread";
 
 type SubjectKind = "Account" | "Contact";
@@ -45,6 +47,25 @@ export default function FinancialSpreadListPage() {
 	const [newSpreadOpen, setNewSpreadOpen] = useState(false);
 	const [newSpreadLabel, setNewSpreadLabel] = useState("");
 	const [error, setError] = useState<string | null>(null);
+
+	const [recentSpreads, setRecentSpreads] = useState<SpreadSummary[]>([]);
+	const [recentLoading, setRecentLoading] = useState(true);
+
+	useEffect(() => {
+		let cancelled = false;
+		setRecentLoading(true);
+		void repository
+			.listRecentSpreads(10)
+			.then((result) => {
+				if (!cancelled) setRecentSpreads(result);
+			})
+			.finally(() => {
+				if (!cancelled) setRecentLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [repository]);
 
 	// Consolidation ("Consolidate Child Accounts") state for the New Spread
 	// dialog — only offered for a Business (Account) spread, since rolling up
@@ -144,22 +165,21 @@ export default function FinancialSpreadListPage() {
 				label: newSpreadLabel.trim() || `${selectedSubject.displayName} - ${statementCategory} Spread`,
 				statementCategory,
 			});
-			// Auto-create one default period so the workbench has a column to type
-			// into immediately, without a separate manual "Add Period" step for
-			// the very first period. Additional periods remain manual.
-			await repository.createPeriod(spread.spreadId, {
-				label: "Current Period",
-				endDate: new Date().toISOString().slice(0, 10),
-				periodType: "Historical",
-				sequence: 1,
-			});
+			// Auto-create 3 periods (current calendar year + 2 prior years) so the
+			// workbench has something to compare/project from immediately, without
+			// a separate manual "Add Period" step for the very first periods.
+			// Additional periods remain manual. Sequential awaits (not
+			// Promise.all) keep sequence/creation order deterministic.
+			for (const periodInput of buildInitialPeriodInputs()) {
+				await repository.createPeriod(spread.spreadId, periodInput);
+			}
 
 			if (consolidateChildren && selectedChildSpreadIds.length > 0) {
 				await repository.consolidateSpread(spread.spreadId, selectedChildSpreadIds);
 			}
 
 			resetNewSpreadDialog();
-			navigate(`/workbench/financial-spreads/${spread.spreadId}${mockMode ? "?mock=1" : ""}`);
+			navigate(`/financial-spreading/${spread.spreadId}${mockMode ? "?mock=1" : ""}`);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to create spread.");
 		} finally {
@@ -168,11 +188,45 @@ export default function FinancialSpreadListPage() {
 	};
 
 	return (
-		<div className="flex h-full flex-col">
+		<div className="flex min-h-[calc(100vh-4rem)] flex-col">
+			{mockMode && <MockModeBanner />}
 			<div className="mx-auto w-full max-w-3xl px-4 py-6">
-				<h1 className="mb-4 text-xl font-semibold text-gray-900">Financial Spreads</h1>
+				<h1 className="mb-4 text-xl font-semibold text-gray-900">Financial Spreading</h1>
 
 				<Card>
+					<CardHeader>
+						<CardTitle className="text-sm font-semibold">Recent spreads</CardTitle>
+					</CardHeader>
+					<CardContent>
+						{recentLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+						{!recentLoading && recentSpreads.length === 0 && (
+							<p className="text-sm text-muted-foreground">No spreads yet. Search below to start one.</p>
+						)}
+						{!recentLoading && recentSpreads.length > 0 && (
+							<ul className="divide-y">
+								{recentSpreads.map((spread) => (
+									<li key={spread.spreadId}>
+										<button
+											type="button"
+											className="flex w-full items-center justify-between py-2 text-left text-sm hover:bg-accent"
+											onClick={() => navigate(`/financial-spreading/${spread.spreadId}${mockMode ? "?mock=1" : ""}`)}
+										>
+											<span>
+												{spread.label}
+												{spread.isConsolidated && (
+													<span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Consolidated</span>
+												)}
+											</span>
+											<span className="text-muted-foreground">{spread.status}</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						)}
+					</CardContent>
+				</Card>
+
+				<Card className="mt-4">
 					<CardHeader>
 						<CardTitle className="text-sm font-semibold">Find a subject to spread</CardTitle>
 					</CardHeader>
@@ -239,7 +293,7 @@ export default function FinancialSpreadListPage() {
 											<button
 												type="button"
 												className="flex w-full items-center justify-between py-2 text-left text-sm hover:bg-accent"
-												onClick={() => navigate(`/workbench/financial-spreads/${spread.spreadId}${mockMode ? "?mock=1" : ""}`)}
+												onClick={() => navigate(`/financial-spreading/${spread.spreadId}${mockMode ? "?mock=1" : ""}`)}
 											>
 												<span>
 												{spread.label}

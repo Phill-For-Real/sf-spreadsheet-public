@@ -136,9 +136,9 @@ export function FinancialStatementGrid({
 	const drafts = useDraftStore((s) => s.drafts);
 
 	return (
-		<div className="flex h-full flex-col">
+		<div className="flex flex-col">
 			<h2 className="px-1 pb-1 text-sm font-semibold text-gray-700">{statementType.replace(/([a-z])([A-Z])/g, "$1 $2")}</h2>
-			<div className="min-h-0 flex-1" role="grid" aria-label={`${statementType} grid`}>
+			<div role="grid" aria-label={`${statementType} grid`}>
 				<FinancialStatementGridInner rowData={rowData} columnDefs={columnDefs} loading={loading} draftsVersion={drafts} />
 			</div>
 		</div>
@@ -182,6 +182,7 @@ function FinancialStatementGridInner({
 			suppressCellFocus={false}
 			headerHeight={36}
 			rowHeight={32}
+			domLayout="autoHeight"
 		/>
 	);
 }

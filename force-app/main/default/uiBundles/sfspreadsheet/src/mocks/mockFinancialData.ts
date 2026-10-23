@@ -49,6 +49,8 @@ export function generateMockContacts(accounts: MockAccount[], seed = 7): MockCon
 
 interface MockSpreadRecord extends SpreadSummary {
 	id: string;
+	/** Timestamp (ms) of the spread's own creation or its most recent period/value/consolidation activity — mirrors Financial_Spread__c's LastModifiedDate, used to sort the "Recent spreads" list. */
+	lastModifiedAt: number;
 }
 
 type MockPeriodRecord = Period;
@@ -138,9 +140,20 @@ export class MockFinancialDataStore {
 			status: "Draft" as SpreadStatus,
 			label: input.label,
 			isConsolidated: false,
+			lastModifiedAt: Date.now(),
 		};
 		this.spreads.push(spread);
 		return spread;
+	}
+
+	/** Lists the most recently modified spreads across every subject, sorted descending — mock-mode counterpart to the real LastModifiedDate-ordered GraphQL query. */
+	listRecentSpreads(limit: number): MockSpreadRecord[] {
+		return [...this.spreads].sort((a, b) => b.lastModifiedAt - a.lastModifiedAt).slice(0, limit);
+	}
+
+	private touchSpread(spreadId: string): void {
+		const spread = this.getSpread(spreadId);
+		if (spread) spread.lastModifiedAt = Date.now();
 	}
 
 	createPeriod(spreadId: string, input: { label: string; endDate: string; periodType: PeriodType; sequence: number }): MockPeriodRecord {
@@ -154,6 +167,7 @@ export class MockFinancialDataStore {
 			sequence: input.sequence,
 		};
 		this.periods.push(period);
+		this.touchSpread(spreadId);
 		return period;
 	}
 
@@ -179,6 +193,9 @@ export class MockFinancialDataStore {
 
 	/** Creates or updates a Financial_Line_Value__c-equivalent for one (period, code) pair, returning the resulting record ID. Mirrors the real repository's create-vs-update branching driven by an existing ID. */
 	upsertLineValue(periodId: string, lineItemCode: string, value: number | null, existingId?: string): string {
+		const period = this.periods.find((p) => p.periodId === periodId);
+		if (period) this.touchSpread(period.spreadId);
+
 		if (existingId) {
 			const existing = this.lineValues.find((v) => v.id === existingId);
 			if (existing) {

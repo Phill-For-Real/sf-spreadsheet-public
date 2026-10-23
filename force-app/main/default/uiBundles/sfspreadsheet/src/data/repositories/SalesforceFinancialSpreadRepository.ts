@@ -32,6 +32,7 @@ import { chunk, runWithBoundedConcurrency } from "./concurrency";
 
 import SEARCH_SPREADS_BY_ACCOUNT from "../graphql/financialSpread/searchSpreadsByAccount.graphql?raw";
 import SEARCH_SPREADS_BY_CONTACT from "../graphql/financialSpread/searchSpreadsByContact.graphql?raw";
+import LIST_RECENT_SPREADS from "../graphql/financialSpread/listRecentSpreads.graphql?raw";
 import GET_SPREAD_BY_ID from "../graphql/financialSpread/getSpreadById.graphql?raw";
 import GET_PERIODS_FOR_SPREAD from "../graphql/financialSpread/getPeriodsForSpread.graphql?raw";
 import GET_LINE_VALUES_FOR_PERIODS from "../graphql/financialSpread/getLineValuesForPeriods.graphql?raw";
@@ -109,6 +110,20 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
 		if (response.errors?.length) {
 			throw new Error(`Failed to load spreads for ${subject.objectApiName} ${subject.recordId}: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = response.data?.uiapi?.query?.Financial_Spread__c?.edges ?? [];
+		return edges
+			.filter((edge): edge is { node: SpreadNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapSpreadNode(edge.node));
+	}
+
+	async listRecentSpreads(limit = 10): Promise<SpreadSummary[]> {
+		const sdk = await createDataSDK();
+		const response = await sdk.graphql?.<SpreadConnectionResponse>(LIST_RECENT_SPREADS, { limit });
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to load recent spreads: ${response.errors.map((e) => e.message).join("; ")}`);
 		}
 
 		const edges = response.data?.uiapi?.query?.Financial_Spread__c?.edges ?? [];

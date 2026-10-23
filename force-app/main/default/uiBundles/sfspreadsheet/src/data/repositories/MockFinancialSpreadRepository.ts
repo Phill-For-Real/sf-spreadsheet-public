@@ -57,6 +57,11 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		return this.store.listSpreadsForSubject(subject.objectApiName, subject.recordId);
 	}
 
+	async listRecentSpreads(limit = 10): Promise<SpreadSummary[]> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.listRecentSpreads(limit);
+	}
+
 	async getSpread(spreadId: string): Promise<SpreadSummary | null> {
 		await delay(SIMULATED_LATENCY_MS);
 		return this.store.getSpread(spreadId) ?? null;

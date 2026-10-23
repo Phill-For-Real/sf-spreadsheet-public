@@ -19,6 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { StatusBar } from "../../components/StatusBar/StatusBar";
 import { FinancialStatementGrid } from "../../components/FinancialStatementGrid/FinancialStatementGrid";
+import { MockModeBanner } from "../../components/layout/MockModeBanner";
 import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getFinancialSpreadRepository } from "../../data/repositories/createFinancialSpreadRepository";
 import { useDraftStore } from "../../editing/draftStore";
@@ -211,7 +212,7 @@ export default function FinancialStatementWorkbench() {
 
 	const handleBack = useCallback(() => {
 		flushNow();
-		navigate(`/workbench/financial-spreads${mockMode ? "?mock=1" : ""}`);
+		navigate(`/financial-spreading${mockMode ? "?mock=1" : ""}`);
 	}, [flushNow, navigate, mockMode]);
 
 	const handleCreatePeriod = async () => {
@@ -324,7 +325,8 @@ export default function FinancialStatementWorkbench() {
 	}
 
 	return (
-		<div className="flex h-full flex-col">
+		<div className="flex h-[calc(100vh-4rem)] flex-col">
+			{mockMode && <MockModeBanner />}
 			<header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-2">
 				<Button variant="ghost" size="sm" onClick={handleBack}>
 					<ChevronLeft className="size-4" />
@@ -415,19 +417,18 @@ export default function FinancialStatementWorkbench() {
 
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
 				{Object.entries(templatesByStatementType).map(([statementType, templateRows]) => (
-					<div key={statementType} className="h-96">
-						<FinancialStatementGrid
-							statementType={statementType}
-							templateRows={templateRows}
-							periods={periods}
-							loading={loading}
-							templatesByStatementType={templatesByStatementType}
-							readOnly={isConsolidatedParent}
-							isVerticalAnalysis={isVerticalAnalysis}
-							isVariance={isVariance}
-							onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
-						/>
-					</div>
+					<FinancialStatementGrid
+						key={statementType}
+						statementType={statementType}
+						templateRows={templateRows}
+						periods={periods}
+						loading={loading}
+						templatesByStatementType={templatesByStatementType}
+						readOnly={isConsolidatedParent}
+						isVerticalAnalysis={isVerticalAnalysis}
+						isVariance={isVariance}
+						onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
+					/>
 				))}
 			</div>
 

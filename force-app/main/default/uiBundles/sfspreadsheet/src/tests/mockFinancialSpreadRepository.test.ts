@@ -100,6 +100,30 @@ describe("MockFinancialSpreadRepository: spreads, periods, and seeded demo data"
 		expect(loaded.values).toHaveLength(1);
 		expect(loaded.values[0].periodId).toBe(periodToKeep.periodId);
 	});
+
+	it("listRecentSpreads returns spreads ordered by most recent activity first, across every subject", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const [accountA, accountB] = repo.accounts;
+
+		const older = await repo.createSpread({ objectApiName: "Account", recordId: accountA.id }, { label: "Older Spread", statementCategory: "Business" });
+		const newer = await repo.createSpread({ objectApiName: "Account", recordId: accountB.id }, { label: "Newer Spread", statementCategory: "Business" });
+		// Touch the older spread's activity timestamp again so it's no longer the most recent.
+		await repo.createPeriod(older.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+		await repo.createPeriod(newer.spreadId, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+
+		const recent = await repo.listRecentSpreads(2);
+		expect(recent[0].spreadId).toBe(newer.spreadId);
+		expect(recent.map((s) => s.spreadId)).toContain(older.spreadId);
+	});
+
+	it("listRecentSpreads respects the limit parameter", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		for (const account of repo.accounts) {
+			await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: `Spread for ${account.name}`, statementCategory: "Business" });
+		}
+		const recent = await repo.listRecentSpreads(1);
+		expect(recent).toHaveLength(1);
+	});
 });
 
 describe("MockFinancialSpreadRepository: listConsolidationCandidates", () => {
