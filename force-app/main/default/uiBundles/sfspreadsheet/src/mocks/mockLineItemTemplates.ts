@@ -100,11 +100,89 @@ export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "PersonalFinancialStatement", code: "PFS_NET_WORTH", label: "Net Worth", sortOrder: 100, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PFS_TOTAL_ASSETS - PFS_TOTAL_LIAB" },
 ];
 
+/**
+ * LBO Cash Flow Statement: Free cash flow available for debt service (FCFADS)
+ */
+export const LBO_CASH_FLOW_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "LBO_CashFlow", code: "LBO_CF_REVENUE_HEADER", label: "Revenue", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_CashFlow", code: "REV", label: "Total Revenue", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_CashFlow", code: "LBO_CF_EBITDA_HEADER", label: "EBITDA", sortOrder: 30, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_CashFlow", code: "EBITDA", label: "Adjusted EBITDA", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_CashFlow", code: "LBO_CF_DEDUCTIONS_HEADER", label: "Deductions from EBITDA", sortOrder: 50, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_CashFlow", code: "LESS_CAPEX", label: "Less: Capital Expenditures", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_CashFlow", code: "LESS_NWC", label: "Less: Net Working Capital Investment", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_CashFlow", code: "LESS_TAXES", label: "Less: Cash Taxes Paid", sortOrder: 80, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_CashFlow", code: "FCF_UNLEVERED", label: "Free Cash Flow Available for Debt Service (FCFADS)", sortOrder: 90, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "EBITDA - LESS_CAPEX - LESS_NWC - LESS_TAXES" },
+];
+
+/**
+ * LBO Debt Schedule & Paydown Waterfall: Multi-tranche debt paydown and interest tracking
+ */
+export const LBO_DEBT_SCHEDULE_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_REVOLVER_HEADER", label: "Revolving Credit Facility", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_BEG_BAL", label: "Beginning Balance", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_DRAW_PAYDOWN", label: "Draw/(Paydown)", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_END_BAL", label: "Ending Balance", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "REVOLVER_BEG_BAL + REVOLVER_DRAW_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "REVOLVER_INTEREST", label: "Interest Expense", sortOrder: 50, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+
+	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_TLA_HEADER", label: "Senior Term Loan A (TLA)", sortOrder: 60, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLA_BEG_BAL", label: "Beginning Balance", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLA_MANDATORY_AMORT", label: "Mandatory Amortization", sortOrder: 80, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLA_SWEEP_PAYDOWN", label: "Excess Cash Sweep Paydown", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLA_END_BAL", label: "Ending Balance", sortOrder: 100, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "TLA_BEG_BAL - TLA_MANDATORY_AMORT - TLA_SWEEP_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "TLA_INTEREST", label: "Interest Expense", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+
+	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_TLB_HEADER", label: "Term Loan B (TLB)", sortOrder: 120, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLB_BEG_BAL", label: "Beginning Balance", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLB_MANDATORY_AMORT", label: "Mandatory Amortization", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLB_SWEEP_PAYDOWN", label: "Cash Sweep Paydown", sortOrder: 150, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TLB_END_BAL", label: "Ending Balance", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "TLB_BEG_BAL - TLB_MANDATORY_AMORT - TLB_SWEEP_PAYDOWN" },
+	{ statementType: "LBO_DebtSchedule", code: "TLB_INTEREST", label: "Interest Expense", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+
+	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_MEZZ_HEADER", label: "Subordinated / Mezzanine Notes", sortOrder: 180, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "MEZZ_BEG_BAL", label: "Beginning Balance", sortOrder: 190, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "MEZZ_PIK_INTEREST", label: "Payment-in-Kind (PIK) Interest", sortOrder: 200, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "MEZZ_CASH_PAYDOWN", label: "Cash Paydown", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "MEZZ_END_BAL", label: "Ending Balance", sortOrder: 220, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "MEZZ_BEG_BAL + MEZZ_PIK_INTEREST - MEZZ_CASH_PAYDOWN" },
+
+	{ statementType: "LBO_DebtSchedule", code: "LBO_DS_SUMMARY_HEADER", label: "Summary", sortOrder: 230, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_DebtSchedule", code: "TOTAL_MANDATORY_AMORT", label: "Total Mandatory Amortization", sortOrder: 240, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TLA_MANDATORY_AMORT + TLB_MANDATORY_AMORT" },
+	{ statementType: "LBO_DebtSchedule", code: "TOTAL_CASH_INTEREST", label: "Total Cash Interest Expense", sortOrder: 250, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "REVOLVER_INTEREST + TLA_INTEREST + TLB_INTEREST" },
+	{ statementType: "LBO_DebtSchedule", code: "FCF_POST_MANDATORY", label: "FCF After Mandatory Amort & Interest", sortOrder: 260, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "LBO.FCF_UNLEVERED - TOTAL_MANDATORY_AMORT - TOTAL_CASH_INTEREST" },
+	{ statementType: "LBO_DebtSchedule", code: "TOTAL_DEBT_ENDING", label: "Total Debt Ending Balance", sortOrder: 270, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "REVOLVER_END_BAL + TLA_END_BAL + TLB_END_BAL + MEZZ_END_BAL" },
+];
+
+/**
+ * LBO Returns Waterfall: Exit valuation and sponsor returns (MOIC, IRR)
+ */
+export const LBO_RETURNS_WATERFALL_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "LBO_ReturnsWaterfall", code: "LBO_RW_EXIT_HEADER", label: "Exit Valuation", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "EXIT_EBITDA", label: "Final Period EBITDA", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "EXIT_MULTIPLE", label: "Exit EV/EBITDA Multiple", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "ENTERPRISE_VAL", label: "Enterprise Value", sortOrder: 40, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "EXIT_EBITDA * EXIT_MULTIPLE" },
+
+	{ statementType: "LBO_ReturnsWaterfall", code: "LBO_RW_NETDEBT_HEADER", label: "Less: Net Debt at Exit", sortOrder: 50, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "LESS_TOTAL_DEBT", label: "Total Debt at Exit", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: "LBO_DS.TOTAL_DEBT_ENDING" },
+	{ statementType: "LBO_ReturnsWaterfall", code: "PLUS_CASH", label: "Plus: Cash Balance at Exit", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "NET_DEBT", label: "Net Debt", sortOrder: 80, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "LESS_TOTAL_DEBT - PLUS_CASH" },
+
+	{ statementType: "LBO_ReturnsWaterfall", code: "LBO_RW_EQUITY_HEADER", label: "Sponsor Equity Value", sortOrder: 90, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "ENDING_EQUITY", label: "Ending Sponsor Equity Value", sortOrder: 100, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "ENTERPRISE_VAL - NET_DEBT" },
+	{ statementType: "LBO_ReturnsWaterfall", code: "ENTRY_EQUITY", label: "Entry Sponsor Equity Invested (Period 0)", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+
+	{ statementType: "LBO_ReturnsWaterfall", code: "LBO_RW_METRICS_HEADER", label: "Investment Returns", sortOrder: 120, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "LBO_ReturnsWaterfall", code: "MOIC", label: "Multiple on Invested Capital (MOIC)", sortOrder: 130, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "ENDING_EQUITY / ENTRY_EQUITY" },
+	{ statementType: "LBO_ReturnsWaterfall", code: "SPONSOR_IRR", label: "Sponsor IRR (%)", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: false, formula: null },
+];
+
 const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 	BalanceSheet: BALANCE_SHEET_TEMPLATE,
 	PersonalFinancialStatement: PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
 	KeyRatios: KEY_RATIOS_TEMPLATE,
+	LBO_CashFlow: LBO_CASH_FLOW_TEMPLATE,
+	LBO_DebtSchedule: LBO_DEBT_SCHEDULE_TEMPLATE,
+	LBO_ReturnsWaterfall: LBO_RETURNS_WATERFALL_TEMPLATE,
 };
 
 /**
@@ -117,9 +195,24 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
  * resolves to 0 on both sides of a ratio's "/", so
  * editing/formulaEvaluator.ts's safe-division returns `null` (rendered as
  * "—") rather than a misleading number — see financialGridColumnBuilder.ts.
+ *
+ * For Accounts, we include both traditional (IncomeStatement, BalanceSheet)
+ * and LBO-specific (LBO_CashFlow, LBO_DebtSchedule, LBO_ReturnsWaterfall)
+ * statement types. The UI filters based on spread category: Business spreads
+ * show the traditional statements, Leveraged_Buyout spreads show the LBO
+ * statements. This is a mock-mode simplification; the real Salesforce
+ * repository uses Spread_Subject_Mapping__mdt's Statement_Category__c field
+ * to drive the filtering at query time.
  */
 const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
-	Account: ["IncomeStatement", "BalanceSheet", "KeyRatios"],
+	Account: [
+		"IncomeStatement",
+		"BalanceSheet",
+		"KeyRatios",
+		"LBO_CashFlow",
+		"LBO_DebtSchedule",
+		"LBO_ReturnsWaterfall",
+	],
 	Contact: ["PersonalFinancialStatement", "KeyRatios"],
 };
 

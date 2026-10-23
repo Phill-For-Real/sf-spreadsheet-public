@@ -102,6 +102,99 @@ export class MockFinancialDataStore {
 			this.setLineValue(fy24.periodId, "COGS", 810_000);
 			this.setLineValue(fy24.periodId, "OPEX", 365_000);
 			this.setLineValue(fy24.periodId, "DandA", 52_000);
+
+			// Create a demo LBO waterfall spread for the same Account
+			const lboSpread = this.createSpread({ objectApiName: "Account", recordId: demoAccount.id }, {
+				label: `${demoAccount.name} - LBO Waterfall (5-Year Hold)`,
+				statementCategory: "Leveraged_Buyout",
+			});
+			const yr0 = this.createPeriod(lboSpread.id, { label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
+			const yr1 = this.createPeriod(lboSpread.id, { label: "Year 1", endDate: "2025-12-31", periodType: "Projected", sequence: 2 });
+			const yr2 = this.createPeriod(lboSpread.id, { label: "Year 2", endDate: "2026-12-31", periodType: "Projected", sequence: 3 });
+			const yr5 = this.createPeriod(lboSpread.id, { label: "Year 5", endDate: "2029-12-31", periodType: "Projected", sequence: 4 });
+
+			// LBO Cash Flow: Initialize with baseline EBITDA
+			this.setLineValue(yr0.periodId, "EBITDA", 2_500_000);
+			this.setLineValue(yr1.periodId, "EBITDA", 2_700_000);
+			this.setLineValue(yr2.periodId, "EBITDA", 2_900_000);
+			this.setLineValue(yr5.periodId, "EBITDA", 3_600_000);
+
+			// Deductions: CapEx, NWC, Taxes
+			this.setLineValue(yr0.periodId, "LESS_CAPEX", 300_000);
+			this.setLineValue(yr1.periodId, "LESS_CAPEX", 320_000);
+			this.setLineValue(yr2.periodId, "LESS_CAPEX", 340_000);
+			this.setLineValue(yr5.periodId, "LESS_CAPEX", 420_000);
+
+			this.setLineValue(yr0.periodId, "LESS_NWC", 150_000);
+			this.setLineValue(yr1.periodId, "LESS_NWC", 160_000);
+			this.setLineValue(yr2.periodId, "LESS_NWC", 170_000);
+			this.setLineValue(yr5.periodId, "LESS_NWC", 210_000);
+
+			this.setLineValue(yr0.periodId, "LESS_TAXES", 250_000);
+			this.setLineValue(yr1.periodId, "LESS_TAXES", 270_000);
+			this.setLineValue(yr2.periodId, "LESS_TAXES", 290_000);
+			this.setLineValue(yr5.periodId, "LESS_TAXES", 360_000);
+
+			// Debt Schedule: Initialize with debt tranches (Year 0)
+			// Revolver
+			this.setLineValue(yr0.periodId, "REVOLVER_BEG_BAL", 250_000);
+			this.setLineValue(yr0.periodId, "REVOLVER_DRAW_PAYDOWN", 0);
+			this.setLineValue(yr0.periodId, "REVOLVER_INTEREST", 12_500); // 5% on $250k
+
+			this.setLineValue(yr1.periodId, "REVOLVER_BEG_BAL", 250_000);
+			this.setLineValue(yr1.periodId, "REVOLVER_DRAW_PAYDOWN", -50_000); // Partial paydown
+			this.setLineValue(yr1.periodId, "REVOLVER_INTEREST", 10_000); // Lower rate
+
+			// TLA
+			this.setLineValue(yr0.periodId, "TLA_BEG_BAL", 5_000_000);
+			this.setLineValue(yr0.periodId, "TLA_MANDATORY_AMORT", 250_000); // 5% amort
+			this.setLineValue(yr0.periodId, "TLA_SWEEP_PAYDOWN", 100_000);
+			this.setLineValue(yr0.periodId, "TLA_INTEREST", 250_000); // 5% on $5M
+
+			this.setLineValue(yr1.periodId, "TLA_BEG_BAL", 4_650_000); // After Year 0 payments
+			this.setLineValue(yr1.periodId, "TLA_MANDATORY_AMORT", 232_500); // 5% amort
+			this.setLineValue(yr1.periodId, "TLA_SWEEP_PAYDOWN", 120_000);
+			this.setLineValue(yr1.periodId, "TLA_INTEREST", 232_500); // 5% on $4.65M
+
+			this.setLineValue(yr5.periodId, "TLA_BEG_BAL", 3_500_000);
+			this.setLineValue(yr5.periodId, "TLA_MANDATORY_AMORT", 175_000); // 5% amort
+			this.setLineValue(yr5.periodId, "TLA_SWEEP_PAYDOWN", 200_000);
+			this.setLineValue(yr5.periodId, "TLA_INTEREST", 175_000);
+
+			// TLB
+			this.setLineValue(yr0.periodId, "TLB_BEG_BAL", 2_500_000);
+			this.setLineValue(yr0.periodId, "TLB_MANDATORY_AMORT", 25_000); // 1% amort
+			this.setLineValue(yr0.periodId, "TLB_SWEEP_PAYDOWN", 50_000);
+			this.setLineValue(yr0.periodId, "TLB_INTEREST", 150_000); // 6% on $2.5M
+
+			this.setLineValue(yr1.periodId, "TLB_BEG_BAL", 2_425_000);
+			this.setLineValue(yr1.periodId, "TLB_MANDATORY_AMORT", 24_250); // 1% amort
+			this.setLineValue(yr1.periodId, "TLB_SWEEP_PAYDOWN", 60_000);
+			this.setLineValue(yr1.periodId, "TLB_INTEREST", 145_500);
+
+			this.setLineValue(yr5.periodId, "TLB_BEG_BAL", 2_000_000);
+			this.setLineValue(yr5.periodId, "TLB_MANDATORY_AMORT", 20_000);
+			this.setLineValue(yr5.periodId, "TLB_SWEEP_PAYDOWN", 100_000);
+			this.setLineValue(yr5.periodId, "TLB_INTEREST", 120_000);
+
+			// Mezzanine
+			this.setLineValue(yr0.periodId, "MEZZ_BEG_BAL", 1_500_000);
+			this.setLineValue(yr0.periodId, "MEZZ_PIK_INTEREST", 120_000); // 8% PIK
+			this.setLineValue(yr0.periodId, "MEZZ_CASH_PAYDOWN", 0);
+
+			this.setLineValue(yr1.periodId, "MEZZ_BEG_BAL", 1_620_000); // After PIK capitalization
+			this.setLineValue(yr1.periodId, "MEZZ_PIK_INTEREST", 129_600); // 8% PIK
+			this.setLineValue(yr1.periodId, "MEZZ_CASH_PAYDOWN", 0);
+
+			this.setLineValue(yr5.periodId, "MEZZ_BEG_BAL", 2_200_000);
+			this.setLineValue(yr5.periodId, "MEZZ_PIK_INTEREST", 0); // No more PIK at exit
+			this.setLineValue(yr5.periodId, "MEZZ_CASH_PAYDOWN", 2_200_000); // Full payoff at exit
+
+			// Returns Waterfall: Exit metrics (Year 5)
+			this.setLineValue(yr5.periodId, "EXIT_EBITDA", 3_600_000);
+			this.setLineValue(yr5.periodId, "EXIT_MULTIPLE", 10.5); // 10.5x exit multiple
+			this.setLineValue(yr5.periodId, "PLUS_CASH", 800_000);
+			this.setLineValue(yr5.periodId, "ENTRY_EQUITY", 1_500_000); // Initial sponsor equity
 		}
 
 		if (demoContact) {

@@ -2,10 +2,21 @@ import { describe, expect, it } from "vitest";
 import { MockFinancialSpreadRepository } from "../data/repositories/MockFinancialSpreadRepository";
 
 describe("MockFinancialSpreadRepository: subject-mapping-driven statement types", () => {
-	it("an Account subject resolves to the Business statement types (Income Statement + Balance Sheet) plus Key Ratios", async () => {
+	it("an Account subject without a loaded spread resolves to the Business statement types (Income Statement + Balance Sheet) plus Key Ratios", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Account");
 		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios"]);
+	});
+
+	it("an Account subject with a Leveraged_Buyout spread loaded resolves to only LBO statement types", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: repo.accounts[0].id });
+		const lboSpread = spreads.find((s) => s.statementCategory === "Leveraged_Buyout");
+
+		// Load the LBO spread to set the current category context
+		await repo.getSpread(lboSpread!.spreadId);
+		const types = await repo.getApplicableStatementTypes("Account");
+		expect(types).toEqual(["LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall"]);
 	});
 
 	it("a Contact subject resolves to the Personal Financial Statement type plus Key Ratios", async () => {
@@ -41,17 +52,28 @@ describe("MockFinancialSpreadRepository: line item templates", () => {
 });
 
 describe("MockFinancialSpreadRepository: spreads, periods, and seeded demo data", () => {
-	it("seeds one demo Business spread for the first mock Account with two historical periods and real values", async () => {
+	it("seeds demo spreads (Business and LBO Waterfall) for the first mock Account", async () => {
 		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
 		const demoAccount = repo.accounts[0];
 
 		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: demoAccount.id });
-		expect(spreads).toHaveLength(1);
-		expect(spreads[0].statementCategory).toBe("Business");
+		expect(spreads).toHaveLength(2);
 
-		const { periods, values } = await repo.loadSpread(spreads[0].spreadId);
-		expect(periods).toHaveLength(2);
-		expect(values.some((v) => v.lineItemCode === "NET_REVENUE" && v.value !== null)).toBe(true);
+		const businessSpread = spreads.find((s) => s.statementCategory === "Business");
+		expect(businessSpread).toBeDefined();
+
+		const lboSpread = spreads.find((s) => s.statementCategory === "Leveraged_Buyout");
+		expect(lboSpread).toBeDefined();
+
+		// Verify Business spread has data
+		const businessData = await repo.loadSpread(businessSpread!.spreadId);
+		expect(businessData.periods).toHaveLength(2);
+		expect(businessData.values.some((v) => v.lineItemCode === "NET_REVENUE" && v.value !== null)).toBe(true);
+
+		// Verify LBO spread has data
+		const lboData = await repo.loadSpread(lboSpread!.spreadId);
+		expect(lboData.periods).toHaveLength(4); // Y0, Y1, Y2, Y5
+		expect(lboData.values.some((v) => v.lineItemCode === "EBITDA" && v.value !== null)).toBe(true);
 	});
 
 	it("seeds one demo Guarantor spread for the first mock Contact", async () => {

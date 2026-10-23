@@ -31,6 +31,9 @@ export const STATEMENT_PREFIXES: Record<string, string> = {
 	BS: "BalanceSheet",
 	PFS: "PersonalFinancialStatement",
 	KR: "KeyRatios",
+	LBO: "LBO_CashFlow",
+	LBO_DS: "LBO_DebtSchedule",
+	LBO_RW: "LBO_ReturnsWaterfall",
 };
 
 /** All statement templates currently loaded for this spread, keyed by Statement_Type__c — what a cross-statement formula reference resolves against. */
