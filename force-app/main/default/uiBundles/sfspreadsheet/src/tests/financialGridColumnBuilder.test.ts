@@ -17,6 +17,7 @@ import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator
 import {
 	BALANCE_SHEET_TEMPLATE,
 	BORROWING_BASE_CERTIFICATE_TEMPLATE,
+	CRE_NOI_STATEMENT_TEMPLATE,
 	INCOME_STATEMENT_TEMPLATE,
 	KEY_RATIOS_TEMPLATE,
 	LBO_DEBT_SCHEDULE_TEMPLATE,
@@ -466,6 +467,7 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 		IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 		BalanceSheet: BALANCE_SHEET_TEMPLATE,
 		KeyRatios: KEY_RATIOS_TEMPLATE,
+		CRE_NOI_Statement: CRE_NOI_STATEMENT_TEMPLATE,
 	};
 
 	beforeEach(() => {
@@ -550,6 +552,58 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 
 		const result = evaluateRowForPeriod(badRow, PERIOD, [badRow], undefined, TEMPLATES);
 		expect(result).toBe(0);
+	});
+
+	// NOI, EGI, and TOTAL_OPEX are all isCalculated rows on CRE_NOI_Statement (NOI = EGI -
+	// TOTAL_OPEX, EGI = REV_GROSS - VAC_CREDIT - CONCESS, TOTAL_OPEX = sum of 6 expense
+	// codes) — resolveCrossStatement recomputes a calculated row from its own formula
+	// rather than reading a seeded raw value, so these tests seed the real bottom-level
+	// inputs and let NOI/EGI/TOTAL_OPEX compute through the chain, exactly as a real
+	// CRE_NOI_Statement grid would.
+	function seedCreNoiInputs() {
+		seedCell("REV_GPR", 1_200_000);
+		seedCell("REV_REIMB", 150_000);
+		seedCell("REV_OTHER", 20_000);
+		seedCell("VAC_CREDIT", 60_000);
+		seedCell("CONCESS", 10_000);
+		seedCell("EXP_TAX", 180_000);
+		seedCell("EXP_INS", 40_000);
+		seedCell("EXP_UTIL", 90_000);
+		seedCell("EXP_MAINT", 70_000);
+		seedCell("EXP_MGMT", 55_000);
+		seedCell("EXP_GA", 25_000);
+		// REV_GROSS = 1,370,000; EGI = 1,300,000; TOTAL_OPEX = 460,000; NOI = 840,000
+	}
+
+	it("resolves CRE_DSCR/DEBT_YIELD (CRENOI.NOI / BS.LT_DEBT) through the real resolveCrossStatement wiring (regression: CRENOI was missing from STATEMENT_PREFIXES, so these rows could never resolve their CRE-side operand in a real org, not just in a test's own hand-rolled resolver)", () => {
+		seedCreNoiInputs();
+		seedCell("LT_DEBT", 2_000_000);
+
+		const creDscr = evaluateRowForPeriod(findRow("CRE_DSCR", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
+		const debtYield = evaluateRowForPeriod(findRow("DEBT_YIELD", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
+
+		// NOI 840,000 / LT_DEBT 2,000,000 = 0.42
+		expect(creDscr).toBeCloseTo(0.42, 2);
+		expect(debtYield).toBeCloseTo(0.42, 2);
+	});
+
+	it("resolves CAP_RATE (CRENOI.NOI / BS.FIXED_ASSETS) through the real resolveCrossStatement wiring", () => {
+		seedCreNoiInputs();
+		seedCell("FIXED_ASSETS", 15_000_000);
+
+		const capRate = evaluateRowForPeriod(findRow("CAP_RATE", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
+
+		// NOI 840,000 / FIXED_ASSETS 15,000,000 = 0.056
+		expect(capRate).toBeCloseTo(0.056, 3);
+	});
+
+	it("resolves OER (CRENOI.TOTAL_OPEX / CRENOI.EGI) — both operands on the SAME other statement — through the real resolveCrossStatement wiring", () => {
+		seedCreNoiInputs();
+
+		const oer = evaluateRowForPeriod(findRow("OER", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
+
+		// TOTAL_OPEX 460,000 / EGI 1,300,000 ≈ 0.354
+		expect(oer).toBeCloseTo(0.354, 2);
 	});
 
 	it("resolves PREV_PERIOD(PREFIX.CODE) against the OTHER statement's prior-period value, not a nonexistent same-named row in this statement (regression: resolvePrevPeriod used to ignore the prefix entirely and search this statement's own rows, silently resolving to 0)", () => {
