@@ -18,7 +18,7 @@
  */
 
 const ACCOUNT_STATEMENT_TYPES_BY_CATEGORY: Record<string, string[]> = {
-	Business: ["IncomeStatement", "BalanceSheet", "KeyRatios"],
+	Business: ["IncomeStatement", "BalanceSheet", "CashFlowStatement", "KeyRatios"],
 	Leveraged_Buyout: ["LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall"],
 	Asset_Based_Lending: ["BorrowingBaseCertificate"],
 };

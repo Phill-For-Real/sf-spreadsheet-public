@@ -551,6 +551,65 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 		const result = evaluateRowForPeriod(badRow, PERIOD, [badRow], undefined, TEMPLATES);
 		expect(result).toBe(0);
 	});
+
+	it("resolves PREV_PERIOD(PREFIX.CODE) against the OTHER statement's prior-period value, not a nonexistent same-named row in this statement (regression: resolvePrevPeriod used to ignore the prefix entirely and search this statement's own rows, silently resolving to 0)", () => {
+		seedCellForPeriod(PRIOR_PERIOD, "AR", 300_000);
+		seedCellForPeriod(PERIOD, "AR", 250_000);
+
+		const cfChgArRow: FinancialGridRowData = {
+			statementType: "CashFlowStatement",
+			code: "CF_CHG_AR",
+			label: "Less: Increase in AR",
+			sortOrder: 1,
+			indentLevel: 1,
+			rowType: "LineItem",
+			isCalculated: true,
+			isEditable: false,
+			formula: "PREV_PERIOD(BS.AR) - BS.AR",
+		};
+		const allPeriods = [PRIOR_PERIOD, PERIOD];
+
+		const result = evaluateRowForPeriod(cfChgArRow, PERIOD, [cfChgArRow], undefined, TEMPLATES, allPeriods);
+
+		// AR decreased from 300,000 to 250,000 -> a 50,000 cash inflow.
+		expect(result).toBe(50_000);
+	});
+
+	it("still resolves a bare PREV_PERIOD(CODE) (no prefix) against this statement's own rows at the prior period — the composed-prefix fix must not regress the existing unprefixed usage (e.g. CRE_Construction_Drawdown's CUMUL_DRAW roll-forward)", () => {
+		seedCellForPeriod(PRIOR_PERIOD, "NET_DRAW", 603_000);
+		seedCellForPeriod(PERIOD, "NET_DRAW", 123_300);
+
+		const netDrawRow: FinancialGridRowData = {
+			statementType: "CRE_Construction_Drawdown",
+			code: "NET_DRAW",
+			label: "Net Draw",
+			sortOrder: 1,
+			indentLevel: 0,
+			rowType: "LineItem",
+			isCalculated: false,
+			isEditable: true,
+			formula: null,
+		};
+		const cumulDrawRow: FinancialGridRowData = {
+			statementType: "CRE_Construction_Drawdown",
+			code: "CUMUL_DRAW",
+			label: "Cumulative Draw",
+			sortOrder: 2,
+			indentLevel: 0,
+			rowType: "Total",
+			isCalculated: true,
+			isEditable: false,
+			formula: "PREV_PERIOD(CUMUL_DRAW) + NET_DRAW",
+		};
+		const allRows = [netDrawRow, cumulDrawRow];
+		const allPeriods = [PRIOR_PERIOD, PERIOD];
+
+		const result = evaluateRowForPeriod(cumulDrawRow, PERIOD, allRows, undefined, { CRE_Construction_Drawdown: allRows }, allPeriods);
+
+		// Prior period's own CUMUL_DRAW has no period before it, so it bottoms out at just its own
+		// NET_DRAW (603,000); this period's CUMUL_DRAW = 603,000 + 123,300 = 726,300.
+		expect(result).toBe(726_300);
+	});
 });
 
 describe("financialGridColumnBuilder: Borrowing Base Certificate '*' product formulas", () => {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>CF - Operating Total</label>
+    <protected>false</protected>
+    <values><field>Statement_Type__c</field><value xsi:type="xsd:string">CashFlowStatement</value></values>
+    <values><field>Code__c</field><value xsi:type="xsd:string">CF_OPERATING</value></values>
+    <values><field>Label__c</field><value xsi:type="xsd:string">Net Cash from Operations</value></values>
+    <values><field>Sort_Order__c</field><value xsi:type="xsd:double">70</value></values>
+    <values><field>Indent_Level__c</field><value xsi:type="xsd:double">0</value></values>
+    <values><field>Row_Type__c</field><value xsi:type="xsd:string">Total</value></values>
+    <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
+    <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
+    <values><field>Formula__c</field><value xsi:type="xsd:string">CF_NET_INCOME + CF_ADD_DandA + CF_CHG_AR + CF_CHG_INV + CF_CHG_AP</value></values>
+</CustomMetadata>

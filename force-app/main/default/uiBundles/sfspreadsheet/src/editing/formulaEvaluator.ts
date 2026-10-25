@@ -14,6 +14,13 @@
  *     mapping and how cross-statement references are actually resolved.
  *   - A code may also be prefixed with `PREV_PERIOD()` to reference a line
  *     item from the prior period (e.g. `PREV_PERIOD(CUMUL_DRAW) + NET_DRAW`).
+ *     `PREV_PERIOD()` can wrap a cross-statement `PREFIX.CODE` token too
+ *     (e.g. `PREV_PERIOD(BS.AR) - BS.AR`, a Cash Flow Statement's working-
+ *     capital delta) — the statement prefix travels with the code into
+ *     `resolvePrevPeriod(code, statementPrefix)`, which must resolve it
+ *     against the SAME other statement `resolveCrossStatement` would, just
+ *     for the prior period, not blindly search "this statement"'s own rows
+ *     for a code it was never going to find there.
  *   - At most one top-level `/`, splitting the whole formula into a
  *     numerator chain and a denominator chain (each itself a +/- chain of
  *     optionally-prefixed codes) — e.g. `BS.TOTAL_LIABILITIES / BS.EQUITY`
@@ -204,12 +211,12 @@ function productChain(
 	tokens: FormulaToken[],
 	valuesByCode: Map<string, number | null>,
 	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
-	resolvePrevPeriod?: (code: string) => number | null,
+	resolvePrevPeriod?: (code: string, statementPrefix: string | null) => number | null,
 ): number {
 	return tokens.reduce((product, token) => {
 		let value: number | null;
 		if (token.isPrevPeriod) {
-			value = resolvePrevPeriod?.(token.code) ?? null;
+			value = resolvePrevPeriod?.(token.code, token.statementPrefix) ?? null;
 		} else if (token.statementPrefix) {
 			value = resolveCrossStatement?.(token.statementPrefix, token.code) ?? null;
 		} else {
@@ -286,12 +293,12 @@ function sumChain(
 	tokens: FormulaToken[],
 	valuesByCode: Map<string, number | null>,
 	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
-	resolvePrevPeriod?: (code: string) => number | null,
+	resolvePrevPeriod?: (code: string, statementPrefix: string | null) => number | null,
 ): number {
 	return tokens.reduce((sum, token) => {
 		let value: number | null;
 		if (token.isPrevPeriod) {
-			value = resolvePrevPeriod?.(token.code) ?? null;
+			value = resolvePrevPeriod?.(token.code, token.statementPrefix) ?? null;
 		} else if (token.statementPrefix) {
 			value = resolveCrossStatement?.(token.statementPrefix, token.code) ?? null;
 		} else {
@@ -309,7 +316,7 @@ function evaluateExpression(
 	expr: string,
 	valuesByCode: Map<string, number | null>,
 	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
-	resolvePrevPeriod?: (code: string) => number | null,
+	resolvePrevPeriod?: (code: string, statementPrefix: string | null) => number | null,
 ): number {
 	const trimmed = expr.trim();
 
@@ -368,7 +375,7 @@ export function evaluateFormula(
 	formula: string,
 	valuesByCode: Map<string, number | null>,
 	resolveCrossStatement?: (statementPrefix: string, code: string) => number | null,
-	resolvePrevPeriod?: (code: string) => number | null,
+	resolvePrevPeriod?: (code: string, statementPrefix: string | null) => number | null,
 	resolveHoldingPeriodYears?: () => number | null,
 ): number | null {
 	const trimmed = formula.trim();

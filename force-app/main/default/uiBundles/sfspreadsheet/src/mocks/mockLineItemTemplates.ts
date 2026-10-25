@@ -284,6 +284,36 @@ export const LBO_RETURNS_WATERFALL_TEMPLATE: LineItemTemplateRow[] = [
  * availability monitoring (Accounts Receivable + Inventory collateral,
  * advance rates, facility reconciliation).
  */
+/**
+ * Statement of Cash Flows (indirect method): automatically derived from the
+ * Income Statement and Balance Sheet for the same periods. No user entry —
+ * every row is calculated from period-over-period Balance Sheet deltas plus
+ * Income Statement figures, using the indirect method structure:
+ * CFO (Net Income + D&A + working capital changes) + CFI (CapEx) + CFF (debt/equity changes)
+ * = Net Change in Cash, which ties to the Balance Sheet's cash tie-out.
+ */
+export const CASH_FLOW_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "CashFlowStatement", code: "CF_OPERATING_HEADER", label: "Cash Flow from Operations", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CashFlowStatement", code: "CF_NET_INCOME", label: "Net Income", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "IS.NET_INCOME" },
+	{ statementType: "CashFlowStatement", code: "CF_ADD_DandA", label: "Add: Depreciation & Amortization", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "IS.DandA" },
+	{ statementType: "CashFlowStatement", code: "CF_CHG_AR", label: "Less: Increase/(Decrease) in AR", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(BS.AR) - BS.AR" },
+	{ statementType: "CashFlowStatement", code: "CF_CHG_INV", label: "Less: Increase/(Decrease) in Inventory", sortOrder: 50, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(BS.INVENTORY) - BS.INVENTORY" },
+	{ statementType: "CashFlowStatement", code: "CF_CHG_AP", label: "Add: Increase/(Decrease) in AP", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.AP - PREV_PERIOD(BS.AP)" },
+	{ statementType: "CashFlowStatement", code: "CF_OPERATING", label: "Net Cash from Operations", sortOrder: 70, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_NET_INCOME + CF_ADD_DandA + CF_CHG_AR + CF_CHG_INV + CF_CHG_AP" },
+	{ statementType: "CashFlowStatement", code: "CF_INVESTING_HEADER", label: "Cash Flow from Investing", sortOrder: 80, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CashFlowStatement", code: "CF_CAPEX", label: "Capital Expenditures (Fixed Assets)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(BS.FIXED_ASSETS) - BS.FIXED_ASSETS" },
+	{ statementType: "CashFlowStatement", code: "CF_INVESTING", label: "Net Cash from Investing", sortOrder: 100, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_CAPEX" },
+	{ statementType: "CashFlowStatement", code: "CF_FINANCING_HEADER", label: "Cash Flow from Financing", sortOrder: 110, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CashFlowStatement", code: "CF_CHG_LT_DEBT", label: "Proceeds/(Repayment) of Long-Term Debt", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.LT_DEBT - PREV_PERIOD(BS.LT_DEBT)" },
+	{ statementType: "CashFlowStatement", code: "CF_CHG_EQUITY", label: "Equity Contributions/(Distributions)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.EQUITY - PREV_PERIOD(BS.EQUITY)" },
+	{ statementType: "CashFlowStatement", code: "CF_FINANCING", label: "Net Cash from Financing", sortOrder: 140, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_CHG_LT_DEBT + CF_CHG_EQUITY" },
+	{ statementType: "CashFlowStatement", code: "CF_NET_CHANGE_HEADER", label: "Cash Reconciliation", sortOrder: 150, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CashFlowStatement", code: "CF_BEGINNING_CASH", label: "Cash at Beginning of Period", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(BS.CASH)" },
+	{ statementType: "CashFlowStatement", code: "CF_NET_CHANGE", label: "Net Change in Cash", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "CF_OPERATING + CF_INVESTING + CF_FINANCING" },
+	{ statementType: "CashFlowStatement", code: "CF_ENDING_CASH", label: "Cash at End of Period", sortOrder: 180, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_BEGINNING_CASH + CF_NET_CHANGE" },
+	{ statementType: "CashFlowStatement", code: "CF_TIE_OUT_CHECK", label: "Tie-Out: Balance Sheet Cash (check)", sortOrder: 190, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.CASH" },
+];
+
 export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "BorrowingBaseCertificate", code: "SEC_AR", label: "Accounts Receivable Collateral", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "BorrowingBaseCertificate", code: "AR_GROSS", label: "Gross Accounts Receivable", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
@@ -320,6 +350,7 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	PersonalFinancialStatement: PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
 	CRE_NOI_Statement: CRE_NOI_STATEMENT_TEMPLATE,
 	KeyRatios: KEY_RATIOS_TEMPLATE,
+	CashFlowStatement: CASH_FLOW_STATEMENT_TEMPLATE,
 	LBO_CashFlow: LBO_CASH_FLOW_TEMPLATE,
 	LBO_DebtSchedule: LBO_DEBT_SCHEDULE_TEMPLATE,
 	LBO_ReturnsWaterfall: LBO_RETURNS_WATERFALL_TEMPLATE,
@@ -364,6 +395,7 @@ const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 		"IncomeStatement",
 		"BalanceSheet",
 		"KeyRatios",
+		"CashFlowStatement",
 		"LBO_CashFlow",
 		"LBO_DebtSchedule",
 		"LBO_ReturnsWaterfall",
