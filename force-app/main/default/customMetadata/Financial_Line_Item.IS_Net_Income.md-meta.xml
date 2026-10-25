@@ -4,7 +4,7 @@
     <protected>false</protected>
     <values><field>Statement_Type__c</field><value xsi:type="xsd:string">IncomeStatement</value></values>
     <values><field>Code__c</field><value xsi:type="xsd:string">NET_INCOME</value></values>
-    <values><field>Label__c</field><value xsi:type="xsd:string">Net Income</value></values>
+    <values><field>Label__c</field><value xsi:type="xsd:string">Profit for the Year</value></values>
     <values><field>Sort_Order__c</field><value xsi:type="xsd:double">70</value></values>
     <values><field>Indent_Level__c</field><value xsi:type="xsd:double">0</value></values>
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">Total</value></values>

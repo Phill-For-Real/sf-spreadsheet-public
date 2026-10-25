@@ -11,6 +11,27 @@ import { useKeyboardNavigation } from "../../hooks/useKeyboardNavigation";
 
 ensureGridModulesRegistered();
 
+/**
+ * Map of statement type keys to their UK-style display names.
+ * Used for the statement-type heading in the UI.
+ */
+const STATEMENT_TYPE_DISPLAY_NAMES: Record<string, string> = {
+	IncomeStatement: "Profit and Loss Account",
+	BalanceSheet: "Balance Sheet",
+	PersonalFinancialStatement: "Personal Financial Statement",
+	KeyRatios: "Key Ratios",
+	CRE_NOI_Statement: "Net Operating Income Statement",
+	LBO_CashFlow: "LBO Cash Flow",
+	LBO_DebtSchedule: "LBO Debt Schedule",
+	LBO_ReturnsWaterfall: "LBO Returns Waterfall",
+	BorrowingBaseCertificate: "Borrowing Base Certificate",
+	CRE_Construction_Drawdown: "CRE Construction Drawdown",
+};
+
+function getStatementTypeDisplayName(statementType: string): string {
+	return STATEMENT_TYPE_DISPLAY_NAMES[statementType] ?? statementType.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
 export interface FinancialStatementGridProps {
 	statementType: string;
 	templateRows: LineItemTemplateRow[];
@@ -143,7 +164,7 @@ export function FinancialStatementGrid({
 
 	return (
 		<div className="flex flex-col">
-			<h2 className="px-1 pb-1 text-sm font-semibold text-gray-700">{statementType.replace(/([a-z])([A-Z])/g, "$1 $2")}</h2>
+			<h2 className="px-1 pb-1 text-sm font-semibold text-gray-700">{getStatementTypeDisplayName(statementType)}</h2>
 			<div role="grid" aria-label={`${statementType} grid`}>
 				<FinancialStatementGridInner rowData={rowData} columnDefs={columnDefs} loading={loading} draftsVersion={drafts} periods={periods} />
 			</div>
