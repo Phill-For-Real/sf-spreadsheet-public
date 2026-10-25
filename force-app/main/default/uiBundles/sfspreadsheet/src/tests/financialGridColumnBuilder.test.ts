@@ -25,8 +25,8 @@ import {
 } from "../mocks/mockLineItemTemplates";
 import type { Period } from "../types/financialSpread";
 
-const PERIOD: Period = { periodId: "period-1", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
-const PRIOR_PERIOD: Period = { periodId: "period-0", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 0 };
+const PERIOD: Period = { periodId: "period-1", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
+const PRIOR_PERIOD: Period = { periodId: "period-0", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 0, scenario: "Base" as const };
 
 function seedCellForPeriod(period: Period, code: string, value: number) {
 	useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: code }, value);
@@ -290,7 +290,7 @@ describe("financialGridColumnBuilder: computeVariance", () => {
 });
 
 describe("financialGridColumnBuilder: buildFinancialColumnDefs variance column injection", () => {
-	const THIRD_PERIOD: Period = { periodId: "period-2", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
+	const THIRD_PERIOD: Period = { periodId: "period-2", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2, scenario: "Base" as const };
 
 	it("inserts exactly one variance column between each pair of sequence-adjacent periods, and none before the first period", () => {
 		const columnDefs = buildFinancialColumnDefs([PERIOD, PRIOR_PERIOD, THIRD_PERIOD], INCOME_STATEMENT_TEMPLATE, "IncomeStatement");
@@ -402,7 +402,7 @@ describe("financialGridColumnBuilder: buildPeriodColumn readOnly (consolidated p
 });
 
 describe("financialGridColumnBuilder: isProjectedAndDriven / buildPeriodColumn read-only behavior for Projected periods", () => {
-	const PROJECTED_PERIOD: Period = { periodId: "period-2", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
+	const PROJECTED_PERIOD: Period = { periodId: "period-2", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2, scenario: "Base" as const };
 
 	beforeEach(() => {
 		useDraftStore.setState({
@@ -724,8 +724,8 @@ describe("financialGridColumnBuilder: LBO Sponsor IRR via IRR(MOIC)", () => {
 	});
 
 	it("SPONSOR_IRR computes IRR(MOIC) using the holding period derived from period dates", () => {
-		const entryPeriod: Period = { periodId: "p0", spreadId: "s1", label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
-		const exitPeriod: Period = { periodId: "p5", spreadId: "s1", label: "Year 5", endDate: "2029-12-31", periodType: "Projected", sequence: 2 };
+		const entryPeriod: Period = { periodId: "p0", spreadId: "s1", label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
+		const exitPeriod: Period = { periodId: "p5", spreadId: "s1", label: "Year 5", endDate: "2029-12-31", periodType: "Projected", sequence: 2, scenario: "Base" as const };
 
 		// Bottom-level inputs for the full LBO_ReturnsWaterfall chain: ENTERPRISE_VAL
 		// (EXIT_EBITDA * EXIT_MULTIPLE) minus NET_DEBT (LESS_TOTAL_DEBT - PLUS_CASH,
@@ -764,7 +764,7 @@ describe("financialGridColumnBuilder: LBO Sponsor IRR via IRR(MOIC)", () => {
 	});
 
 	it("SPONSOR_IRR resolves to null (not NaN) when only one period exists — no holding period to annualize over", () => {
-		const onlyPeriod: Period = { periodId: "p0", spreadId: "s1", label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
+		const onlyPeriod: Period = { periodId: "p0", spreadId: "s1", label: "Year 0", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
 		seedCellForPeriod(onlyPeriod, "EXIT_EBITDA", 3_600_000);
 		seedCellForPeriod(onlyPeriod, "EXIT_MULTIPLE", 10);
 		seedCellForPeriod(onlyPeriod, "PLUS_CASH", 2_000_000);

@@ -33,6 +33,7 @@ describe("keyboardNavigationUtils", () => {
 		periodType: "Historical",
 		spreadId: "S1",
 		endDate: "2024-01-31",
+		scenario: "Base",
 		...overrides,
 	});
 

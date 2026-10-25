@@ -165,8 +165,8 @@ describe("financialSaveCoordinator: projected values save exactly like manually 
 	});
 
 	it("a projected cell's value, once written via setCellValue (the same path the live-recompute hook uses), is included in the save plan as an ordinary LineValueChange", () => {
-		const historical: Period = { periodId: "period-hist", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
-		const projected: Period = { periodId: "period-proj", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
+		const historical: Period = { periodId: "period-hist", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
+		const projected: Period = { periodId: "period-proj", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2, scenario: "Base" as const };
 		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
 
 		// Simulate the live-recompute hook's write path directly (no React

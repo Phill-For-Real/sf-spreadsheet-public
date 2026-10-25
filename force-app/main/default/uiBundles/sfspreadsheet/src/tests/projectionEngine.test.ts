@@ -11,11 +11,11 @@ import {
 } from "../editing/projectionEngine";
 import type { Period } from "../types/financialSpread";
 
-const FY2023: Period = { periodId: "p-2023", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1 };
-const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 2 };
-const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 3 };
-const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 4 };
-const FY2027: Period = { periodId: "p-2027", spreadId: "spread-1", label: "FY2027", endDate: "2027-12-31", periodType: "Projected", sequence: 5 };
+const FY2023: Period = { periodId: "p-2023", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
+const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 2, scenario: "Base" as const };
+const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 3, scenario: "Base" as const };
+const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 4, scenario: "Base" as const };
+const FY2027: Period = { periodId: "p-2027", spreadId: "spread-1", label: "FY2027", endDate: "2027-12-31", periodType: "Projected", sequence: 5, scenario: "Base" as const };
 
 const ALL_PERIODS = [FY2023, FY2024, FY2025, FY2026, FY2027];
 
@@ -157,5 +157,35 @@ describe("projectionEngine: computeAllProjectedValues", () => {
 		const secondPass = computeAllProjectedValues(reversed, driverCodes, ASSUMPTIONS, getActualValue);
 
 		expect(secondPass).toEqual(firstPass);
+	});
+
+	it("documents that the caller MUST pre-filter periods to one scenario — mixing scenarios in the input corrupts the sequence-order 'previous period' chain (regression: FinancialStatementWorkbench.tsx originally passed the full unfiltered, multi-scenario `periods` into useProjectionRecompute instead of the scenario-filtered list)", () => {
+		const baseHistorical: Period = { periodId: "base-h", spreadId: "s1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" };
+		const baseProjected: Period = { periodId: "base-p", spreadId: "s1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2, scenario: "Base" };
+		// A cloned Downside scenario carries the SAME sequence numbers as Base (cloneScenario copies
+		// Sequence__c verbatim), by design — each scenario's own periods are 1..N independently.
+		const downHistorical: Period = { periodId: "down-h", spreadId: "s1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Downside" };
+		const downProjected: Period = { periodId: "down-p", spreadId: "s1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2, scenario: "Downside" };
+
+		const actuals: Record<string, number> = { "base-h": 1_000_000, "down-h": 850_000 };
+		const getActual = (periodId: string) => actuals[periodId] ?? null;
+		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: null, opexGrowthPercent: null };
+		const driverCodes = new Set(["NET_REVENUE"]);
+
+		// Each scenario's own periods, evaluated independently, chain correctly:
+		const baseOnly = computeAllProjectedValues([baseHistorical, baseProjected], driverCodes, assumptions, getActual);
+		const downOnly = computeAllProjectedValues([downHistorical, downProjected], driverCodes, assumptions, getActual);
+		expect(baseOnly.find((r) => r.periodId === "base-p")?.value).toBe(1_100_000); // 1,000,000 * 1.10
+		expect(downOnly.find((r) => r.periodId === "down-p")?.value).toBe(935_000); // 850,000 * 1.10
+
+		// The SAME periods, passed in together unfiltered, cross-contaminate: "previous period" is
+		// found by array index after sorting by sequence alone, so a Base and a Downside period
+		// sharing a sequence number end up adjacent, and each one's projection chains off whichever
+		// period landed immediately before it in that mixed array — not its own scenario's actual.
+		const mixed = computeAllProjectedValues([baseHistorical, baseProjected, downHistorical, downProjected], driverCodes, assumptions, getActual);
+		const basePInMixed = mixed.find((r) => r.periodId === "base-p")?.value;
+		const downPInMixed = mixed.find((r) => r.periodId === "down-p")?.value;
+		expect(basePInMixed).not.toBe(1_100_000);
+		expect(downPInMixed).not.toBe(935_000);
 	});
 });

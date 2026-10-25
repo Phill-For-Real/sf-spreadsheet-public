@@ -29,9 +29,10 @@ import { useProjectionRecompute } from "../../hooks/useProjectionRecompute";
 import { financialLineValueRegistry } from "../../editing/financialLineValueRegistry";
 import { saveFinancialChanges } from "../../editing/financialSaveCoordinator";
 import { AssumptionsPanel } from "./AssumptionsPanel";
+import { ScenarioComparison } from "../../components/financialSpreads/ScenarioComparison";
 import { narrowStatementTypesByCategory } from "../../data/financialSpread/statementTypeNarrowing";
 import type { FieldMetadata } from "../../types/record";
-import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, Scenario, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
 
 const FINANCIAL_LINE_VALUE_OBJECT = "Financial_Line_Value__c";
 
@@ -78,8 +79,6 @@ export default function FinancialStatementWorkbench() {
 	const [assumptions, setAssumptions] = useState<FinancialAssumptions | null>(null);
 	const [savingAssumptions, setSavingAssumptions] = useState(false);
 
-	const hasProjectedPeriod = periods.some((p) => p.periodType === "Projected");
-
 	/**
 	 * Common-size ("vertical") analysis toggle — purely a display-layer
 	 * concern threaded down to FinancialStatementGrid/buildPeriodColumn (see
@@ -101,6 +100,13 @@ export default function FinancialStatementWorkbench() {
 	 * formatted cells, not to ratios or percentages.
 	 */
 	const [valueScale, setValueScale] = useState<"actual" | "thousands" | "millions">("actual");
+
+	// Scenario selection and management
+	const [selectedScenario, setSelectedScenario] = useState<Scenario>("Base");
+	const [showScenarioComparison, setShowScenarioComparison] = useState(false);
+	const [newScenarioOpen, setNewScenarioOpen] = useState(false);
+	const [scenarioToCreate, setScenarioToCreate] = useState<Scenario>("Downside");
+	const [creatingScenario, setCreatingScenario] = useState(false);
 
 	// "Delete period" confirmation — a period delete is irreversible (it
 	// cascades to every Financial_Line_Value__c cell under it via
@@ -218,14 +224,32 @@ export default function FinancialStatementWorkbench() {
 	const save = useCallback(() => saveFinancialChanges(repository), [repository]);
 	const { status: saveStatus, message: saveMessage, flushNow } = useAutosave({ draftCount: modifiedRecordCount, save });
 
+	// Filter periods by selected scenario — MUST happen before
+	// useProjectionRecompute below, since periods from every scenario share
+	// the same Sequence__c space (cloneScenario copies it verbatim from
+	// Base). Passing the full unfiltered `periods` into projectionEngine.ts's
+	// sequence-order "previous period" lookup would walk across scenario
+	// boundaries and chain a Downside/Stress/Upside projection off a
+	// different scenario's actual value — see this file's own PR history
+	// for the regression test that caught this.
+	const filteredPeriods = useMemo(() => periods.filter((p) => p.scenario === selectedScenario), [periods, selectedScenario]);
+	const hasProjectedPeriod = filteredPeriods.some((p) => p.periodType === "Projected");
+
 	// Live-recomputes every Revenue/COGS/OpEx cell on every Projected period
 	// and writes the result into the draft store (see this hook's header
 	// comment) — runs across every loaded statement template at once since a
 	// spread can render multiple grids (Income Statement + Balance Sheet) and
 	// the projection drivers only ever apply to whichever template actually
-	// has those codes.
+	// has those codes. Scoped to the selected scenario's own periods only
+	// (filteredPeriods, not periods) — see the comment above filteredPeriods.
 	const allTemplateRows = useMemo(() => Object.values(templatesByStatementType).flat(), [templatesByStatementType]);
-	useProjectionRecompute(periods, allTemplateRows, assumptions);
+	useProjectionRecompute(filteredPeriods, allTemplateRows, assumptions);
+
+	// Get list of scenarios that have periods
+	const availableScenarios = useMemo(() => {
+		const scenarioSet = new Set(periods.map((p) => p.scenario));
+		return Array.from(scenarioSet).sort() as Scenario[];
+	}, [periods]);
 
 	const handleBack = useCallback(() => {
 		flushNow();
@@ -234,12 +258,19 @@ export default function FinancialStatementWorkbench() {
 
 	const handleCreatePeriod = async () => {
 		if (!spreadId || !newPeriodLabel.trim() || !newPeriodEndDate) return;
-		const sequence = periods.length > 0 ? Math.max(...periods.map((p) => p.sequence)) + 1 : 1;
+		// Scoped to the currently-viewed scenario's own periods — both for the
+		// new sequence number (each scenario tracks its own 1..N sequence,
+		// same as it does right after cloning) and for which scenario the new
+		// period actually belongs to (a manually-added period must land in
+		// whichever scenario the user is looking at, not silently default to
+		// Base while viewing Downside/Stress/Upside).
+		const sequence = filteredPeriods.length > 0 ? Math.max(...filteredPeriods.map((p) => p.sequence)) + 1 : 1;
 		await repository.createPeriod(spreadId, {
 			label: newPeriodLabel.trim(),
 			endDate: newPeriodEndDate,
 			periodType: newPeriodType,
 			sequence,
+			scenario: selectedScenario,
 		});
 		setNewPeriodOpen(false);
 		setNewPeriodLabel("");
@@ -290,6 +321,24 @@ export default function FinancialStatementWorkbench() {
 		},
 		[repository, spreadId, assumptions],
 	);
+
+	const handleCreateScenario = async () => {
+		if (!spreadId) return;
+		setCreatingScenario(true);
+		setError(null);
+		try {
+			await repository.cloneScenario(spreadId, scenarioToCreate);
+			setNewScenarioOpen(false);
+			setScenarioToCreate("Downside");
+			// Switch to the newly-created scenario so user sees it immediately
+			setSelectedScenario(scenarioToCreate);
+			await loadAll();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to create scenario.");
+		} finally {
+			setCreatingScenario(false);
+		}
+	};
 
 	const resetConsolidationDialog = () => {
 		setConsolidationOpen(false);
@@ -381,6 +430,31 @@ export default function FinancialStatementWorkbench() {
 							</SelectContent>
 						</Select>
 					</div>
+					<div className="flex items-center gap-2 pr-2">
+						<Label htmlFor="scenario-select" className="text-sm font-normal text-gray-700">
+							Scenario:
+						</Label>
+						<Select value={selectedScenario} onValueChange={(v) => setSelectedScenario(v as Scenario)}>
+							<SelectTrigger id="scenario-select" className="w-32">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="Base">Base</SelectItem>
+								<SelectItem value="Downside">Downside</SelectItem>
+								<SelectItem value="Stress">Stress</SelectItem>
+								<SelectItem value="Upside">Upside</SelectItem>
+							</SelectContent>
+						</Select>
+					</div>
+					{availableScenarios.length > 1 && (
+						<Button variant="outline" size="sm" onClick={() => setShowScenarioComparison(!showScenarioComparison)}>
+							Compare
+						</Button>
+					)}
+					<Button variant="outline" size="sm" onClick={() => setNewScenarioOpen(true)} disabled={isConsolidatedParent}>
+						<Plus className="size-4" />
+						Add Scenario
+					</Button>
 					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo">
 						<Undo2 className="size-4" />
 					</Button>
@@ -447,9 +521,15 @@ export default function FinancialStatementWorkbench() {
 				</div>
 			)}
 
-			{periods.length === 0 && !error && (
+			{filteredPeriods.length === 0 && !error && (
 				<div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-					No periods yet. Use "Add Period" to get started.
+					No periods yet in {selectedScenario} scenario. Use "Add Period" or "Add Scenario" to get started.
+				</div>
+			)}
+
+			{showScenarioComparison && availableScenarios.length > 1 && (
+				<div className="px-4 pt-3">
+					<ScenarioComparison periods={periods} templates={templatesByStatementType} valueScale={valueScale} />
 				</div>
 			)}
 
@@ -459,7 +539,7 @@ export default function FinancialStatementWorkbench() {
 						key={statementType}
 						statementType={statementType}
 						templateRows={templateRows}
-						periods={periods}
+						periods={filteredPeriods}
 						loading={loading}
 						templatesByStatementType={templatesByStatementType}
 						readOnly={isConsolidatedParent}
@@ -571,6 +651,39 @@ export default function FinancialStatementWorkbench() {
 						</Button>
 						<Button variant="destructive" onClick={() => void handleConfirmDeletePeriod()} disabled={deletingPeriod}>
 							{deletingPeriod ? "Deleting…" : "Delete Period"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog open={newScenarioOpen} onOpenChange={setNewScenarioOpen}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Add scenario</DialogTitle>
+						<DialogDescription>
+							Select a scenario to create. The Base scenario's periods and values will be cloned to the new scenario as a starting point.
+						</DialogDescription>
+					</DialogHeader>
+					<div className="space-y-3">
+						<Select value={scenarioToCreate} onValueChange={(v) => setScenarioToCreate(v as Scenario)}>
+							<SelectTrigger>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{(["Downside", "Stress", "Upside"] as Scenario[]).map((scenario) => (
+									<SelectItem key={scenario} value={scenario}>
+										{scenario}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setNewScenarioOpen(false)}>
+							Cancel
+						</Button>
+						<Button onClick={() => void handleCreateScenario()} disabled={creatingScenario}>
+							{creatingScenario ? "Creating…" : "Create Scenario"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>
