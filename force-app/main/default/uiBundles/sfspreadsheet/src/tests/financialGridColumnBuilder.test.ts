@@ -17,6 +17,8 @@ import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator
 import {
 	BALANCE_SHEET_TEMPLATE,
 	BORROWING_BASE_CERTIFICATE_TEMPLATE,
+	ABL_NOLV_WATERFALL_TEMPLATE,
+	CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE,
 	INCOME_STATEMENT_TEMPLATE,
 	KEY_RATIOS_TEMPLATE,
 	LBO_DEBT_SCHEDULE_TEMPLATE,
@@ -708,6 +710,36 @@ describe("financialGridColumnBuilder: PERCENT_RATE_CODES display formatting", ()
 		const col = buildPeriodColumn(PERIOD, LBO_RETURNS_WATERFALL_TEMPLATE, "LBO_ReturnsWaterfall", false);
 		const row = findRow("MOIC", LBO_RETURNS_WATERFALL_TEMPLATE);
 		expect(formatValue(col, row, 22.4)).toBe("22.40x");
+	});
+
+	it("formats ABL_NOLV_Waterfall OLV_RAW_PCT as a percent (80.0%)", () => {
+		const col = buildPeriodColumn(PERIOD, ABL_NOLV_WATERFALL_TEMPLATE, "ABL_NOLV_Waterfall", false);
+		const row = findRow("OLV_RAW_PCT", ABL_NOLV_WATERFALL_TEMPLATE);
+		expect(formatValue(col, row, 0.80)).toBe("80.0%");
+	});
+
+	it("formats ABL_NOLV_Waterfall NOLV_FG_PCT as a percent (65.0%)", () => {
+		const col = buildPeriodColumn(PERIOD, ABL_NOLV_WATERFALL_TEMPLATE, "ABL_NOLV_Waterfall", false);
+		const row = findRow("NOLV_FG_PCT", ABL_NOLV_WATERFALL_TEMPLATE);
+		expect(formatValue(col, row, 0.65)).toBe("65.0%");
+	});
+
+	it("formats ABL_NOLV_Waterfall AUCTIONEER_FEE_PCT as a percent (5.0%)", () => {
+		const col = buildPeriodColumn(PERIOD, ABL_NOLV_WATERFALL_TEMPLATE, "ABL_NOLV_Waterfall", false);
+		const row = findRow("AUCTIONEER_FEE_PCT", ABL_NOLV_WATERFALL_TEMPLATE);
+		expect(formatValue(col, row, 0.05)).toBe("5.0%");
+	});
+
+	it("formats CRE_Construction_Drawdown RETAIN_RATE as a percent (10.0%)", () => {
+		const col = buildPeriodColumn(PERIOD, CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE, "CRE_Construction_Drawdown", false);
+		const row = findRow("RETAIN_RATE", CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE);
+		expect(formatValue(col, row, 0.10)).toBe("10.0%");
+	});
+
+	it("formats a null OLV_RAW_PCT as '—', not '$0.00'", () => {
+		const col = buildPeriodColumn(PERIOD, ABL_NOLV_WATERFALL_TEMPLATE, "ABL_NOLV_Waterfall", false);
+		const row = findRow("OLV_RAW_PCT", ABL_NOLV_WATERFALL_TEMPLATE);
+		expect(formatValue(col, row, null)).toBe("—");
 	});
 });
 
