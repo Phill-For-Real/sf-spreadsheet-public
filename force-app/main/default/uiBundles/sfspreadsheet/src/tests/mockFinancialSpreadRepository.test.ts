@@ -41,18 +41,21 @@ describe("MockFinancialSpreadRepository: line item templates", () => {
 });
 
 describe("MockFinancialSpreadRepository: spreads, periods, and seeded demo data", () => {
-	it("seeds demo spreads (Business and LBO Waterfall) for the first mock Account", async () => {
+	it("seeds demo spreads (Business, LBO Waterfall, and ABL NOLV Waterfall) for the first mock Account", async () => {
 		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
 		const demoAccount = repo.accounts[0];
 
 		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: demoAccount.id });
-		expect(spreads).toHaveLength(2);
+		expect(spreads).toHaveLength(3);
 
 		const businessSpread = spreads.find((s) => s.statementCategory === "Business");
 		expect(businessSpread).toBeDefined();
 
 		const lboSpread = spreads.find((s) => s.statementCategory === "Leveraged_Buyout");
 		expect(lboSpread).toBeDefined();
+
+		const ablSpread = spreads.find((s) => s.statementCategory === "Asset_Based_Lending");
+		expect(ablSpread).toBeDefined();
 
 		// Verify Business spread has data
 		const businessData = await repo.loadSpread(businessSpread!.spreadId);
@@ -447,5 +450,48 @@ describe("MockFinancialSpreadRepository: CRE_NOI_Statement template for Location
 		const loaded = await repo.loadSpread(spread.spreadId);
 		expect(loaded.values).toHaveLength(4);
 		expect(loaded.values.some((v) => v.lineItemCode === "REV_GPR" && v.value === 500_000)).toBe(true);
+	});
+});
+
+describe("MockFinancialSpreadRepository: linked Asset integration", () => {
+	it("seeds an ABL NOLV Waterfall demo spread with a linked Asset for the first Account", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const demoAccount = repo.accounts[0];
+
+		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: demoAccount.id });
+		const ablSpread = spreads.find((s) => s.statementCategory === "Asset_Based_Lending");
+		expect(ablSpread).toBeDefined();
+		expect(ablSpread?.label).toContain("ABL NOLV Waterfall");
+	});
+
+	it("getLinkedAsset returns the linked Asset for an ABL spread with one linked", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const demoAccount = repo.accounts[0];
+
+		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: demoAccount.id });
+		const ablSpread = spreads.find((s) => s.statementCategory === "Asset_Based_Lending");
+		expect(ablSpread).toBeDefined();
+
+		const asset = await repo.getLinkedAsset(ablSpread!.spreadId);
+		expect(asset).not.toBeNull();
+		expect(asset?.assetId).toBeDefined();
+		expect(asset?.name).toBeDefined();
+		expect(typeof asset?.name).toBe("string");
+		expect(asset?.fields?.Status).not.toBeUndefined();
+	});
+
+	it("getLinkedAsset returns null for a spread with no linked Asset", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+
+		const newSpread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "No Asset", statementCategory: "Business" });
+		const asset = await repo.getLinkedAsset(newSpread.spreadId);
+		expect(asset).toBeNull();
+	});
+
+	it("getLinkedAsset returns null for a non-existent spread", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const asset = await repo.getLinkedAsset("__does_not_exist__");
+		expect(asset).toBeNull();
 	});
 });

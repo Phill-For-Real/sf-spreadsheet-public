@@ -9,6 +9,7 @@ import type {
 	LineValueChange,
 	LineValueSaveFailure,
 	LineValueSaveResult,
+	LinkedAsset,
 	NewPeriodInput,
 	NewSpreadInput,
 	Period,
@@ -47,6 +48,7 @@ import LIST_CONSOLIDATION_CANDIDATES from "../graphql/financialSpread/listConsol
 import GET_ACCOUNT_BY_ID from "../graphql/financialSpread/getAccountById.graphql?raw";
 import GET_CONTACT_BY_ID from "../graphql/financialSpread/getContactById.graphql?raw";
 import GET_LOCATION_BY_ID from "../graphql/financialSpread/getLocationById.graphql?raw";
+import GET_ASSET_BY_ID from "../graphql/financialSpread/getAssetById.graphql?raw";
 
 /** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
 const MUTATION_BATCH_SIZE = 20;
@@ -112,6 +114,34 @@ interface LocationDetailsResponse {
 								Addresses?: {
 									edges: ({ node: { Id: string; Address?: { Street?: { value?: string | null } | null; City?: { value?: string | null } | null; State?: { value?: string | null } | null; PostalCode?: { value?: string | null } | null } | null } } | null)[] | null;
 								} | null;
+							};
+					  } | null)[]
+					| null;
+			} | null;
+		};
+	};
+}
+
+interface SpreadDetailsResponse {
+	uiapi: {
+		query: {
+			Financial_Spread__c: { edges: ({ node: SpreadNode & { Primary_Asset__c?: { value?: string | null } | null } } | null)[] | null } | null;
+		};
+	};
+}
+
+interface AssetDetailsResponse {
+	uiapi: {
+		query: {
+			Asset: {
+				edges:
+					| ({
+							node: {
+								Id: string;
+								Name?: { value?: string | null } | null;
+								Description?: { value?: string | null } | null;
+								Status?: { value?: string | null } | null;
+								SerialNumber?: { value?: string | null } | null;
 							};
 					  } | null)[]
 					| null;
@@ -565,5 +595,35 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 		}
 
 		return { periodsCreated, valuesCloned };
+	}
+
+	async getLinkedAsset(spreadId: string): Promise<LinkedAsset | null> {
+		const sdk = await createDataSDK();
+
+		// First, get the spread to retrieve the Primary_Asset__c ID
+		const spreadResponse = await sdk.graphql?.<SpreadDetailsResponse>(GET_SPREAD_BY_ID, { spreadId });
+		if (!spreadResponse || spreadResponse.errors?.length) return null;
+		const edges = spreadResponse.data?.uiapi?.query?.Financial_Spread__c?.edges ?? [];
+		const spreadNode = edges[0]?.node;
+		if (!spreadNode || !spreadNode.Primary_Asset__c?.value) return null;
+
+		const assetId = spreadNode.Primary_Asset__c.value;
+
+		// Now fetch the Asset details
+		const assetResponse = await sdk.graphql?.<AssetDetailsResponse>(GET_ASSET_BY_ID, { id: assetId });
+		if (!assetResponse || assetResponse.errors?.length) return null;
+		const assetEdges = assetResponse.data?.uiapi?.query?.Asset?.edges ?? [];
+		const assetNode = assetEdges[0]?.node;
+		if (!assetNode) return null;
+
+		return {
+			assetId: assetNode.Id,
+			name: assetNode.Name?.value ?? assetNode.Id,
+			description: assetNode.Description?.value ?? null,
+			fields: {
+				Status: assetNode.Status?.value ?? null,
+				SerialNumber: assetNode.SerialNumber?.value ?? null,
+			},
+		};
 	}
 }

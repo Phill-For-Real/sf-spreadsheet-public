@@ -81,6 +81,11 @@
         <editable>true</editable>
     </fieldPermissions>
     <fieldPermissions>
+        <field>Financial_Spread__c.Primary_Asset__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
         <field>Financial_Spread__c.Statement_Category__c</field>
         <readable>true</readable>
         <editable>true</editable>

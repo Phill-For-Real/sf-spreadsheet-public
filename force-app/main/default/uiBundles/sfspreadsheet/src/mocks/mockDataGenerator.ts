@@ -93,3 +93,43 @@ export function generateMockAccounts(count: number, seed = 42, now: number = Dat
 	}
 	return accounts;
 }
+
+const ASSET_NAMES = [
+	"Inventory - Raw Materials Lot A",
+	"Equipment - CNC Machine",
+	"Inventory - Work in Progress",
+	"Inventory - Finished Goods Warehouse",
+	"Equipment - Forklift Fleet",
+	"Machinery - Assembly Line",
+	"Equipment - Packaging System",
+	"Inventory - Component Stock",
+	"Equipment - Testing Lab",
+	"Inventory - Distribution Center Stock",
+];
+
+const ASSET_STATUSES = ["Active", "Inactive", "In Repair", "Disposed", "Transferred"];
+
+export interface MockAsset {
+	id: string;
+	name: string;
+	description: string;
+	status: string;
+	lastModifiedDate: string;
+}
+
+export function generateMockAssets(count: number, seed = 123, now: number = Date.now()): MockAsset[] {
+	const rand = mulberry32(seed);
+	const assets: MockAsset[] = [];
+	for (let i = 1; i <= count; i++) {
+		const assetName = pick(rand, ASSET_NAMES);
+		const description = `${assetName} - purchased for collateral evaluation in ABL underwriting. Serial/reference tracking for OLV/NOLV assessment.`;
+		assets.push({
+			id: mockId("02pMOCK", i),
+			name: `${assetName} (${String.fromCharCode(65 + (i % 26))})`,
+			description,
+			status: pick(rand, ASSET_STATUSES),
+			lastModifiedDate: new Date(now - Math.floor(rand() * 60) * 86_400_000).toISOString(),
+		});
+	}
+	return assets;
+}

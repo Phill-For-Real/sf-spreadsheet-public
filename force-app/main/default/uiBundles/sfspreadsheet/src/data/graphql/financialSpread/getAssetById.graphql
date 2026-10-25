@@ -1,0 +1,25 @@
+query GetAssetById($id: ID!) {
+  uiapi {
+    query {
+      Asset(where: { Id: { eq: $id } }) {
+        edges {
+          node {
+            Id
+            Name {
+              value
+            }
+            Description {
+              value
+            }
+            Status {
+              value
+            }
+            SerialNumber {
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}
