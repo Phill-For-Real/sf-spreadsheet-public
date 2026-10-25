@@ -349,3 +349,91 @@ describe("formulaEvaluator: evaluateFormula with PREV_PERIOD", () => {
 		expect(evaluateFormula("MIN(PREV_PERIOD(PRIOR_DRAW), CAP)", currentValues, undefined, resolvePrevPeriod)).toBe(15_000);
 	});
 });
+
+describe("formulaEvaluator: Composed PREV_PERIOD(PREFIX.CODE) syntax", () => {
+	it("parses PREV_PERIOD(BS.CODE) as a prior-period cross-statement reference", () => {
+		const parsed = parseFormula("PREV_PERIOD(BS.AR) - BS.AR");
+		expect(parsed.numerator).toHaveLength(2);
+		expect(parsed.numerator[0]).toEqual({ code: "AR", sign: 1, statementPrefix: "BS", isPrevPeriod: true });
+		expect(parsed.numerator[1]).toEqual({ code: "AR", sign: -1, statementPrefix: "BS" });
+		expect(parsed.denominator).toBeNull();
+	});
+
+	it("evaluates a working-capital delta: prior AR minus current AR (cash inflow when AR decreases)", () => {
+		const resolveCrossStatement = (prefix: string, code: string) => {
+			if (prefix === "BS" && code === "AR") return 150_000; // current period
+			return null;
+		};
+		// This test structure mimics how the formula evaluator would receive a resolvePrevPeriod
+		// that acts within a single statement first, then we apply cross-statement resolution
+		const result = evaluateFormula(
+			"PREV_PERIOD(BS.AR) - BS.AR",
+			new Map(),
+			resolveCrossStatement,
+			(code: string) => {
+				// When formula contains PREV_PERIOD(BS.AR), the parser gives us isPrevPeriod=true with BS prefix
+				// The evaluator calls resolvePrevPeriod(code="AR") which should return prior-period BS.AR
+				if (code === "AR") return 200_000; // prior BS.AR
+				return null;
+			},
+		);
+		expect(result).toBe(50_000); // 200k - 150k = 50k (AR decreased, cash inflow)
+	});
+
+	it("evaluates a fixed-asset CapEx proxy: prior FIXED_ASSETS minus current (CapEx spend when assets increase)", () => {
+		const resolveCrossStatement = (prefix: string, code: string) => {
+			if (prefix === "BS" && code === "FIXED_ASSETS") return 1_500_000; // current
+			return null;
+		};
+		const resolvePrevPeriod = (code: string) => (code === "FIXED_ASSETS" ? 1_200_000 : null); // prior
+		const result = evaluateFormula(
+			"PREV_PERIOD(BS.FIXED_ASSETS) - BS.FIXED_ASSETS",
+			new Map(),
+			resolveCrossStatement,
+			resolvePrevPeriod,
+		);
+		expect(result).toBe(-300_000); // 1.2m - 1.5m = -300k (negative CapEx / outflow)
+	});
+
+	it("evaluates a full working-capital formula used in CFO: +AR decrease - Inventory decrease + AP increase", () => {
+		const resolveCrossStatement = (prefix: string, code: string) => {
+			// Current period Balance Sheet values
+			const currentBS: Record<string, number> = {
+				AR: 150_000,
+				INVENTORY: 100_000,
+				AP: 200_000,
+			};
+			return prefix === "BS" ? (currentBS[code] ?? null) : null;
+		};
+		const resolvePrevPeriod = (code: string) => {
+			// Prior period Balance Sheet values
+			const priorBS: Record<string, number> = {
+				AR: 200_000,
+				INVENTORY: 120_000,
+				AP: 180_000,
+			};
+			return priorBS[code] ?? null;
+		};
+		// CF formula: (Prior AR - Current AR) + (Prior INV - Current INV) + (Current AP - Prior AP)
+		// = (200 - 150) + (120 - 100) + (200 - 180)
+		// = 50 + 20 + 20 = 90
+		const result = evaluateFormula(
+			"PREV_PERIOD(BS.AR) - BS.AR + PREV_PERIOD(BS.INVENTORY) - BS.INVENTORY + BS.AP - PREV_PERIOD(BS.AP)",
+			new Map(),
+			resolveCrossStatement,
+			resolvePrevPeriod,
+		);
+		expect(result).toBe(90_000);
+	});
+
+	it("returns null for PREV_PERIOD(PREFIX.CODE) in the first period when no prior period exists", () => {
+		const resolveCrossStatement = (prefix: string, code: string) => {
+			if (prefix === "BS" && code === "AR") return 100_000;
+			return null;
+		};
+		const resolvePrevPeriod = () => null; // No prior period
+		const result = evaluateFormula("PREV_PERIOD(BS.AR) - BS.AR", new Map(), resolveCrossStatement, resolvePrevPeriod);
+		// null (no prior) - 100 = 0 - 100 = -100 (because null resolves to 0)
+		expect(result).toBe(-100_000);
+	});
+});

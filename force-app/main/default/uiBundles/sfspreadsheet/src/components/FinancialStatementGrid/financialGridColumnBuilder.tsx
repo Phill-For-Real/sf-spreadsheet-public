@@ -30,6 +30,7 @@ export const STATEMENT_PREFIXES: Record<string, string> = {
 	IS: "IncomeStatement",
 	BS: "BalanceSheet",
 	PFS: "PersonalFinancialStatement",
+	CF: "CashFlowStatement",
 	KR: "KeyRatios",
 	LBO: "LBO_CashFlow",
 	LBO_DS: "LBO_DebtSchedule",
@@ -224,19 +225,25 @@ export function evaluateRowForPeriod(
 				: getRowValueForPeriod(period, otherRow.code);
 		};
 
-		const resolvePrevPeriod = (code: string): number | null => {
+		const resolvePrevPeriod = (code: string, statementPrefix: string | null): number | null => {
 			// Find the prior period (one with a lower sequence number)
 			const periodIndex = allPeriods.findIndex((p) => p.periodId === period.periodId);
 			if (periodIndex <= 0) return null; // No prior period
 			const priorPeriod = allPeriods[periodIndex - 1];
 
-			// Find the row in the current template
-			const targetRow = allRows.find((r) => r.code === code);
+			// A bare PREV_PERIOD(CODE) means "this statement's own row, prior
+			// period"; a PREV_PERIOD(PREFIX.CODE) means "the OTHER statement's
+			// row, prior period" — resolved against that statement's own rows,
+			// the same way resolveCrossStatement resolves the current period,
+			// not against allRows (this statement), which would never contain it.
+			const targetRows = statementPrefix === null ? allRows : templatesByStatementType[STATEMENT_PREFIXES[statementPrefix]];
+			if (!targetRows) return null;
+			const targetRow = targetRows.find((r) => r.code === code);
 			if (!targetRow) return null;
 
 			// Evaluate recursively for calculated rows
 			return targetRow.isCalculated
-				? evaluateRowForPeriod(targetRow, priorPeriod, allRows, new Set(), templatesByStatementType, allPeriods)
+				? evaluateRowForPeriod(targetRow, priorPeriod, targetRows, new Set(), templatesByStatementType, allPeriods)
 				: getRowValueForPeriod(priorPeriod, code);
 		};
 
