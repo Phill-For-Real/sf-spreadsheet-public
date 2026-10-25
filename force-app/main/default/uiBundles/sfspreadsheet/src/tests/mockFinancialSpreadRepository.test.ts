@@ -2,31 +2,10 @@ import { describe, expect, it } from "vitest";
 import { MockFinancialSpreadRepository } from "../data/repositories/MockFinancialSpreadRepository";
 
 describe("MockFinancialSpreadRepository: subject-mapping-driven statement types", () => {
-	it("an Account subject without a loaded spread resolves to the Business statement types (Income Statement + Balance Sheet) plus Key Ratios", async () => {
+	it("an Account subject resolves to the full superset of statement types that could apply to any Account category — narrowing by category happens separately, in narrowStatementTypesByCategory", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Account");
-		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios"]);
-	});
-
-	it("an Account subject with a Leveraged_Buyout spread loaded resolves to only LBO statement types", async () => {
-		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
-		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: repo.accounts[0].id });
-		const lboSpread = spreads.find((s) => s.statementCategory === "Leveraged_Buyout");
-
-		// Load the LBO spread to set the current category context
-		await repo.getSpread(lboSpread!.spreadId);
-		const types = await repo.getApplicableStatementTypes("Account");
-		expect(types).toEqual(["LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall"]);
-	});
-
-	it("an Account subject with an Asset_Based_Lending spread loaded resolves to the Borrowing Base Certificate plus Key Ratios", async () => {
-		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
-		const account = repo.accounts[0];
-		const spread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "ABL Spread", statementCategory: "Asset_Based_Lending" });
-
-		await repo.getSpread(spread.spreadId);
-		const types = await repo.getApplicableStatementTypes("Account");
-		expect(types).toEqual(["KeyRatios", "BorrowingBaseCertificate"]);
+		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios", "LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall", "BorrowingBaseCertificate"]);
 	});
 
 	it("a Contact subject resolves to the Personal Financial Statement type plus Key Ratios", async () => {

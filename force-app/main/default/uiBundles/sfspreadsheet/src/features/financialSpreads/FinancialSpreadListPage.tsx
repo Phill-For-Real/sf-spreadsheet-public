@@ -30,6 +30,17 @@ type SubjectKind = "Account" | "Contact" | "Location";
 /** Category options for each subject kind. */
 type SpreadCategory = "Business" | "Guarantor" | "Leveraged_Buyout" | "Asset_Based_Lending" | "CRE_NOI" | "CRE_Construction_Drawdown";
 
+/** Which categories are valid for each subject kind, and in what order they're offered — also doubles as validation for a category arriving via a deep-link query param. */
+const CATEGORIES_BY_SUBJECT_KIND: Record<SubjectKind, SpreadCategory[]> = {
+	Account: ["Business", "Leveraged_Buyout", "Asset_Based_Lending"],
+	Contact: ["Guarantor"],
+	Location: ["CRE_NOI", "CRE_Construction_Drawdown"],
+};
+
+function defaultCategoryForKind(kind: SubjectKind): SpreadCategory {
+	return CATEGORIES_BY_SUBJECT_KIND[kind][0];
+}
+
 /**
  * Entry point for financial spreading: search for the subject being
  * underwritten (an Account for a business spread, a Contact for a
@@ -41,9 +52,12 @@ type SpreadCategory = "Business" | "Guarantor" | "Leveraged_Buyout" | "Asset_Bas
  * - ?objectApiName=Account&recordId=001... pre-selects the subject and skips search
  * - ?objectApiName=Contact&recordId=003...
  * - ?objectApiName=Location&recordId=a01...
+ * - ?objectApiName=Account&category=Leveraged_Buyout (no recordId) pre-selects the
+ *   subject kind and use-case category, but still requires a manual search — this is
+ *   what the Home page's use-case tiles link to, since there's no specific record yet.
  *
- * This allows external navigation (e.g., Quick Actions on record pages) to deep-link
- * directly to starting a spread for a specific record.
+ * This allows external navigation (e.g., a record's "Sheets" button, or a Home tile)
+ * to deep-link directly into starting/continuing a spread for a specific use case.
  */
 export default function FinancialSpreadListPage() {
 	const navigate = useNavigate();
@@ -61,6 +75,17 @@ export default function FinancialSpreadListPage() {
 	const [newSpreadLabel, setNewSpreadLabel] = useState("");
 	const [error, setError] = useState<string | null>(null);
 
+	// Category selection for Account and Location subjects.
+	// For Account: one of Business / Leveraged_Buyout / Asset_Based_Lending
+	// For Location: one of CRE_NOI / CRE_Construction_Drawdown
+	// For Contact: always Guarantor (no picker shown)
+	const [selectedCategory, setSelectedCategory] = useState<SpreadCategory>("Business");
+	// Set by a Home-tile-style deep link (?objectApiName=&category=, no recordId) so
+	// the category survives from "which use case did they click" through to the
+	// subject-search step, where handleSelectSubject would otherwise reset it to the
+	// generic per-kind default.
+	const [categoryFromDeepLink, setCategoryFromDeepLink] = useState<SpreadCategory | null>(null);
+
 	const [recentSpreads, setRecentSpreads] = useState<SpreadSummary[]>([]);
 	const [recentLoading, setRecentLoading] = useState(true);
 
@@ -73,6 +98,9 @@ export default function FinancialSpreadListPage() {
 	const [childCandidates, setChildCandidates] = useState<SpreadSummary[]>([]);
 	const [selectedChildSpreadIds, setSelectedChildSpreadIds] = useState<string[]>([]);
 	const [creatingSpread, setCreatingSpread] = useState(false);
+
+	/** How many consecutive FY periods (ending at the current year) to auto-create for the new spread — user-chosen instead of a hardcoded 3. */
+	const [yearCount, setYearCount] = useState(3);
 
 	const loadSpreadsForSubject = useCallback(
 		async (subject: SubjectRef) => {
@@ -90,39 +118,51 @@ export default function FinancialSpreadListPage() {
 		[repository],
 	);
 
-	// Handle deep-linking via URL query parameters (e.g., from global Quick Actions)
-	// objectApiName=Account&recordId=001... pre-selects that subject
+	// Handle deep-linking via URL query parameters.
+	// objectApiName=Account&recordId=001... pre-selects that specific record (used
+	// by the Account/Contact/Location "Sheets" WebLink buttons).
+	// objectApiName=Account&category=Leveraged_Buyout (no recordId) pre-selects the
+	// subject kind + category only, leaving the subject itself to be searched for
+	// manually (used by the Home page's use-case tiles).
 	useEffect(() => {
 		const objectApiName = searchParams.get("objectApiName");
 		const recordId = searchParams.get("recordId");
+		const category = searchParams.get("category");
 
-		if (objectApiName && recordId && isKnownSubjectObject(objectApiName)) {
-			const subject: SubjectRef = { objectApiName, recordId };
-			setSubjectKind(objectApiName as SubjectKind);
+		if (!objectApiName || !isKnownSubjectObject(objectApiName)) return;
+		const kind = objectApiName as SubjectKind;
+		setSubjectKind(kind);
 
-			// Look up the subject by Id (not by the name-search path, since
-			// recordId isn't a name the search queries' "like" filters can match)
-			// to get its display name without requiring the manual search step.
-			let cancelled = false;
-			void (async () => {
-				try {
-					const details = await repository.getSubjectDetails(subject);
-					if (!cancelled && details) {
-						setSelectedSubject({ subject, displayName: details.displayName });
-						setSearchTerm(details.displayName);
-						void loadSpreadsForSubject(subject);
-					}
-				} catch (err) {
-					if (!cancelled) {
-						setError(err instanceof Error ? err.message : "Failed to load pre-selected subject.");
-					}
-				}
-			})();
-
-			return () => {
-				cancelled = true;
-			};
+		if (category && (CATEGORIES_BY_SUBJECT_KIND[kind] as string[]).includes(category)) {
+			setCategoryFromDeepLink(category as SpreadCategory);
+			setSelectedCategory(category as SpreadCategory);
 		}
+
+		if (!recordId) return;
+		const subject: SubjectRef = { objectApiName, recordId };
+
+		// Look up the subject by Id (not by the name-search path, since
+		// recordId isn't a name the search queries' "like" filters can match)
+		// to get its display name without requiring the manual search step.
+		let cancelled = false;
+		void (async () => {
+			try {
+				const details = await repository.getSubjectDetails(subject);
+				if (!cancelled && details) {
+					setSelectedSubject({ subject, displayName: details.displayName });
+					setSearchTerm(details.displayName);
+					void loadSpreadsForSubject(subject);
+				}
+			} catch (err) {
+				if (!cancelled) {
+					setError(err instanceof Error ? err.message : "Failed to load pre-selected subject.");
+				}
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
 	}, [searchParams, repository, loadSpreadsForSubject]);
 
 	useEffect(() => {
@@ -140,12 +180,6 @@ export default function FinancialSpreadListPage() {
 			cancelled = true;
 		};
 	}, [repository]);
-
-	// Category selection for Account and Location subjects.
-	// For Account: one of Business / Leveraged_Buyout / Asset_Based_Lending
-	// For Location: one of CRE_NOI / CRE_Construction_Drawdown
-	// For Contact: always Guarantor (no picker shown)
-	const [selectedCategory, setSelectedCategory] = useState<SpreadCategory>("Business");
 
 	useEffect(() => {
 		let cancelled = false;
@@ -169,13 +203,14 @@ export default function FinancialSpreadListPage() {
 		setSelectedSubject(result);
 		setSearchResults([]);
 		setSearchTerm(result.displayName);
-		// Reset category picker to appropriate default for this subject kind
-		if (result.subject.objectApiName === "Contact") {
-			setSelectedCategory("Guarantor");
-		} else if (result.subject.objectApiName === "Location") {
-			setSelectedCategory("CRE_NOI");
+		// Prefer a category that arrived via a Home-tile deep link, if it's valid
+		// for this subject's kind; otherwise fall back to that kind's default.
+		const kind = result.subject.objectApiName as SubjectKind;
+		const categories = CATEGORIES_BY_SUBJECT_KIND[kind] as SpreadCategory[] | undefined;
+		if (categoryFromDeepLink && categories?.includes(categoryFromDeepLink)) {
+			setSelectedCategory(categoryFromDeepLink);
 		} else {
-			setSelectedCategory("Business");
+			setSelectedCategory(defaultCategoryForKind(kind));
 		}
 		void loadSpreadsForSubject(result.subject);
 	};
@@ -218,6 +253,7 @@ export default function FinancialSpreadListPage() {
 		setChildCandidates([]);
 		setSelectedChildSpreadIds([]);
 		setSelectedCategory("Business");
+		setYearCount(3);
 	};
 
 	const handleCreateSpread = async () => {
@@ -229,12 +265,12 @@ export default function FinancialSpreadListPage() {
 				label: newSpreadLabel.trim() || `${selectedSubject.displayName} - ${selectedCategory} Spread`,
 				statementCategory: selectedCategory,
 			});
-			// Auto-create 3 periods (current calendar year + 2 prior years) so the
-			// workbench has something to compare/project from immediately, without
-			// a separate manual "Add Period" step for the very first periods.
-			// Additional periods remain manual. Sequential awaits (not
-			// Promise.all) keep sequence/creation order deterministic.
-			for (const periodInput of buildInitialPeriodInputs()) {
+			// Auto-create yearCount periods (consecutive FY, ending at the current
+			// year) so the workbench has something to compare/project from
+			// immediately, without a separate manual "Add Period" step for the
+			// very first periods. Additional periods remain manual. Sequential
+			// awaits (not Promise.all) keep sequence/creation order deterministic.
+			for (const periodInput of buildInitialPeriodInputs(yearCount)) {
 				await repository.createPeriod(spread.spreadId, periodInput);
 			}
 
@@ -395,6 +431,24 @@ export default function FinancialSpreadListPage() {
 						placeholder="Spread label (optional)"
 					/>
 
+					<div className="space-y-2">
+						<Label htmlFor="year-count" className="text-sm font-medium">
+							Number of years
+						</Label>
+						<Select value={String(yearCount)} onValueChange={(v) => setYearCount(Number(v))}>
+							<SelectTrigger id="year-count">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{[1, 2, 3, 4, 5].map((count) => (
+									<SelectItem key={count} value={String(count)}>
+										{count} {count === 1 ? "year" : "years"}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+
 					{(isAccountSpread || isLocationSpread) && (
 						<div className="space-y-2">
 							<Label htmlFor="spread-category" className="text-sm font-medium">
@@ -420,12 +474,6 @@ export default function FinancialSpreadListPage() {
 									)}
 								</SelectContent>
 							</Select>
-							{isLocationSpread && (
-								<p className="text-xs text-muted-foreground">
-									Note: Both CRE use cases currently show all statement types. Category selection is documented for future narrowing
-									when per-Location category storage is added.
-								</p>
-							)}
 						</div>
 					)}
 

@@ -29,6 +29,7 @@ import { useProjectionRecompute } from "../../hooks/useProjectionRecompute";
 import { financialLineValueRegistry } from "../../editing/financialLineValueRegistry";
 import { saveFinancialChanges } from "../../editing/financialSaveCoordinator";
 import { AssumptionsPanel } from "./AssumptionsPanel";
+import { narrowStatementTypesByCategory } from "../../data/financialSpread/statementTypeNarrowing";
 import type { FieldMetadata } from "../../types/record";
 import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
 
@@ -91,7 +92,7 @@ export default function FinancialStatementWorkbench() {
 	const [isVerticalAnalysis, setIsVerticalAnalysis] = useState(false);
 
 	/** Shows/hides the read-only variance ($/%) columns between periods — purely a display-layer concern, same as isVerticalAnalysis above. */
-	const [isVariance, setIsVariance] = useState(true);
+	const [isVariance, setIsVariance] = useState(false);
 
 	/**
 	 * Scales currency display to thousands (K), millions (M), or actual (full precision).
@@ -195,8 +196,9 @@ export default function FinancialStatementWorkbench() {
 				]);
 				setSubjectDetails(details);
 
+				const applicableStatementTypes = narrowStatementTypesByCategory(statementTypes, subjectObjectApiName, spread.statementCategory);
 				const templates: Record<string, LineItemTemplateRow[]> = {};
-				for (const statementType of statementTypes) {
+				for (const statementType of applicableStatementTypes) {
 					templates[statementType] = await repository.getLineItemTemplate(statementType);
 				}
 				setTemplatesByStatementType(templates);

@@ -41,8 +41,6 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	locations: MockLocation[];
 	/** Period IDs that should simulate a Salesforce-side save failure, for testing partial-failure handling — mirrors MockRecordRepository's setFailingRecordIds. */
 	private failingPeriodLineItemPairs: Set<string> = new Set();
-	/** Tracks the most recently loaded spread's category, used for filtering statement types (see getApplicableStatementTypes). */
-	private currentSpreadCategory: string | null = null;
 
 	constructor(options: { accountCount?: number; seed?: number } = {}) {
 		const { accountCount = 20, seed = 42 } = options;
@@ -69,11 +67,7 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 
 	async getSpread(spreadId: string): Promise<SpreadSummary | null> {
 		await delay(SIMULATED_LATENCY_MS);
-		const spread = this.store.getSpread(spreadId) ?? null;
-		if (spread) {
-			this.currentSpreadCategory = spread.statementCategory;
-		}
-		return spread;
+		return this.store.getSpread(spreadId) ?? null;
 	}
 
 	async loadSpread(spreadId: string): Promise<{ periods: Period[]; values: LineValue[] }> {
@@ -89,27 +83,17 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		return { periods, values };
 	}
 
+	/**
+	 * Returns the full superset of statement types that COULD apply to this
+	 * subject object — category-based narrowing happens one layer up, in
+	 * FinancialStatementWorkbench.tsx's call to narrowStatementTypesByCategory,
+	 * identically for this mock repository and the real one (since
+	 * Spread_Subject_Mapping__mdt has no category field to narrow by at query
+	 * time either).
+	 */
 	async getApplicableStatementTypes(subjectObjectApiName: string): Promise<string[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		const allTypes = getMockApplicableStatementTypes(subjectObjectApiName);
-		if (subjectObjectApiName !== "Account") {
-			return allTypes;
-		}
-		// APPLICABLE_STATEMENT_TYPES_BY_SUBJECT's Account entry is the full
-		// superset of every category-specific statement type that could ever
-		// apply to an Account spread; narrow it here to just the ones relevant
-		// to this spread's own statementCategory, mirroring how the real
-		// Salesforce repository would narrow via Spread_Subject_Mapping__mdt's
-		// Statement_Category__c field at query time. KeyRatios and the
-		// traditional Income Statement/Balance Sheet pair are shown for every
-		// category except the ones that replace them entirely (LBO, ABL).
-		if (this.currentSpreadCategory === "Leveraged_Buyout") {
-			return allTypes.filter((t) => t.startsWith("LBO_"));
-		}
-		if (this.currentSpreadCategory === "Asset_Based_Lending") {
-			return allTypes.filter((t) => t === "BorrowingBaseCertificate" || t === "KeyRatios");
-		}
-		return allTypes.filter((t) => !t.startsWith("LBO_") && t !== "BorrowingBaseCertificate");
+		return getMockApplicableStatementTypes(subjectObjectApiName);
 	}
 
 	async getLineItemTemplate(statementType: string): Promise<LineItemTemplateRow[]> {
