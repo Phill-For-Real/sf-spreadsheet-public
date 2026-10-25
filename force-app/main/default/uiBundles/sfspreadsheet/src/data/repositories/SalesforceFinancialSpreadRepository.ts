@@ -261,6 +261,7 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 			Period_End_Date__c: input.endDate,
 			Period_Type__c: input.periodType,
 			Sequence__c: input.sequence,
+			Scenario__c: input.scenario ?? "Base",
 		};
 
 		const response = await sdk.graphql?.<{ uiapi: { Financial_Period__cCreate: { Record: PeriodNode } } }>(
@@ -497,5 +498,72 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 		}
 
 		return null;
+	}
+
+	async cloneScenario(spreadId: string, targetScenario: string): Promise<{ periodsCreated: number; valuesCloned: number }> {
+		const sdk = await createDataSDK();
+
+		// Get all Base periods for the spread
+		const periodsResponse = await sdk.graphql?.<PeriodConnectionResponse>(GET_PERIODS_FOR_SPREAD, { spreadId });
+		if (!periodsResponse || periodsResponse.errors?.length) {
+			throw new Error(`Failed to load periods for cloning: ${periodsResponse?.errors?.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = periodsResponse.data?.uiapi?.query?.Financial_Period__c?.edges ?? [];
+		const allPeriods = edges
+			.filter((edge): edge is { node: PeriodNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapPeriodNode(edge.node));
+
+		const basePeriods = allPeriods.filter((p) => p.scenario === "Base");
+		const basePeriodIds = basePeriods.map((p) => p.periodId);
+
+		// Get line values for Base periods
+		const lineValuesResponse = await sdk.graphql?.<LineValueConnectionResponse>(GET_LINE_VALUES_FOR_PERIODS, { periodIds: basePeriodIds });
+		if (!lineValuesResponse || lineValuesResponse.errors?.length) {
+			throw new Error(`Failed to load line values for cloning: ${lineValuesResponse?.errors?.map((e) => e.message).join("; ")}`);
+		}
+
+		const lineValueEdges = lineValuesResponse.data?.uiapi?.query?.Financial_Line_Value__c?.edges ?? [];
+		const baseLineValues = lineValueEdges
+			.filter((edge): edge is { node: LineValueNode } => edge !== null && edge.node !== null)
+			.map((edge) => mapLineValueNode(edge.node));
+
+		// Create new periods for target scenario and track the mapping
+		const basePeriodToNewPeriodId = new Map<string, string>();
+		let periodsCreated = 0;
+
+		for (const basePeriod of basePeriods) {
+			const newPeriod = await this.createPeriod(spreadId, {
+				label: basePeriod.label,
+				endDate: basePeriod.endDate,
+				periodType: basePeriod.periodType,
+				sequence: basePeriod.sequence,
+				scenario: targetScenario as "Base" | "Downside" | "Stress" | "Upside",
+			});
+			basePeriodToNewPeriodId.set(basePeriod.periodId, newPeriod.periodId);
+			periodsCreated++;
+		}
+
+		// Clone line values to new periods
+		const changes: LineValueChange[] = [];
+		let valuesCloned = 0;
+
+		for (const baseLineValue of baseLineValues) {
+			const newPeriodId = basePeriodToNewPeriodId.get(baseLineValue.periodId);
+			if (newPeriodId) {
+				changes.push({
+					periodId: newPeriodId,
+					lineItemCode: baseLineValue.lineItemCode,
+					newValue: baseLineValue.value,
+				});
+				valuesCloned++;
+			}
+		}
+
+		if (changes.length > 0) {
+			await this.saveLineValues(changes);
+		}
+
+		return { periodsCreated, valuesCloned };
 	}
 }

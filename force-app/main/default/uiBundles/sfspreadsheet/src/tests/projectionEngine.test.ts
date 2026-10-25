@@ -11,11 +11,11 @@ import {
 } from "../editing/projectionEngine";
 import type { Period } from "../types/financialSpread";
 
-const FY2023: Period = { periodId: "p-2023", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1 };
-const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 2 };
-const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 3 };
-const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 4 };
-const FY2027: Period = { periodId: "p-2027", spreadId: "spread-1", label: "FY2027", endDate: "2027-12-31", periodType: "Projected", sequence: 5 };
+const FY2023: Period = { periodId: "p-2023", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
+const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 2, scenario: "Base" as const };
+const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 3, scenario: "Base" as const };
+const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 4, scenario: "Base" as const };
+const FY2027: Period = { periodId: "p-2027", spreadId: "spread-1", label: "FY2027", endDate: "2027-12-31", periodType: "Projected", sequence: 5, scenario: "Base" as const };
 
 const ALL_PERIODS = [FY2023, FY2024, FY2025, FY2026, FY2027];
 

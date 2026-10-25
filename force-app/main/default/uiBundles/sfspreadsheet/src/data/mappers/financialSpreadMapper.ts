@@ -1,4 +1,4 @@
-import type { FinancialAssumptions, Period, LineValue, PeriodType, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
+import type { FinancialAssumptions, Period, LineValue, PeriodType, Scenario, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
 import { subjectFromSpreadFields } from "../financialSpread/subjectFieldResolver";
 
 interface GraphQLFieldValue<T = unknown> {
@@ -37,6 +37,7 @@ export interface PeriodNode {
 	Period_End_Date__c?: GraphQLFieldValue<string> | null;
 	Period_Type__c?: GraphQLFieldValue<string> | null;
 	Sequence__c?: GraphQLFieldValue<number> | null;
+	Scenario__c?: GraphQLFieldValue<string> | null;
 }
 
 export function mapPeriodNode(node: PeriodNode): Period {
@@ -47,6 +48,7 @@ export function mapPeriodNode(node: PeriodNode): Period {
 		endDate: node.Period_End_Date__c?.value ?? "",
 		periodType: (node.Period_Type__c?.value as PeriodType | undefined) ?? "Historical",
 		sequence: node.Sequence__c?.value ?? 0,
+		scenario: (node.Scenario__c?.value as Scenario | undefined) ?? "Base",
 	};
 }
 

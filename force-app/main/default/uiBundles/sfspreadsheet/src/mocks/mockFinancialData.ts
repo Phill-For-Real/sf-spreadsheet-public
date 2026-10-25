@@ -1,4 +1,4 @@
-import type { AssumptionsInput, FinancialAssumptions, Period, PeriodType, SpreadStatus, SpreadSummary } from "../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary } from "../types/financialSpread";
 import type { MockAccount } from "./mockDataGenerator";
 
 /**
@@ -321,7 +321,7 @@ export class MockFinancialDataStore {
 		if (spread) spread.lastModifiedAt = Date.now();
 	}
 
-	createPeriod(spreadId: string, input: { label: string; endDate: string; periodType: PeriodType; sequence: number }): MockPeriodRecord {
+	createPeriod(spreadId: string, input: { label: string; endDate: string; periodType: PeriodType; sequence: number; scenario?: Scenario }): MockPeriodRecord {
 		const periodId = mockId("a1ZMOCK", this.nextPeriodSeq++);
 		const period: MockPeriodRecord = {
 			periodId,
@@ -330,6 +330,7 @@ export class MockFinancialDataStore {
 			endDate: input.endDate,
 			periodType: input.periodType,
 			sequence: input.sequence,
+			scenario: input.scenario ?? "Base",
 		};
 		this.periods.push(period);
 		this.touchSpread(spreadId);
@@ -429,13 +430,13 @@ export class MockFinancialDataStore {
 
 		const childPeriods = this.periods.filter((p) => childSpreadIds.includes(p.spreadId));
 		const periodKeyByChildPeriodId = new Map<string, string>();
-		const periodTemplateByKey = new Map<string, { label: string; endDate: string; periodType: PeriodType; sequence: number }>();
+		const periodTemplateByKey = new Map<string, { label: string; endDate: string; periodType: PeriodType; sequence: number; scenario?: Scenario }>();
 
 		for (const period of childPeriods) {
 			const key = periodKey(period.label, period.endDate);
 			periodKeyByChildPeriodId.set(period.periodId, key);
 			if (!periodTemplateByKey.has(key)) {
-				periodTemplateByKey.set(key, { label: period.label, endDate: period.endDate, periodType: period.periodType, sequence: period.sequence });
+				periodTemplateByKey.set(key, { label: period.label, endDate: period.endDate, periodType: period.periodType, sequence: period.sequence, scenario: period.scenario });
 			}
 		}
 

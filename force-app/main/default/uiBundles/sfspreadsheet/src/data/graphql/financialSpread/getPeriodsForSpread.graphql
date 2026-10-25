@@ -20,6 +20,9 @@ query GetPeriodsForSpread($spreadId: ID!) {
 						Sequence__c @optional {
 							value
 						}
+						Scenario__c @optional {
+							value
+						}
 					}
 				}
 			}

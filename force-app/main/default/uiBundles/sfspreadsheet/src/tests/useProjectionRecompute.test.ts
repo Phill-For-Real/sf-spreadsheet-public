@@ -7,9 +7,9 @@ import { INCOME_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
 import type { ProjectionAssumptions } from "../editing/projectionEngine";
 import type { Period } from "../types/financialSpread";
 
-const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 };
-const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 };
-const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 3 };
+const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
+const FY2025: Period = { periodId: "p-2025", spreadId: "spread-1", label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2, scenario: "Base" as const };
+const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY2026", endDate: "2026-12-31", periodType: "Projected", sequence: 3, scenario: "Base" as const };
 
 function getCell(periodId: string, code: string) {
 	return useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: periodId, fieldApiName: code });

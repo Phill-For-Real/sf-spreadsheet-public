@@ -11,6 +11,7 @@ import type {
 	NewPeriodInput,
 	NewSpreadInput,
 	Period,
+	Scenario,
 	SpreadSummary,
 	SubjectDetails,
 	SubjectRef,
@@ -222,5 +223,39 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		}
 
 		return null;
+	}
+
+	async cloneScenario(spreadId: string, targetScenario: Scenario): Promise<{ periodsCreated: number; valuesCloned: number }> {
+		await delay(SIMULATED_LATENCY_MS);
+		const basePeriodsForSpread = this.store.getPeriodsForSpread(spreadId).filter((p) => p.scenario === "Base");
+		let periodsCreated = 0;
+		let valuesCloned = 0;
+
+		// Create new periods for target scenario
+		const basePeriodToNewPeriodId = new Map<string, string>();
+		for (const basePeriod of basePeriodsForSpread) {
+			const newPeriod = this.store.createPeriod(spreadId, {
+				label: basePeriod.label,
+				endDate: basePeriod.endDate,
+				periodType: basePeriod.periodType,
+				sequence: basePeriod.sequence,
+				scenario: targetScenario,
+			});
+			basePeriodToNewPeriodId.set(basePeriod.periodId, newPeriod.periodId);
+			periodsCreated++;
+		}
+
+		// Clone line values from Base periods to new scenario periods
+		const basePeriodIds = basePeriodsForSpread.map((p) => p.periodId);
+		const baseLineValues = this.store.getLineValuesForPeriods(basePeriodIds);
+		for (const baseLineValue of baseLineValues) {
+			const newPeriodId = basePeriodToNewPeriodId.get(baseLineValue.periodId);
+			if (newPeriodId) {
+				this.store.upsertLineValue(newPeriodId, baseLineValue.lineItemCode, baseLineValue.value);
+				valuesCloned++;
+			}
+		}
+
+		return { periodsCreated, valuesCloned };
 	}
 }

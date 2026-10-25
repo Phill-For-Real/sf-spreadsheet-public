@@ -18,6 +18,9 @@ mutation CreatePeriod($input: Financial_Period__cCreateRepresentation!) {
 				Sequence__c {
 					value
 				}
+				Scenario__c {
+					value
+				}
 			}
 		}
 	}

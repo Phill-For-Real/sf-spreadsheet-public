@@ -56,6 +56,8 @@ export interface SpreadSummary {
 
 export type PeriodType = "Historical" | "Interim" | "Projected";
 
+export type Scenario = "Base" | "Downside" | "Stress" | "Upside";
+
 export interface Period {
 	periodId: string;
 	spreadId: string;
@@ -63,6 +65,7 @@ export interface Period {
 	endDate: string;
 	periodType: PeriodType;
 	sequence: number;
+	scenario: Scenario;
 }
 
 /** One cell: a line item's value for one period. `lineValueId` is undefined when the value hasn't been saved yet (pure draft, no backing record). */
@@ -99,6 +102,7 @@ export interface NewPeriodInput {
 	endDate: string;
 	periodType: PeriodType;
 	sequence: number;
+	scenario?: Scenario;
 }
 
 /** One pending edit to a single cell, keyed by period + line item code (the financial-grid equivalent of RecordChange). */
@@ -211,4 +215,9 @@ export interface FinancialSpreadRepository {
 	 * to show who/what is actually being spread without requiring navigation away.
 	 */
 	getSubjectDetails(subject: SubjectRef): Promise<SubjectDetails | null>;
+	/**
+	 * Creates a new scenario for a spread by cloning all Base scenario periods
+	 * and their line values into a new scenario. Returns a summary of what was created.
+	 */
+	cloneScenario(spreadId: string, targetScenario: Scenario): Promise<{ periodsCreated: number; valuesCloned: number }>;
 }
