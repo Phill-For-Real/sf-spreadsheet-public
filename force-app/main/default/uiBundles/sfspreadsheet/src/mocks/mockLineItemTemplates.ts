@@ -314,6 +314,50 @@ export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "BorrowingBaseCertificate", code: "NET_AVAIL", label: "Net Excess Availability / (Deficit)", sortOrder: 270, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "MAX_AVAIL - TOTAL_OBLIG" },
 ];
 
+/**
+ * ABL_NOLV_Waterfall: Asset-Based Lending Dilution & Liquidation Value Waterfall.
+ * Models distressed liquidation scenarios with inventory-based collateral recovery
+ * net of auctioneer fees, carve-outs, and administrative wind-down expenses.
+ * Complements BorrowingBaseCertificate (going-concern borrowing base) with
+ * stressed recovery analysis.
+ */
+export const ABL_NOLV_WATERFALL_TEMPLATE: LineItemTemplateRow[] = [
+	{ statementType: "ABL_NOLV_Waterfall", code: "SEC_INV_SOURCE", label: "Inventory Sources", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "INV_RAW", label: "Raw Materials Inventory", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "INV_WIP", label: "Work-in-Progress (Ineligible)", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "INV_FG", label: "Finished Goods Inventory", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+
+	{ statementType: "ABL_NOLV_Waterfall", code: "SEC_LIQ_RATES", label: "Liquidation Value Rates (%)", sortOrder: 50, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "OLV_RAW_PCT", label: "Raw Materials OLV Rate (%)", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "OLV_WIP_PCT", label: "WIP OLV Rate (%)", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "OLV_FG_PCT", label: "Finished Goods OLV Rate (%)", sortOrder: 80, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NOLV_RAW_PCT", label: "Raw Materials NOLV Rate (%)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NOLV_WIP_PCT", label: "WIP NOLV Rate (%)", sortOrder: 100, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NOLV_FG_PCT", label: "Finished Goods NOLV Rate (%)", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+
+	{ statementType: "ABL_NOLV_Waterfall", code: "SEC_GROSS_LIQ", label: "Gross Liquidation Value", sortOrder: 120, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "GROSS_RAW_LIQ", label: "Raw Materials Gross Liquidation Value", sortOrder: 130, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_RAW * OLV_RAW_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "GROSS_WIP_LIQ", label: "WIP Gross Liquidation Value", sortOrder: 140, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_WIP * OLV_WIP_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "GROSS_FG_LIQ", label: "Finished Goods Gross Liquidation Value", sortOrder: 150, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_FG * OLV_FG_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "TOTAL_GROSS_LIQ", label: "Total Gross Liquidation Proceeds", sortOrder: 160, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "GROSS_RAW_LIQ + GROSS_WIP_LIQ + GROSS_FG_LIQ" },
+
+	{ statementType: "ABL_NOLV_Waterfall", code: "SEC_FEES_DEDUCTS", label: "Less: Fees, Carve-outs & Administrative Expenses", sortOrder: 170, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "AUCTIONEER_FEE_PCT", label: "Auctioneer Commission Rate (%)", sortOrder: 180, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "AUCTIONEER_FEE_AMT", label: "Auctioneer Commission Amount", sortOrder: 190, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TOTAL_GROSS_LIQ * AUCTIONEER_FEE_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "CARVEOUT_AMOUNT", label: "Carve-outs / Liens (Landlord, Mechanics, etc.)", sortOrder: 200, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "ADMIN_EXPENSES", label: "Administrative & Wind-down Expenses", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "TOTAL_DEDUCTIONS", label: "Total Deductions", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AUCTIONEER_FEE_AMT + CARVEOUT_AMOUNT + ADMIN_EXPENSES" },
+
+	{ statementType: "ABL_NOLV_Waterfall", code: "SEC_NET_COLLATERAL", label: "Net Collateral Recovery by Category", sortOrder: 230, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NET_RAW_RECOVERY", label: "Raw Materials Net Recovery Value", sortOrder: 240, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_RAW * NOLV_RAW_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NET_WIP_RECOVERY", label: "WIP Net Recovery Value", sortOrder: 250, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_WIP * NOLV_WIP_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NET_FG_RECOVERY", label: "Finished Goods Net Recovery Value", sortOrder: 260, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "INV_FG * NOLV_FG_PCT" },
+	{ statementType: "ABL_NOLV_Waterfall", code: "TOTAL_NET_LIQ", label: "Total Net Liquidation Value (Before Deductions)", sortOrder: 270, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "NET_RAW_RECOVERY + NET_WIP_RECOVERY + NET_FG_RECOVERY" },
+
+	{ statementType: "ABL_NOLV_Waterfall", code: "SEC_FINAL_RECOVERY", label: "Final Recovery Summary", sortOrder: 280, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "ABL_NOLV_Waterfall", code: "NET_COLLATERAL_RECOVERY", label: "Net Collateral Recovery Amount", sortOrder: 290, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "TOTAL_NET_LIQ - TOTAL_DEDUCTIONS" },
+];
+
 const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	IncomeStatement: INCOME_STATEMENT_TEMPLATE,
 	BalanceSheet: BALANCE_SHEET_TEMPLATE,
@@ -325,6 +369,7 @@ const TEMPLATES_BY_STATEMENT_TYPE: Record<string, LineItemTemplateRow[]> = {
 	LBO_ReturnsWaterfall: LBO_RETURNS_WATERFALL_TEMPLATE,
 	BorrowingBaseCertificate: BORROWING_BASE_CERTIFICATE_TEMPLATE,
 	CRE_Construction_Drawdown: CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE,
+	ABL_NOLV_Waterfall: ABL_NOLV_WATERFALL_TEMPLATE,
 };
 
 /**
@@ -368,6 +413,7 @@ const APPLICABLE_STATEMENT_TYPES_BY_SUBJECT: Record<string, string[]> = {
 		"LBO_DebtSchedule",
 		"LBO_ReturnsWaterfall",
 		"BorrowingBaseCertificate",
+		"ABL_NOLV_Waterfall",
 	],
 	Contact: ["PersonalFinancialStatement", "KeyRatios"],
 	Location: ["CRE_NOI_Statement", "KeyRatios", "CRE_Construction_Drawdown"],

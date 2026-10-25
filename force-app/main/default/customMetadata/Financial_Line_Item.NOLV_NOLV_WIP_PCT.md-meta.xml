@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>NOLV - WIP NOLV Rate (%)</label>
+    <protected>false</protected>
+    <values><field>Statement_Type__c</field><value xsi:type="xsd:string">ABL_NOLV_Waterfall</value></values>
+    <values><field>Code__c</field><value xsi:type="xsd:string">NOLV_WIP_PCT</value></values>
+    <values><field>Label__c</field><value xsi:type="xsd:string">WIP NOLV Rate (%)</value></values>
+    <values><field>Sort_Order__c</field><value xsi:type="xsd:double">100</value></values>
+    <values><field>Indent_Level__c</field><value xsi:type="xsd:double">1</value></values>
+    <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
+    <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">false</value></values>
+    <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">true</value></values>
+    <values><field>Formula__c</field><value xsi:nil="true"/></values>
+</CustomMetadata>

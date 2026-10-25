@@ -5,7 +5,7 @@ describe("MockFinancialSpreadRepository: subject-mapping-driven statement types"
 	it("an Account subject resolves to the full superset of statement types that could apply to any Account category — narrowing by category happens separately, in narrowStatementTypesByCategory", async () => {
 		const repo = new MockFinancialSpreadRepository();
 		const types = await repo.getApplicableStatementTypes("Account");
-		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios", "LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall", "BorrowingBaseCertificate"]);
+		expect(types).toEqual(["IncomeStatement", "BalanceSheet", "KeyRatios", "LBO_CashFlow", "LBO_DebtSchedule", "LBO_ReturnsWaterfall", "BorrowingBaseCertificate", "ABL_NOLV_Waterfall"]);
 	});
 
 	it("a Contact subject resolves to the Personal Financial Statement type plus Key Ratios", async () => {
