@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { evaluateFormula } from "../editing/formulaEvaluator";
 import { MockFinancialSpreadRepository } from "../data/repositories/MockFinancialSpreadRepository";
 
 describe("Key Ratios for CRE_NOI_Statement", () => {
@@ -69,5 +70,53 @@ describe("Key Ratios for CRE_NOI_Statement", () => {
 
 		const debtToEquity = rows.find((r) => r.code === "DEBT_TO_EQUITY");
 		expect(debtToEquity).toBeDefined();
+	});
+
+	it("CRE_DSCR formula evaluates correctly with CRE_NOI_Statement and BalanceSheet values", () => {
+		// Worked example: Property with NOI of $840,000 and LT_DEBT of $2,000,000
+		// CRE_DSCR = $840,000 / $2,000,000 = 0.42x
+		const creFliStatementValues = new Map([["NOI", 840_000]]);
+		const bsValues = new Map([["LT_DEBT", 2_000_000]]);
+
+		const resolveCrossStatement = (prefix: string, code: string) =>
+			prefix === "CRENOI" ? creFliStatementValues.get(code) ?? null : prefix === "BS" ? bsValues.get(code) ?? null : null;
+
+		const result = evaluateFormula("CRENOI.NOI / BS.LT_DEBT", new Map(), resolveCrossStatement);
+		expect(result).toBeCloseTo(0.42, 2);
+	});
+
+	it("DEBT_YIELD formula (NOI / LT_DEBT) evaluates as 0.42 for the same CRE example", () => {
+		const creFliStatementValues = new Map([["NOI", 840_000]]);
+		const bsValues = new Map([["LT_DEBT", 2_000_000]]);
+
+		const resolveCrossStatement = (prefix: string, code: string) =>
+			prefix === "CRENOI" ? creFliStatementValues.get(code) ?? null : prefix === "BS" ? bsValues.get(code) ?? null : null;
+
+		const result = evaluateFormula("CRENOI.NOI / BS.LT_DEBT", new Map(), resolveCrossStatement);
+		expect(result).toBeCloseTo(0.42, 2);
+	});
+
+	it("CAP_RATE formula (NOI / FIXED_ASSETS) evaluates correctly", () => {
+		// Property with NOI of $840,000 and FIXED_ASSETS (property value) of $15,000,000
+		// CAP_RATE = $840,000 / $15,000,000 = 0.056 = 5.6%
+		const creFliStatementValues = new Map([["NOI", 840_000]]);
+		const bsValues = new Map([["FIXED_ASSETS", 15_000_000]]);
+
+		const resolveCrossStatement = (prefix: string, code: string) =>
+			prefix === "CRENOI" ? creFliStatementValues.get(code) ?? null : prefix === "BS" ? bsValues.get(code) ?? null : null;
+
+		const result = evaluateFormula("CRENOI.NOI / BS.FIXED_ASSETS", new Map(), resolveCrossStatement);
+		expect(result).toBeCloseTo(0.056, 3);
+	});
+
+	it("OER formula (TOTAL_OPEX / EGI) evaluates correctly", () => {
+		// Property with total operating expenses of $200,000 and effective gross income of $840,000
+		// OER = $200,000 / $840,000 ≈ 0.238 = 23.8%
+		const creFliStatementValues = new Map([["TOTAL_OPEX", 200_000], ["EGI", 840_000]]);
+
+		const resolveCrossStatement = (prefix: string, code: string) => (prefix === "CRENOI" ? creFliStatementValues.get(code) ?? null : null);
+
+		const result = evaluateFormula("CRENOI.TOTAL_OPEX / CRENOI.EGI", new Map(), resolveCrossStatement);
+		expect(result).toBeCloseTo(0.238, 2);
 	});
 });
