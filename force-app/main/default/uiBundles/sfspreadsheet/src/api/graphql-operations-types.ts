@@ -97,6 +97,7 @@ export type Financial_Period__CCreateRepresentation = {
   Period_End_Date__c?: InputMaybe<Scalars['Date']['input']>;
   Period_Label__c?: InputMaybe<Scalars['String']['input']>;
   Period_Type__c?: InputMaybe<Scalars['Picklist']['input']>;
+  Scenario__c?: InputMaybe<Scalars['Picklist']['input']>;
   Sequence__c?: InputMaybe<Scalars['Double']['input']>;
 };
 
@@ -168,7 +169,7 @@ export type CreatePeriodMutationVariables = Exact<{
 }>;
 
 
-export type CreatePeriodMutation = { uiapi: { Financial_Period__cCreate?: { Record?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Period_Label__c?: { value?: string | null } | null, Period_End_Date__c?: { value?: string | null } | null, Period_Type__c?: { value?: string | null } | null, Sequence__c?: { value?: number | null } | null } | null } | null } };
+export type CreatePeriodMutation = { uiapi: { Financial_Period__cCreate?: { Record?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Period_Label__c?: { value?: string | null } | null, Period_End_Date__c?: { value?: string | null } | null, Period_Type__c?: { value?: string | null } | null, Sequence__c?: { value?: number | null } | null, Scenario__c?: { value?: string | null } | null } | null } | null } };
 
 export type CreateSpreadMutationVariables = Exact<{
   input: Financial_Spread__CCreateRepresentation;
@@ -224,7 +225,7 @@ export type GetPeriodsForSpreadQueryVariables = Exact<{
 }>;
 
 
-export type GetPeriodsForSpreadQuery = { uiapi: { query: { Financial_Period__c?: { edges?: Array<{ node?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Period_Label__c?: { value?: string | null } | null, Period_End_Date__c?: { value?: string | null } | null, Period_Type__c?: { value?: string | null } | null, Sequence__c?: { value?: number | null } | null } | null } | null> | null } | null } } };
+export type GetPeriodsForSpreadQuery = { uiapi: { query: { Financial_Period__c?: { edges?: Array<{ node?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Period_Label__c?: { value?: string | null } | null, Period_End_Date__c?: { value?: string | null } | null, Period_Type__c?: { value?: string | null } | null, Sequence__c?: { value?: number | null } | null, Scenario__c?: { value?: string | null } | null } | null } | null> | null } | null } } };
 
 export type GetSpreadByIdQueryVariables = Exact<{
   spreadId: Scalars['ID']['input'];
