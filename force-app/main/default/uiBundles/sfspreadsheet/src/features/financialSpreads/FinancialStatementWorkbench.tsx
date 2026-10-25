@@ -79,8 +79,6 @@ export default function FinancialStatementWorkbench() {
 	const [assumptions, setAssumptions] = useState<FinancialAssumptions | null>(null);
 	const [savingAssumptions, setSavingAssumptions] = useState(false);
 
-	const hasProjectedPeriod = periods.some((p) => p.periodType === "Projected");
-
 	/**
 	 * Common-size ("vertical") analysis toggle — purely a display-layer
 	 * concern threaded down to FinancialStatementGrid/buildPeriodColumn (see
@@ -226,17 +224,26 @@ export default function FinancialStatementWorkbench() {
 	const save = useCallback(() => saveFinancialChanges(repository), [repository]);
 	const { status: saveStatus, message: saveMessage, flushNow } = useAutosave({ draftCount: modifiedRecordCount, save });
 
+	// Filter periods by selected scenario — MUST happen before
+	// useProjectionRecompute below, since periods from every scenario share
+	// the same Sequence__c space (cloneScenario copies it verbatim from
+	// Base). Passing the full unfiltered `periods` into projectionEngine.ts's
+	// sequence-order "previous period" lookup would walk across scenario
+	// boundaries and chain a Downside/Stress/Upside projection off a
+	// different scenario's actual value — see this file's own PR history
+	// for the regression test that caught this.
+	const filteredPeriods = useMemo(() => periods.filter((p) => p.scenario === selectedScenario), [periods, selectedScenario]);
+	const hasProjectedPeriod = filteredPeriods.some((p) => p.periodType === "Projected");
+
 	// Live-recomputes every Revenue/COGS/OpEx cell on every Projected period
 	// and writes the result into the draft store (see this hook's header
 	// comment) — runs across every loaded statement template at once since a
 	// spread can render multiple grids (Income Statement + Balance Sheet) and
 	// the projection drivers only ever apply to whichever template actually
-	// has those codes.
+	// has those codes. Scoped to the selected scenario's own periods only
+	// (filteredPeriods, not periods) — see the comment above filteredPeriods.
 	const allTemplateRows = useMemo(() => Object.values(templatesByStatementType).flat(), [templatesByStatementType]);
-	useProjectionRecompute(periods, allTemplateRows, assumptions);
-
-	// Filter periods by selected scenario
-	const filteredPeriods = useMemo(() => periods.filter((p) => p.scenario === selectedScenario), [periods, selectedScenario]);
+	useProjectionRecompute(filteredPeriods, allTemplateRows, assumptions);
 
 	// Get list of scenarios that have periods
 	const availableScenarios = useMemo(() => {
@@ -251,12 +258,19 @@ export default function FinancialStatementWorkbench() {
 
 	const handleCreatePeriod = async () => {
 		if (!spreadId || !newPeriodLabel.trim() || !newPeriodEndDate) return;
-		const sequence = periods.length > 0 ? Math.max(...periods.map((p) => p.sequence)) + 1 : 1;
+		// Scoped to the currently-viewed scenario's own periods — both for the
+		// new sequence number (each scenario tracks its own 1..N sequence,
+		// same as it does right after cloning) and for which scenario the new
+		// period actually belongs to (a manually-added period must land in
+		// whichever scenario the user is looking at, not silently default to
+		// Base while viewing Downside/Stress/Upside).
+		const sequence = filteredPeriods.length > 0 ? Math.max(...filteredPeriods.map((p) => p.sequence)) + 1 : 1;
 		await repository.createPeriod(spreadId, {
 			label: newPeriodLabel.trim(),
 			endDate: newPeriodEndDate,
 			periodType: newPeriodType,
 			sequence,
+			scenario: selectedScenario,
 		});
 		setNewPeriodOpen(false);
 		setNewPeriodLabel("");
