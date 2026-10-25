@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Contact__c</fullName>
-    <label>Contact</label>
-    <type>Lookup</type>
-    <referenceTo>Contact</referenceTo>
-    <relationshipName>Financial_Spreads</relationshipName>
-    <relationshipLabel>Financial Spreads</relationshipLabel>
     <deleteConstraint>SetNull</deleteConstraint>
-    <required>false</required>
     <description>The guarantor (individual) subject being spread. Exactly one of Account__c/Contact__c/Location__c must be populated — enforced by the Exactly_One_Subject validation rule.</description>
+    <label>Contact</label>
+    <referenceTo>Contact</referenceTo>
+    <relationshipLabel>Financial Spreads</relationshipLabel>
+    <relationshipName>Financial_Spreads</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
 </CustomField>

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<QuickAction xmlns="http://soap.sforce.com/2006/04/metadata">
-	<label>Start Financial Spread</label>
-	<description>Opens the Spreadsheet Workbench app to create or view financial spreads for this Location.</description>
-	<type>Flow</type>
-	<flowDefinition>Location_StartFinancialSpread</flowDefinition>
-</QuickAction>

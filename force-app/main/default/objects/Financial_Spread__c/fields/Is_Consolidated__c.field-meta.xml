@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Is_Consolidated__c</fullName>
-    <label>Is Consolidated</label>
-    <type>Checkbox</type>
     <defaultValue>false</defaultValue>
-    <description>True when this spread is a consolidation parent — its Financial_Period__c/Financial_Line_Value__c data is a computed roll-up of one or more child spreads (see Parent_Spread__c on the child side, and SpreadConsolidationService). Set when the spread is created with "Consolidate Child Accounts" checked, and re-affirmed idempotently by every SpreadConsolidationService run. The financial statement workbench grid is strictly read-only for any spread where this is true — a hand-edit here would just be silently overwritten by the next consolidation run, and summed figures should only ever be edited at the originating child spread.</description>
+    <description>True when this spread is a consolidation parent — its Financial_Period__c/Financial_Line_Value__c data is a computed roll-up of one or more child spreads (see Parent_Spread__c on the child side, and SpreadConsolidationService). Set when the spread is created with &quot;Consolidate Child Accounts&quot; checked, and re-affirmed idempotently by every SpreadConsolidationService run. The financial statement workbench grid is strictly read-only for any spread where this is true — a hand-edit here would just be silently overwritten by the next consolidation run, and summed figures should only ever be edited at the originating child spread.</description>
+    <label>Is Consolidated</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
 </CustomField>

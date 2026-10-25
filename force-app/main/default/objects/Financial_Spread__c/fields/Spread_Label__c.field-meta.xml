@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Spread_Label__c</fullName>
+    <description>User-facing label for this spread, e.g. &quot;FY23-FY25 Business Spread&quot; or &quot;John Smith Guarantor PFS&quot;.</description>
+    <externalId>false</externalId>
     <label>Spread Label</label>
-    <type>Text</type>
     <length>255</length>
     <required>true</required>
-    <description>User-facing label for this spread, e.g. "FY23-FY25 Business Spread" or "John Smith Guarantor PFS".</description>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
 </CustomField>

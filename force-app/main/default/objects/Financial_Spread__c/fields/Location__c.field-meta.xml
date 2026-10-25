@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Location__c</fullName>
-    <label>Location</label>
-    <type>Lookup</type>
-    <referenceTo>Location</referenceTo>
-    <relationshipName>Financial_Spreads</relationshipName>
-    <relationshipLabel>Financial Spreads</relationshipLabel>
     <deleteConstraint>SetNull</deleteConstraint>
+    <description>The property (CRE rent roll/NOI underwriting, or construction loan drawdown tracking) being spread. Exactly one of Account__c/Contact__c/Location__c must be populated — enforced by the Exactly_One_Subject validation rule, not by the schema itself, since Salesforce has no construct for &quot;Lookup to exactly one of several object types.&quot;</description>
+    <label>Location</label>
+    <referenceTo>Location</referenceTo>
+    <relationshipLabel>Financial Spreads</relationshipLabel>
+    <relationshipName>Financial_Spreads</relationshipName>
     <required>false</required>
-    <description>The property (CRE rent roll/NOI underwriting, or construction loan drawdown tracking) being spread. Exactly one of Account__c/Contact__c/Location__c must be populated — enforced by the Exactly_One_Subject validation rule, not by the schema itself, since Salesforce has no construct for "Lookup to exactly one of several object types."</description>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
 </CustomField>
