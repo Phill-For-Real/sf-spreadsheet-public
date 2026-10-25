@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Primary_Asset__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>The primary Asset (equipment, inventory lot, or other tracked asset) being appraised in this ABL NOLV Waterfall spread. Optional — links an Asset record for reference and traceability when evaluating collateral.</description>
+    <label>Primary Asset</label>
+    <referenceTo>Asset</referenceTo>
+    <relationshipLabel>Financial Spreads</relationshipLabel>
+    <relationshipName>Financial_Spreads</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

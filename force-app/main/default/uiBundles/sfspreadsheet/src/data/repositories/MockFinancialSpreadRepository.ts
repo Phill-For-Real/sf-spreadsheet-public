@@ -8,6 +8,7 @@ import type {
 	LineValueChange,
 	LineValueSaveFailure,
 	LineValueSaveResult,
+	LinkedAsset,
 	NewPeriodInput,
 	NewSpreadInput,
 	Period,
@@ -18,7 +19,7 @@ import type {
 } from "../../types/financialSpread";
 import { getMockApplicableStatementTypes, getMockLineItemTemplate } from "../../mocks/mockLineItemTemplates";
 import { MockFinancialDataStore, generateMockContacts, generateMockLocations, type MockContact, type MockLocation } from "../../mocks/mockFinancialData";
-import { generateMockAccounts, type MockAccount } from "../../mocks/mockDataGenerator";
+import { generateMockAccounts, generateMockAssets, type MockAccount, type MockAsset } from "../../mocks/mockDataGenerator";
 
 /** Simulated network latency, matching MockRecordRepository's convention so loading states are visible/testable in mock mode. */
 const SIMULATED_LATENCY_MS = 180;
@@ -40,6 +41,7 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	accounts: MockAccount[];
 	contacts: MockContact[];
 	locations: MockLocation[];
+	assets: MockAsset[];
 	/** Period IDs that should simulate a Salesforce-side save failure, for testing partial-failure handling — mirrors MockRecordRepository's setFailingRecordIds. */
 	private failingPeriodLineItemPairs: Set<string> = new Set();
 
@@ -48,7 +50,8 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		this.accounts = generateMockAccounts(accountCount, seed);
 		this.contacts = generateMockContacts(this.accounts, seed + 1);
 		this.locations = generateMockLocations(8);
-		this.store.seedDemoData(this.accounts, this.contacts);
+		this.assets = generateMockAssets(10, seed + 2);
+		this.store.seedDemoData(this.accounts, this.contacts, this.assets);
 	}
 
 	/** Test/demo hook: force a specific (periodId, lineItemCode) pair to fail on next save. */
@@ -257,5 +260,10 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 		}
 
 		return { periodsCreated, valuesCloned };
+	}
+
+	async getLinkedAsset(spreadId: string): Promise<LinkedAsset | null> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.getLinkedAsset(spreadId) ?? null;
 	}
 }

@@ -192,6 +192,13 @@ export type GetAccountByIdQueryVariables = Exact<{
 
 export type GetAccountByIdQuery = { uiapi: { query: { Account?: { edges?: Array<{ node?: { Id: string, Name?: { value?: string | null } | null, Industry?: { value?: string | null } | null, Phone?: { value?: string | null } | null, Website?: { value?: string | null } | null, Owner?: { Name?: { value?: string | null } | null } | null } | null } | null> | null } | null } } };
 
+export type GetAssetByIdQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetAssetByIdQuery = { uiapi: { query: { Asset?: { edges?: Array<{ node?: { Id: string, Name?: { value?: string | null } | null, Description?: { value?: string | null } | null, Status?: { value?: string | null } | null, SerialNumber?: { value?: string | null } | null } | null } | null> | null } | null } } };
+
 export type GetAssumptionsForSpreadQueryVariables = Exact<{
   spreadId: Scalars['ID']['input'];
 }>;

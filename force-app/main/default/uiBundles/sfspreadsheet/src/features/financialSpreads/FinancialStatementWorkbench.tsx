@@ -21,6 +21,7 @@ import { StatusBar } from "../../components/StatusBar/StatusBar";
 import { FinancialStatementGrid } from "../../components/FinancialStatementGrid/FinancialStatementGrid";
 import { MockModeBanner } from "../../components/layout/MockModeBanner";
 import { SubjectDetailsCard } from "../../components/financialSpreads/SubjectDetailsCard";
+import { LinkedAssetCard } from "../../components/financialSpreads/LinkedAssetCard";
 import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getFinancialSpreadRepository } from "../../data/repositories/createFinancialSpreadRepository";
 import { useDraftStore } from "../../editing/draftStore";
@@ -32,7 +33,7 @@ import { AssumptionsPanel } from "./AssumptionsPanel";
 import { ScenarioComparison } from "../../components/financialSpreads/ScenarioComparison";
 import { narrowStatementTypesByCategory } from "../../data/financialSpread/statementTypeNarrowing";
 import type { FieldMetadata } from "../../types/record";
-import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, Period, PeriodType, Scenario, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, LinkedAsset, Period, PeriodType, Scenario, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
 
 const FINANCIAL_LINE_VALUE_OBJECT = "Financial_Line_Value__c";
 
@@ -68,6 +69,7 @@ export default function FinancialStatementWorkbench() {
 
 	const [spread, setSpread] = useState<SpreadSummary | null>(null);
 	const [subjectDetails, setSubjectDetails] = useState<SubjectDetails | null>(null);
+	const [linkedAsset, setLinkedAsset] = useState<LinkedAsset | null>(null);
 	const [periods, setPeriods] = useState<Period[]>([]);
 	const [templatesByStatementType, setTemplatesByStatementType] = useState<Record<string, LineItemTemplateRow[]>>({});
 	const [loading, setLoading] = useState(true);
@@ -196,11 +198,13 @@ export default function FinancialStatementWorkbench() {
 		const subjectObjectApiName = spread.subject.objectApiName;
 		void (async () => {
 			try {
-				const [statementTypes, details] = await Promise.all([
+				const [statementTypes, details, asset] = await Promise.all([
 					repository.getApplicableStatementTypes(subjectObjectApiName),
 					repository.getSubjectDetails(spread.subject),
+					repository.getLinkedAsset(spread.spreadId),
 				]);
 				setSubjectDetails(details);
+				setLinkedAsset(asset);
 
 				const applicableStatementTypes = narrowStatementTypesByCategory(statementTypes, subjectObjectApiName, spread.statementCategory);
 				const templates: Record<string, LineItemTemplateRow[]> = {};
@@ -482,6 +486,12 @@ export default function FinancialStatementWorkbench() {
 				</div>
 			)}
 
+			{linkedAsset && (
+				<div className="px-4 pt-2">
+					<LinkedAssetCard asset={linkedAsset} />
+				</div>
+			)}
+
 			{error && (
 				<div className="px-4 pt-2">
 					<Alert variant="destructive" role="alert">
@@ -529,7 +539,7 @@ export default function FinancialStatementWorkbench() {
 
 			{showScenarioComparison && availableScenarios.length > 1 && (
 				<div className="px-4 pt-3">
-					<ScenarioComparison periods={periods} templates={templatesByStatementType} valueScale={valueScale} />
+					<ScenarioComparison periods={periods} templates={templatesByStatementType} valueScale={valueScale} allPeriods={periods} />
 				</div>
 			)}
 

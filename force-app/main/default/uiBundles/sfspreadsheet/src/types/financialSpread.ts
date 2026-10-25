@@ -39,6 +39,18 @@ export interface SubjectDetails {
 	fields: Record<string, string | null>;
 }
 
+/**
+ * Display details for a linked Asset (inventory, equipment, etc.).
+ * Used to show identifying information in the ABL NOLV Waterfall workbench UI.
+ */
+export interface LinkedAsset {
+	assetId: string;
+	name: string;
+	description: string | null;
+	/** Additional context fields for display (e.g., SerialNumber, Model, AssetStatus). */
+	fields: Record<string, string | null>;
+}
+
 export type SpreadStatus = "Draft" | "In Review" | "Finalized";
 
 export interface SpreadSummary {
@@ -220,4 +232,10 @@ export interface FinancialSpreadRepository {
 	 * and their line values into a new scenario. Returns a summary of what was created.
 	 */
 	cloneScenario(spreadId: string, targetScenario: Scenario): Promise<{ periodsCreated: number; valuesCloned: number }>;
+	/**
+	 * Loads the linked Asset for a spread (if Primary_Asset__c is populated),
+	 * returning basic identifying and descriptive fields for display.
+	 * Returns null if no Asset is linked or the spread doesn't exist.
+	 */
+	getLinkedAsset(spreadId: string): Promise<LinkedAsset | null>;
 }

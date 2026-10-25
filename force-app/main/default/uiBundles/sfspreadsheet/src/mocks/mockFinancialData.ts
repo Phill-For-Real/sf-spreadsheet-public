@@ -1,5 +1,5 @@
-import type { AssumptionsInput, FinancialAssumptions, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary } from "../types/financialSpread";
-import type { MockAccount } from "./mockDataGenerator";
+import type { AssumptionsInput, FinancialAssumptions, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary, LinkedAsset } from "../types/financialSpread";
+import type { MockAccount, MockAsset } from "./mockDataGenerator";
 
 /**
  * Deterministic pseudo-random generator (mulberry32), copied from
@@ -75,6 +75,8 @@ interface MockSpreadRecord extends SpreadSummary {
 	id: string;
 	/** Timestamp (ms) of the spread's own creation or its most recent period/value/consolidation activity — mirrors Financial_Spread__c's LastModifiedDate, used to sort the "Recent spreads" list. */
 	lastModifiedAt: number;
+	/** Primary_Asset__c lookup reference (optional, only for ABL NOLV Waterfall spreads). */
+	primaryAssetId?: string;
 }
 
 type MockPeriodRecord = Period;
@@ -101,15 +103,20 @@ export class MockFinancialDataStore {
 	lineValues: MockLineValueRecord[] = [];
 	/** One Financial_Assumption__c-equivalent per spread, in-memory only — mirrors the real object's one-record-per-spread shape (see types/financialSpread.ts's FinancialAssumptions doc comment). */
 	assumptions: FinancialAssumptions[] = [];
+	/** Mock Asset records for ABL NOLV Waterfall linking. */
+	assets: MockAsset[] = [];
 
 	private nextSpreadSeq = 1;
 	private nextPeriodSeq = 1;
 	private nextLineValueSeq = 1;
 	private nextAssumptionSeq = 1;
 
-	seedDemoData(accounts: MockAccount[], contacts: MockContact[]): void {
+	seedDemoData(accounts: MockAccount[], contacts: MockContact[], assets?: MockAsset[]): void {
 		const demoAccount = accounts[0];
 		const demoContact = contacts[0];
+		if (assets) {
+			this.assets = assets;
+		}
 
 		if (demoAccount) {
 			const spread = this.createSpread({ objectApiName: "Account", recordId: demoAccount.id }, {
@@ -280,6 +287,30 @@ export class MockFinancialDataStore {
 			this.setLineValue(fy25.periodId, "CAP_TI", 35_000);
 			this.setLineValue(fy25.periodId, "CAP_LC", 12_000);
 			this.setLineValue(fy25.periodId, "CAP_EX", 25_000);
+		}
+
+		// Create a demo ABL NOLV Waterfall spread with linked asset
+		if (demoAccount && this.assets.length > 0) {
+			const ablSpread = this.createSpread({ objectApiName: "Account", recordId: demoAccount.id }, {
+				label: `${demoAccount.name} - ABL NOLV Waterfall (Inventory)`,
+				statementCategory: "Asset_Based_Lending",
+			});
+			// Link the first mock asset
+			const asset = this.spreads.find((s) => s.id === ablSpread.id);
+			if (asset) {
+				asset.primaryAssetId = this.assets[0].id;
+			}
+			const period = this.createPeriod(ablSpread.id, { label: "Current", endDate: new Date().toISOString().slice(0, 10), periodType: "Interim", sequence: 1 });
+			// Initialize some ABL NOLV Waterfall line items
+			this.setLineValue(period.periodId, "INV_RAW", 500_000);
+			this.setLineValue(period.periodId, "OLV_RAW_PCT", 50);
+			this.setLineValue(period.periodId, "NOLV_RAW_PCT", 45);
+			this.setLineValue(period.periodId, "INV_WIP", 300_000);
+			this.setLineValue(period.periodId, "OLV_WIP_PCT", 40);
+			this.setLineValue(period.periodId, "NOLV_WIP_PCT", 35);
+			this.setLineValue(period.periodId, "INV_FG", 750_000);
+			this.setLineValue(period.periodId, "OLV_FG_PCT", 65);
+			this.setLineValue(period.periodId, "NOLV_FG_PCT", 60);
 		}
 	}
 
@@ -489,5 +520,20 @@ export class MockFinancialDataStore {
 		}
 
 		return { periodsWritten, lineValuesWritten };
+	}
+
+	getLinkedAsset(spreadId: string): LinkedAsset | undefined {
+		const spread = this.getSpread(spreadId);
+		if (!spread || !spread.primaryAssetId) return undefined;
+		const asset = this.assets.find((a) => a.id === spread.primaryAssetId);
+		if (!asset) return undefined;
+		return {
+			assetId: asset.id,
+			name: asset.name,
+			description: asset.description || null,
+			fields: {
+				Status: asset.status || null,
+			},
+		};
 	}
 }
