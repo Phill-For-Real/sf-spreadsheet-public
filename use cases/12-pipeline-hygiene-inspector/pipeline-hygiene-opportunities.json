@@ -1,0 +1,48 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_stale_1" },
+      "Name": "Stale Renewal Deal",
+      "StageName": "Qualification",
+      "Amount": 50000,
+      "Probability": 25,
+      "CloseDate": "2025-01-15",
+      "NextStep": "Send proposal"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_stale_2" },
+      "Name": "Past-due Implementation",
+      "StageName": "Proposal",
+      "Amount": 75000,
+      "Probability": 50,
+      "CloseDate": "2025-02-10",
+      "NextStep": "Schedule kickoff"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_missing_next" },
+      "Name": "No Next Step Opportunity",
+      "StageName": "Negotiation",
+      "Amount": 125000,
+      "Probability": 75,
+      "CloseDate": "2026-11-30"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_closed_won_past" },
+      "Name": "Closed Won Deal (Past Date)",
+      "StageName": "Closed Won",
+      "Amount": 200000,
+      "Probability": 100,
+      "CloseDate": "2025-06-15",
+      "NextStep": "Onboarding"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_clean" },
+      "Name": "Clean Opportunity",
+      "StageName": "Qualification",
+      "Amount": 80000,
+      "Probability": 30,
+      "CloseDate": "2026-12-31",
+      "NextStep": "Initial discovery call"
+    }
+  ]
+}
