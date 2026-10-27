@@ -413,7 +413,7 @@ const RATIO_CODES: ReadonlySet<string> = new Set(["MOIC"]);
  * DSCR/Current Ratio/Debt-to-Equity). Checked in `buildPeriodColumn`'s
  * `valueFormatter` before the final currency fallback.
  */
-const PERCENT_RATE_CODES: ReadonlySet<string> = new Set(["AR_ADV_RATE", "INV_ADV_RATE", "SPONSOR_IRR", "DEBT_YIELD", "CAP_RATE"]);
+const PERCENT_RATE_CODES: ReadonlySet<string> = new Set(["AR_ADV_RATE", "INV_ADV_RATE", "SPONSOR_IRR", "DEBT_YIELD", "CAP_RATE", "OLV_RAW_PCT", "OLV_WIP_PCT", "OLV_FG_PCT", "NOLV_RAW_PCT", "NOLV_WIP_PCT", "NOLV_FG_PCT", "AUCTIONEER_FEE_PCT", "RETAIN_RATE"]);
 
 /** Decimal-fraction-to-percent display, e.g. `0.85` -> "85.0%" — see PERCENT_RATE_CODES. A `null`/non-numeric value renders "—", matching formatRatio's convention for "nothing to show" vs. "legitimately zero." */
 function formatPercentFromDecimal(value: unknown): string {
