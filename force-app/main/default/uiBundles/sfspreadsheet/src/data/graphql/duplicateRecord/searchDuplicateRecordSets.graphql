@@ -1,0 +1,28 @@
+query SearchDuplicateRecordSets {
+  uiapi {
+    query {
+      DuplicateRecordSet(first: 100) {
+        edges {
+          node {
+            Id
+            Name {
+              value
+              displayValue
+            }
+            DuplicateRecordItems(first: 100) {
+              edges {
+                node {
+                  Id
+                  RecordId {
+                    value
+                    displayValue
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

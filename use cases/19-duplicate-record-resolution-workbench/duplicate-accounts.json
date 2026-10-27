@@ -1,0 +1,20 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acme_corp_1" },
+      "Name": "Acme Corporation",
+      "Phone": "+1-555-0100",
+      "Website": "https://www.acmecorp.com",
+      "Industry": "Manufacturing",
+      "Type": "Customer - Direct"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acme_corp_2" },
+      "Name": "Acme Corp",
+      "Phone": "+1-555-0101",
+      "Website": "https://www.acme-corp.com",
+      "Industry": "Manufacturing",
+      "Type": "Customer - Direct"
+    }
+  ]
+}
