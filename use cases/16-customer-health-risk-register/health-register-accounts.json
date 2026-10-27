@@ -1,0 +1,44 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct1" },
+      "Name": "Acme Corporation",
+      "Industry": "Technology",
+      "Type": "Customer - Direct",
+      "Phone": "+1-555-0101",
+      "Website": "https://www.acme.example.com"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct2" },
+      "Name": "Global Manufacturing Ltd",
+      "Industry": "Manufacturing",
+      "Type": "Prospect",
+      "Phone": "+1-555-0202",
+      "Website": "https://www.globalmfg.example.com"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct3" },
+      "Name": "Summit Financial Group",
+      "Industry": "Banking",
+      "Type": "Customer - Channel",
+      "Phone": "+1-555-0303",
+      "Website": "https://www.summitfin.example.com"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct4" },
+      "Name": "Horizon Healthcare Inc",
+      "Industry": "Healthcare",
+      "Type": "Customer - Direct",
+      "Phone": "+1-555-0404",
+      "Website": "https://www.horizonhealth.example.com"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct5" },
+      "Name": "Pioneer Retail Solutions",
+      "Industry": "Retail",
+      "Type": "Channel Partner / Reseller",
+      "Phone": "+1-555-0505",
+      "Website": "https://www.pioneersolutions.example.com"
+    }
+  ]
+}
