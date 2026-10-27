@@ -605,3 +605,46 @@ describe("MockFinancialSpreadRepository: itemized detail items (Rent Roll tenant
 		expect(investments[0].amount).toBe(200_000);
 	});
 });
+
+describe("MockFinancialSpreadRepository: linked Asset integration", () => {
+	it("seeds an ABL NOLV Waterfall demo spread with a linked Asset for the first Account", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const demoAccount = repo.accounts[0];
+
+		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: demoAccount.id });
+		const ablSpread = spreads.find((s) => s.statementCategory === "Asset_Based_Lending");
+		expect(ablSpread).toBeDefined();
+		expect(ablSpread?.label).toContain("ABL NOLV Waterfall");
+	});
+
+	it("getLinkedAsset returns the linked Asset for an ABL spread with one linked", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const demoAccount = repo.accounts[0];
+
+		const spreads = await repo.listSpreadsForSubject({ objectApiName: "Account", recordId: demoAccount.id });
+		const ablSpread = spreads.find((s) => s.statementCategory === "Asset_Based_Lending");
+		expect(ablSpread).toBeDefined();
+
+		const asset = await repo.getLinkedAsset(ablSpread!.spreadId);
+		expect(asset).not.toBeNull();
+		expect(asset?.assetId).toBeDefined();
+		expect(asset?.name).toBeDefined();
+		expect(typeof asset?.name).toBe("string");
+		expect(asset?.fields?.Status).not.toBeUndefined();
+	});
+
+	it("getLinkedAsset returns null for a spread with no linked Asset", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 1 });
+		const account = repo.accounts[0];
+
+		const newSpread = await repo.createSpread({ objectApiName: "Account", recordId: account.id }, { label: "No Asset", statementCategory: "Business" });
+		const asset = await repo.getLinkedAsset(newSpread.spreadId);
+		expect(asset).toBeNull();
+	});
+
+	it("getLinkedAsset returns null for a non-existent spread", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const asset = await repo.getLinkedAsset("__does_not_exist__");
+		expect(asset).toBeNull();
+	});
+});
