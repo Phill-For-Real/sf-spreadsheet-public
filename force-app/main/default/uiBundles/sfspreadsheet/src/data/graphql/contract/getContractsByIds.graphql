@@ -1,0 +1,35 @@
+query GetContractsByIds($ids: [ID!]) {
+	uiapi {
+		query {
+			Contract(where: { Id: { in: $ids } }, first: 200) {
+				edges {
+					node {
+						Id
+						Account @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						EndDate @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}
