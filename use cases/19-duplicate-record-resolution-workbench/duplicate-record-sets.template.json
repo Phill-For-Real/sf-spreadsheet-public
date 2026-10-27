@@ -2,7 +2,7 @@
   "records": [
     {
       "attributes": { "type": "DuplicateRecordSet", "referenceId": "duplicate_set_1" },
-      "DuplicateRuleId": "0Bmg5000002rcafCAA",
+      "DuplicateRuleId": "__DUPLICATE_RULE_ID__",
       "DuplicateRecordItems": {
         "records": [
           {

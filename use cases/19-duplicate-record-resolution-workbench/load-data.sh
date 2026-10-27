@@ -22,9 +22,22 @@ fi
 echo ""
 echo "Phase 2: Creating DuplicateRecordSet with DuplicateRecordItems referencing the real Account IDs..."
 
-# Substitute the Account IDs into the template
+# Query for the Account DuplicateRule ID
+echo "Finding Account DuplicateRule..."
+RULE_QUERY=$(sf data query --query "SELECT Id FROM DuplicateRule WHERE SobjectType = 'Account' LIMIT 1" --json)
+DUPLICATE_RULE_ID=$(echo "$RULE_QUERY" | jq -r '.result.records[0].Id')
+
+if [ -z "$DUPLICATE_RULE_ID" ]; then
+  echo "Error: Could not find a DuplicateRule for Account"
+  exit 1
+fi
+
+echo "DuplicateRule ID: $DUPLICATE_RULE_ID"
+
+# Substitute the Account IDs and DuplicateRule ID into the template
 sed -e "s|__ACCOUNT_1_ID__|$ACCOUNT_1_ID|g" \
     -e "s|__ACCOUNT_2_ID__|$ACCOUNT_2_ID|g" \
+    -e "s|__DUPLICATE_RULE_ID__|$DUPLICATE_RULE_ID|g" \
     duplicate-record-sets.template.json > duplicate-record-sets.json
 
 echo "Importing DuplicateRecordSet and DuplicateRecordItems..."
