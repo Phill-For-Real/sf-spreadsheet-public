@@ -1,0 +1,58 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct" },
+      "Name": "TechVision Solutions Inc"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_1" },
+      "Name": "Enterprise Platform Implementation",
+      "AccountId": "@{acct.Id}",
+      "StageName": "Proposal/Price Quote",
+      "Amount": 450000,
+      "CloseDate": "2026-11-30",
+      "Probability": 25,
+      "NextStep": "Schedule technical review meeting"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_2" },
+      "Name": "Data Analytics Module Expansion",
+      "AccountId": "@{acct.Id}",
+      "StageName": "Needs Analysis",
+      "Amount": 275000,
+      "CloseDate": "2026-12-15",
+      "Probability": 40,
+      "NextStep": "Send requirements documentation"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_3" },
+      "Name": "Annual Maintenance Renewal",
+      "AccountId": "@{acct.Id}",
+      "StageName": "Negotiation/Review",
+      "Amount": 125000,
+      "CloseDate": "2026-11-15",
+      "Probability": 75,
+      "NextStep": "Review SLA amendments"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_4" },
+      "Name": "Custom Integration Services",
+      "AccountId": "@{acct.Id}",
+      "StageName": "Value Proposition",
+      "Amount": 185000,
+      "CloseDate": "2027-01-31",
+      "Probability": 50,
+      "NextStep": "Present integration architecture"
+    },
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_5" },
+      "Name": "Cloud Migration Consulting",
+      "AccountId": "@{acct.Id}",
+      "StageName": "Closed Won",
+      "Amount": 325000,
+      "CloseDate": "2026-10-15",
+      "Probability": 100,
+      "NextStep": "Project kickoff scheduled"
+    }
+  ]
+}
