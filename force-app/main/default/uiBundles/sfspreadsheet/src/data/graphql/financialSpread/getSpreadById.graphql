@@ -32,6 +32,9 @@ query GetSpreadById($spreadId: ID!) {
 						Is_Consolidated__c @optional {
 							value
 						}
+						Primary_Asset__c @optional {
+							value
+						}
 					}
 				}
 			}

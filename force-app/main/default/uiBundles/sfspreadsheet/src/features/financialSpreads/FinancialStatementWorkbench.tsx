@@ -539,7 +539,7 @@ export default function FinancialStatementWorkbench() {
 
 			{showScenarioComparison && availableScenarios.length > 1 && (
 				<div className="px-4 pt-3">
-					<ScenarioComparison periods={periods} templates={templatesByStatementType} valueScale={valueScale} allPeriods={periods} />
+					<ScenarioComparison periods={periods} templates={templatesByStatementType} valueScale={valueScale} />
 				</div>
 			)}
 
