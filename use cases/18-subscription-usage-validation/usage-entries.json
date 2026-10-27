@@ -1,0 +1,104 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_subscription" },
+      "Name": "Acme Usage Account",
+      "Account_UsageEntitlementAccounts": {
+        "records": [
+          {
+            "attributes": { "type": "UsageEntitlementAccount", "referenceId": "entl_acct" },
+            "GrantBindingTargetId": "__ACCOUNT_ID__",
+            "BillDayOfMonth": 1,
+            "EffectiveStartDateTime": "2024-01-01T00:00:00.000Z",
+            "PricebookEntryId": "01uak000009xyykAAA",
+            "BillingPeriodStartDateTime": "2024-01-01T00:00:00.000Z",
+            "BillingPeriodEndDateTime": "2024-12-31T23:59:59.999Z",
+            "BillingPeriodUnit": "MONTH",
+            "BillingPeriodTerm": 12,
+            "Parent_Buckets": {
+              "records": [
+                {
+                  "attributes": { "type": "UsageEntitlementBucket", "referenceId": "bucket1" },
+                  "UsageResourceId": "1BRak000000JRsYGAW",
+                  "BucketBalance": 0,
+                  "BucketBalanceUomId": "0hEak000000bC8gEAE",
+                  "EffectiveStartDateTime": "2024-01-01T00:00:00.000Z",
+                  "EB_UsageEntitlementEntries": {
+                    "records": [
+                      {
+                        "attributes": { "type": "UsageEntitlementEntry", "referenceId": "entry1" },
+                        "TransactionReason": "Original",
+                        "TransactionType": "Credit",
+                        "TransactionDate": "2024-01-15",
+                        "OpeningBalance": 0,
+                        "TransactionQuantity": 1000,
+                        "ClosingBalance": 1000,
+                        "UomId": "0hEak000000bC8gEAE",
+                        "EffectiveStartDateTime": "2024-01-15T08:00:00.000Z"
+                      },
+                      {
+                        "attributes": { "type": "UsageEntitlementEntry", "referenceId": "entry2" },
+                        "TransactionReason": "Consumption",
+                        "TransactionType": "Debit",
+                        "TransactionDate": "2024-01-20",
+                        "OpeningBalance": 1000,
+                        "TransactionQuantity": 50,
+                        "ClosingBalance": 950,
+                        "UomId": "0hEak000000bC8gEAE",
+                        "EffectiveStartDateTime": "2024-01-20T10:00:00.000Z"
+                      },
+                      {
+                        "attributes": { "type": "UsageEntitlementEntry", "referenceId": "entry3" },
+                        "TransactionReason": "Consumption",
+                        "TransactionType": "Debit",
+                        "TransactionDate": "2024-02-01",
+                        "OpeningBalance": 950,
+                        "TransactionQuantity": 75,
+                        "ClosingBalance": 875,
+                        "UomId": "0hEak000000bC8gEAE",
+                        "EffectiveStartDateTime": "2024-02-01T09:00:00.000Z"
+                      },
+                      {
+                        "attributes": { "type": "UsageEntitlementEntry", "referenceId": "entry4" },
+                        "TransactionReason": "Consumption",
+                        "TransactionType": "Debit",
+                        "TransactionDate": "2024-02-01",
+                        "OpeningBalance": 875,
+                        "TransactionQuantity": 75,
+                        "ClosingBalance": 800,
+                        "UomId": "0hEak000000bC8gEAE",
+                        "EffectiveStartDateTime": "2024-02-01T09:15:00.000Z"
+                      },
+                      {
+                        "attributes": { "type": "UsageEntitlementEntry", "referenceId": "entry5" },
+                        "TransactionReason": "Refresh",
+                        "TransactionType": "Credit",
+                        "TransactionDate": "2024-02-10",
+                        "OpeningBalance": 800,
+                        "TransactionQuantity": 200,
+                        "ClosingBalance": 1000,
+                        "UomId": "0hEak000000bC8gEAE",
+                        "EffectiveStartDateTime": "2024-02-10T11:00:00.000Z"
+                      },
+                      {
+                        "attributes": { "type": "UsageEntitlementEntry", "referenceId": "entry6" },
+                        "TransactionReason": "Refresh",
+                        "TransactionType": "Credit",
+                        "TransactionDate": "2024-02-10",
+                        "OpeningBalance": 800,
+                        "TransactionQuantity": 200,
+                        "ClosingBalance": 1000,
+                        "UomId": "0hEak000000bC8gEAE",
+                        "EffectiveStartDateTime": "2024-02-10T11:30:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
