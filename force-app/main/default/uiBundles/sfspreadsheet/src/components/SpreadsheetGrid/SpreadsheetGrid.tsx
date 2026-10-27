@@ -69,6 +69,18 @@ export function SpreadsheetGrid({ rowData, fieldMetadata, loading, columnOptions
 		gridApi?.refreshCells({ force: true });
 	}, [gridApi, drafts]);
 
+	// AG Grid diffs incoming columnDefs by colId and does not know that an
+	// unchanged colId's valueGetter/cellClass closure now reads different
+	// external data (e.g. buildRuleFlagsColumn's getViolations closing over a
+	// violations map that was still empty on an earlier render — the common
+	// case for a use case whose rule set depends on something other than
+	// draftStore, like an async duplicate-detection rule computed from the
+	// full loaded dataset). Re-run that fresh closure once columnDefs itself
+	// changes, the same way the drafts effect above does for field columns.
+	useEffect(() => {
+		gridApi?.refreshCells({ force: true });
+	}, [gridApi, columnDefs]);
+
 	return (
 		<div className="h-full w-full" role="grid" aria-label="Spreadsheet data grid">
 			<AgGridReact<SpreadsheetRowData>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FieldMetadata, RecordKey } from "../../types/record";
-import type { RecordChange, SaveResult } from "../../types/recordRepository";
+import type { RecordChange, RecordRepository, SaveResult } from "../../types/recordRepository";
 import { SpreadsheetGrid } from "../../components/SpreadsheetGrid/SpreadsheetGrid";
 import type { SpreadsheetRowData } from "../../components/SpreadsheetGrid/gridColumnBuilder";
 import { useDraftStore } from "../../editing/draftStore";
@@ -19,6 +19,8 @@ export function CustomerOnboardingTrackerPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [accountMetadata, setAccountMetadata] = useState<FieldMetadata[]>([]);
 	const [taskMetadata, setTaskMetadata] = useState<FieldMetadata[]>([]);
+	const [accountRepository, setAccountRepository] = useState<RecordRepository | null>(null);
+	const [taskRepository, setTaskRepository] = useState<RecordRepository | null>(null);
 
 	const draftCount = useDraftStore((s) => s.draftCount());
 
@@ -32,6 +34,7 @@ export function CustomerOnboardingTrackerPage() {
 
 				// Load accounts
 				const accountRepo = getAccountRepository();
+				setAccountRepository(accountRepo);
 				const accountPageResult = await accountRepo.loadPage({
 					fields: ["Name", "Industry"],
 					first: 10,
@@ -39,13 +42,18 @@ export function CustomerOnboardingTrackerPage() {
 				const accountMetadataList = await accountRepo.getFieldMetadata();
 				setAccountMetadata(accountMetadataList);
 
-				// Load task repository with account parents
+				// Load task repository with account parents. The instance is kept
+				// in state and reused for saving — in mock mode, re-calling
+				// getTaskRepository() with a fresh parents list (or none) would
+				// construct a brand new MockTaskRepository and regenerate an
+				// entirely different random task set rather than reusing this one.
 				const parents = accountPageResult.records.map((acct) => ({
 					id: acct.key.recordId,
 					name: String(acct.fields.Name?.value ?? ""),
 				}));
 
 				const taskRepo = getTaskRepository(parents);
+				setTaskRepository(taskRepo);
 				const taskPageResult = await taskRepo.loadPage({
 					fields: [
 						"Subject",
@@ -125,18 +133,20 @@ export function CustomerOnboardingTrackerPage() {
 			}
 		}
 
-		// Save both in parallel
+		// Save both in parallel, reusing the same repository instances obtained
+		// at load time (see the loadData effect) rather than calling the
+		// factories again here.
 		try {
 			const results = await Promise.all([
-				accountChanges.length > 0
-					? getAccountRepository().updateRecords(accountChanges)
+				accountChanges.length > 0 && accountRepository
+					? accountRepository.updateRecords(accountChanges)
 					: Promise.resolve({
 							successes: [],
 							failures: [],
 							refreshedRecords: [],
 						} as SaveResult),
-				taskChanges.length > 0
-					? getTaskRepository([]).updateRecords(taskChanges)
+				taskChanges.length > 0 && taskRepository
+					? taskRepository.updateRecords(taskChanges)
 					: Promise.resolve({
 							successes: [],
 							failures: [],

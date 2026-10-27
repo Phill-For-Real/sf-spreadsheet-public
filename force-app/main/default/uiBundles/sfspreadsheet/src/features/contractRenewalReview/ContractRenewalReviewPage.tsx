@@ -276,7 +276,7 @@ export default function ContractRenewalReviewPage() {
 
 					{/* Grid */}
 					{!loading && !error && (
-						<div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+						<div className="h-[600px] bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
 							<SpreadsheetGrid
 								rowData={rowData}
 								fieldMetadata={fieldMetadata}

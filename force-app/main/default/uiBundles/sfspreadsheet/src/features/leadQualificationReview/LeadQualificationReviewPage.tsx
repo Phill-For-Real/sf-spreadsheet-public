@@ -79,10 +79,13 @@ export default function LeadQualificationReviewPage() {
 		[violationsByRecordId],
 	);
 
-	// Get field metadata for the grid.
+	// Get field metadata for the grid. Keyed off `records` (not an empty
+	// dependency array) since metadata loads asynchronously in the same
+	// effect that populates `records` — recomputing only on mount would
+	// permanently capture the empty store state from before that effect ran.
 	const fieldMetadata = useMemo(() => {
 		return Array.from(useDraftStore.getState().fieldMetadata.values()).filter((m) => m.objectApiName === "Lead");
-	}, []);
+	}, [records]);
 
 	// Handle bulk assign-to-owner action.
 	const handleBulkAssign = useCallback(() => {
