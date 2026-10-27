@@ -2,9 +2,13 @@ import type { RowRule } from "./rowRules";
 
 /**
  * Represents a row from the UsageEntitlementEntry grid, with all fields needed
- * for rule evaluation.
+ * for rule evaluation. `recordId` is optional here since the rule-evaluation
+ * tests in this file build rows without one (the rules themselves never read
+ * it) — the page component always populates it, since it's what evaluateRules
+ * needs as the map key for looking violations back up by grid row.
  */
 export interface UsageEntryRow {
+	recordId?: string;
 	openingBalance: number;
 	transactionQuantity: number;
 	closingBalance: number;

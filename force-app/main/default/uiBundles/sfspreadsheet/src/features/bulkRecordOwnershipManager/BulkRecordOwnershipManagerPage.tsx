@@ -181,7 +181,7 @@ export function BulkRecordOwnershipManagerPage() {
 	}
 
 	return (
-		<div className="flex flex-col h-full bg-white">
+		<div className="flex h-[calc(100vh-4rem)] flex-col bg-white">
 			{/* Header */}
 			<div className="flex-none border-b border-gray-200 p-4">
 				<h1 className="text-2xl font-bold mb-4">Bulk Record Ownership Manager</h1>

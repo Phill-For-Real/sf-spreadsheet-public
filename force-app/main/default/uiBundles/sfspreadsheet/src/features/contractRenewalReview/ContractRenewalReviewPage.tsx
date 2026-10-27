@@ -210,7 +210,7 @@ export default function ContractRenewalReviewPage() {
 	);
 
 	return (
-		<div className="flex flex-col h-screen bg-gray-50">
+		<div className="flex h-[calc(100vh-4rem)] flex-col bg-gray-50">
 			<MockModeBanner />
 
 			<div className="flex-1 overflow-auto p-4">

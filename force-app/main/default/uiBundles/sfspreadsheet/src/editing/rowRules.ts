@@ -31,12 +31,19 @@ export interface RowRule<T> {
 }
 
 /**
- * Evaluates every rule against every row. A row with no violations is
- * simply absent from the returned map (not present with an empty array),
- * so callers can test `violationsByRow.has(row)` as a cheap presence check.
+ * Evaluates every rule against every row, returning a map keyed by
+ * `getRowId(row)` — NOT by the row object's own reference. A caller always
+ * needs to look a row's violations back up later from a DIFFERENT object
+ * (e.g. the grid gives you a `SpreadsheetRowData` built fresh on every
+ * render, not the exact row object `evaluateRules` was called with), so
+ * keying by object identity would make every lookup silently miss. Keying
+ * by a stable id (normally the row's `recordId`) is what makes the map
+ * actually usable across that rebuild. A row with no violations is simply
+ * absent from the returned map (not present with an empty array), so
+ * callers can test `violationsByRowId.has(id)` as a cheap presence check.
  */
-export function evaluateRules<T>(rows: T[], rules: RowRule<T>[]): Map<T, RuleViolation[]> {
-	const violationsByRow = new Map<T, RuleViolation[]>();
+export function evaluateRules<T>(rows: T[], rules: RowRule<T>[], getRowId: (row: T) => string): Map<string, RuleViolation[]> {
+	const violationsByRowId = new Map<string, RuleViolation[]>();
 
 	for (const row of rows) {
 		const violations: RuleViolation[] = [];
@@ -46,11 +53,11 @@ export function evaluateRules<T>(rows: T[], rules: RowRule<T>[]): Map<T, RuleVio
 			}
 		}
 		if (violations.length > 0) {
-			violationsByRow.set(row, violations);
+			violationsByRowId.set(getRowId(row), violations);
 		}
 	}
 
-	return violationsByRow;
+	return violationsByRowId;
 }
 
 /** The most severe violation across a row's violations, for a single flag-cell indicator (error > warning > info). */

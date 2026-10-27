@@ -7,7 +7,7 @@ import { useDraftStore } from "../../editing/draftStore";
 import { getAccountRepository } from "../../data/repositories/createAccountRepository";
 import { getTaskRepository } from "../../data/repositories/createTaskRepository";
 import { useAutosave } from "../../hooks/useAutosave";
-import { buildGroupedRows } from "../../tests/customerOnboardingGrouping.test";
+import { buildGroupedRows } from "./buildGroupedRows";
 
 /**
  * Customer Onboarding Tracker page: displays Accounts with their related Tasks
@@ -209,7 +209,7 @@ export function CustomerOnboardingTrackerPage() {
 	};
 
 	return (
-		<div className="flex h-full flex-col bg-white">
+		<div className="flex h-[calc(100vh-4rem)] flex-col bg-white">
 			<div className="border-b border-gray-200 bg-gray-50 px-6 py-4">
 				<div className="flex items-center justify-between">
 					<div>

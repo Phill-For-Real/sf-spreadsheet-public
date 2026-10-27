@@ -35,8 +35,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			expect(rowViolations).toBeDefined();
 			expect(rowViolations?.some((v) => v.ruleId === "missing-next-step")).toBe(
 				true,
@@ -52,8 +52,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			expect(violations.has(row)).toBe(true);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			expect(violations.has(row.recordId)).toBe(true);
 		});
 
 		it("does not flag a row with a NextStep", () => {
@@ -65,8 +65,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const missingNextStepViolation = rowViolations?.find(
 				(v) => v.ruleId === "missing-next-step",
 			);
@@ -84,8 +84,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: "2025-01-15",
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			expect(rowViolations?.some((v) => v.ruleId === "stale-close-date")).toBe(
 				true,
 			);
@@ -100,8 +100,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: "2025-01-15",
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const staleViolation = rowViolations?.find(
 				(v) => v.ruleId === "stale-close-date",
 			);
@@ -117,8 +117,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: "2025-01-15",
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const staleViolation = rowViolations?.find(
 				(v) => v.ruleId === "stale-close-date",
 			);
@@ -134,8 +134,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const staleViolation = rowViolations?.find(
 				(v) => v.ruleId === "stale-close-date",
 			);
@@ -151,8 +151,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: null,
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const staleViolation = rowViolations?.find(
 				(v) => v.ruleId === "stale-close-date",
 			);
@@ -170,8 +170,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: thirtyOneDaysAgo.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			expect(
 				rowViolations?.some((v) => v.ruleId === "no-recent-activity"),
 			).toBe(true);
@@ -190,8 +190,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: recentDate.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const activityViolation = rowViolations?.find(
 				(v) => v.ruleId === "no-recent-activity",
 			);
@@ -207,8 +207,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: null,
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const activityViolation = rowViolations?.find(
 				(v) => v.ruleId === "no-recent-activity",
 			);
@@ -226,8 +226,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: "2025-01-15",
 				lastModifiedDate: thirtyOneDaysAgo.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			expect(rowViolations?.length).toBeGreaterThan(1);
 			expect(rowViolations?.map((v) => v.ruleId).sort()).toEqual(
 				["missing-next-step", "no-recent-activity", "stale-close-date"].sort(),
@@ -245,8 +245,8 @@ describe("pipelineHygieneRules", () => {
 				closeDate: tomorrow.toISOString().split("T")[0],
 				lastModifiedDate: today.toISOString(),
 			};
-			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES);
-			expect(violations.has(row)).toBe(false);
+			const violations = evaluateRules([row], PIPELINE_HYGIENE_RULES, (r) => r.recordId);
+			expect(violations.has(row.recordId)).toBe(false);
 		});
 	});
 

@@ -60,16 +60,18 @@ export default function PipelineHygieneInspectorPage() {
 
 	const repository = useMemo(() => getOpportunityRepository(), []);
 	const mockMode = isMockModeActive();
-	const store = useDraftStore();
 
-	// Re-evaluate violations whenever drafts change
-	useDraftStore((s) => s.drafts);
-	const violationsByRow = useMemo(() => {
-		const ruleRows = records.map((record) =>
-			buildRuleRow(record, store.getCellValue),
-		);
-		return evaluateRules(ruleRows, PIPELINE_HYGIENE_RULES);
-	}, [records, store]);
+	// Re-evaluate violations whenever drafts change. Only this selector
+	// subscription should trigger a re-render — every other store access in
+	// this component goes through the stable useDraftStore.getState() static
+	// accessor instead of the bare hook, so those calls never themselves
+	// cause (or depend on) a re-render.
+	const drafts = useDraftStore((s) => s.drafts);
+	const violationsByRecordId = useMemo(() => {
+		const { getCellValue } = useDraftStore.getState();
+		const ruleRows = records.map((record) => buildRuleRow(record, getCellValue));
+		return evaluateRules(ruleRows, PIPELINE_HYGIENE_RULES, (row) => row.recordId);
+	}, [records, drafts]);
 
 	// Load Opportunity data on mount
 	useEffect(() => {
@@ -80,7 +82,7 @@ export default function PipelineHygieneInspectorPage() {
 		(async () => {
 			try {
 				// Clear drafts from previous sessions
-				store.discardAll();
+				useDraftStore.getState().discardAll();
 
 				// Load Opportunities and metadata
 				const [pageResult, metadata] = await Promise.all([
@@ -97,8 +99,8 @@ export default function PipelineHygieneInspectorPage() {
 				setFieldMetadata(metadata);
 
 				// Load into draft store
-				store.loadRecords(pageResult.records);
-				store.setFieldMetadata(OPPORTUNITY_OBJECT, metadata);
+				useDraftStore.getState().loadRecords(pageResult.records);
+				useDraftStore.getState().setFieldMetadata(OPPORTUNITY_OBJECT, metadata);
 			} catch (err) {
 				if (isMounted) {
 					setError(
@@ -115,7 +117,7 @@ export default function PipelineHygieneInspectorPage() {
 		return () => {
 			isMounted = false;
 		};
-	}, [repository, store]);
+	}, [repository]);
 
 	// Build grid row data
 	const rowData: SpreadsheetRowData[] = useMemo(
@@ -129,13 +131,8 @@ export default function PipelineHygieneInspectorPage() {
 
 	// Resolve violations for a given grid row
 	const getViolationsForRow = useCallback(
-		(row: SpreadsheetRowData) => {
-			const record = records.find((r) => r.key.recordId === row.recordId);
-			if (!record) return [];
-			const ruleRow = buildRuleRow(record, store.getCellValue);
-			return violationsByRow.get(ruleRow) ?? [];
-		},
-		[records, violationsByRow, store],
+		(row: SpreadsheetRowData) => violationsByRecordId.get(row.recordId) ?? [],
+		[violationsByRecordId],
 	);
 
 	// Autosave hook
@@ -200,13 +197,7 @@ export default function PipelineHygieneInspectorPage() {
 		const futureIsoDate = futureDate.toISOString().split("T")[0];
 
 		for (const selectedRow of selectedRows) {
-			const record = records.find(
-				(r) => r.key.recordId === selectedRow.recordId,
-			);
-			if (!record) continue;
-
-			const ruleRow = buildRuleRow(record, store.getCellValue);
-			const violations = violationsByRow.get(ruleRow) ?? [];
+			const violations = violationsByRecordId.get(selectedRow.recordId) ?? [];
 
 			// Only push for rows with stale close date violation
 			const hasStaleCloseDate = violations.some(
@@ -227,16 +218,16 @@ export default function PipelineHygieneInspectorPage() {
 		if (edits.length > 0) {
 			applyBulkEdit(edits, "Push close dates");
 		}
-	}, [selectedRows, records, violationsByRow, store]);
+	}, [selectedRows, violationsByRecordId]);
 
 	// Undo/redo handlers
 	const canUndo = useDraftStore((s) => s.canUndo());
 	const canRedo = useDraftStore((s) => s.canRedo());
-	const handleUndo = useCallback(() => store.undo(), [store]);
-	const handleRedo = useCallback(() => store.redo(), [store]);
+	const handleUndo = useCallback(() => useDraftStore.getState().undo(), []);
+	const handleRedo = useCallback(() => useDraftStore.getState().redo(), []);
 
 	return (
-		<div className="flex flex-col h-screen bg-white">
+		<div className="flex h-[calc(100vh-4rem)] flex-col bg-white">
 			{mockMode && <MockModeBanner />}
 
 			{/* Header */}

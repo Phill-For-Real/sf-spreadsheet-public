@@ -87,8 +87,10 @@ function fetchMockDuplicateCandidateSets(): Promise<DuplicateCandidateSet[]> {
 		{
 			setId: "mock-set-1",
 			setName: "Acme Duplicate Candidates",
-			// These IDs must match the mock Account records in MockAccountRepository (seed=51, indices 1 and 2)
-			itemRecordIds: ["001MOCK000000001AAA", "001MOCK000000002AAA"],
+			// These IDs must match the mock Account records in MockAccountRepository (seed=51, indices 1
+			// and 2) — mockAccountRecordData.ts's mockId() pads the index to 12 digits, e.g.
+			// mockId("001MOCK", 1) === "001MOCK000000000001AAA", not "001MOCK000000001AAA" (9-digit pad).
+			itemRecordIds: ["001MOCK000000000001AAA", "001MOCK000000000002AAA"],
 		},
 	];
 	return Promise.resolve(mockSets);

@@ -172,7 +172,7 @@ export function SupportQueueLoadBalancerPage() {
 	const assigneeMap = new Map(CASE_ASSIGNEES.map((a) => [a.id, a.name]));
 
 	return (
-		<div className="h-full flex flex-col gap-4 p-4 bg-gray-50">
+		<div className="flex h-[calc(100vh-4rem)] flex-col gap-4 p-4 bg-gray-50">
 			<div className="flex flex-col gap-2">
 				<h1 className="text-2xl font-bold">Support Queue Load Balancer</h1>
 				<p className="text-gray-600">

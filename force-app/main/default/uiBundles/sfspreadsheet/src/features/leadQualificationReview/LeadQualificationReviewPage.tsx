@@ -58,8 +58,11 @@ export default function LeadQualificationReviewPage() {
 		void loadData();
 	}, [repository]);
 
-	// Build rule violations map from loaded records.
-	const violationsByRecord = useMemo(() => {
+	// Build rule violations map from loaded records, keyed by recordId — never
+	// by the row object's own reference, since getViolations below always
+	// looks a row up via a freshly-built SpreadsheetRowData, not the exact
+	// QualifiableLead object evaluateRules was called with.
+	const violationsByRecordId = useMemo(() => {
 		const qualifiableRows: QualifiableLead[] = records.map((record) => ({
 			recordId: record.key.recordId,
 			company: record.fields.Company?.value,
@@ -67,24 +70,13 @@ export default function LeadQualificationReviewPage() {
 			phone: record.fields.Phone?.value,
 			rating: record.fields.Rating?.value,
 		}));
-		return evaluateRules(qualifiableRows, LEAD_QUALIFICATION_RULES);
+		return evaluateRules(qualifiableRows, LEAD_QUALIFICATION_RULES, (row) => row.recordId);
 	}, [records]);
 
 	// Resolve violations for a grid row.
 	const getViolations = useCallback(
-		(row: SpreadsheetRowData) => {
-			const record = records.find((r) => r.key.recordId === row.recordId);
-			if (!record) return [];
-			const qualifiable: QualifiableLead = {
-				recordId: record.key.recordId,
-				company: record.fields.Company?.value,
-				email: record.fields.Email?.value,
-				phone: record.fields.Phone?.value,
-				rating: record.fields.Rating?.value,
-			};
-			return violationsByRecord.get(qualifiable) ?? [];
-		},
-		[records, violationsByRecord],
+		(row: SpreadsheetRowData) => violationsByRecordId.get(row.recordId) ?? [],
+		[violationsByRecordId],
 	);
 
 	// Get field metadata for the grid.
@@ -179,7 +171,7 @@ export default function LeadQualificationReviewPage() {
 	}
 
 	return (
-		<div className="flex h-screen flex-col">
+		<div className="flex h-[calc(100vh-4rem)] flex-col">
 			<MockModeBanner />
 
 			<div className="flex flex-1 flex-col overflow-hidden p-4">

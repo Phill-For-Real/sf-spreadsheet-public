@@ -17,11 +17,17 @@ function compareValues(a: unknown, b: unknown): number {
  * the same loop, so filter/sort/pagination behavior is identical in mock
  * mode across every object.
  */
+/** `Id` is always a valid filter field on the real UI API GraphQL, regardless of whether it's one of the fields a query explicitly selected — mirror that here by reading the record's own identity rather than requiring an "Id" entry in `fields` (this app's `LoadedRecord` convention never puts one there; the id lives in `key.recordId`). */
+function valueForFilterField(record: LoadedRecord, fieldApiName: string): unknown {
+	if (fieldApiName === "Id") return record.key.recordId;
+	return record.fields[fieldApiName]?.value;
+}
+
 export function filterAndPaginate(records: LoadedRecord[], options: QueryOptions): PageResult {
 	let filtered = records;
 	for (const filter of options.filters ?? []) {
 		filtered = filtered.filter((record) => {
-			const value = record.fields[filter.fieldApiName]?.value;
+			const value = valueForFilterField(record, filter.fieldApiName);
 			switch (filter.operator) {
 				case "eq":
 					return value === filter.value;
@@ -47,8 +53,8 @@ export function filterAndPaginate(records: LoadedRecord[], options: QueryOptions
 		const sortSpecs = options.sort;
 		filtered = [...filtered].sort((a, b) => {
 			for (const spec of sortSpecs) {
-				const aVal = a.fields[spec.fieldApiName]?.value;
-				const bVal = b.fields[spec.fieldApiName]?.value;
+				const aVal = valueForFilterField(a, spec.fieldApiName);
+				const bVal = valueForFilterField(b, spec.fieldApiName);
 				const cmp = compareValues(aVal, bVal);
 				if (cmp !== 0) return spec.direction === "ASC" ? cmp : -cmp;
 			}

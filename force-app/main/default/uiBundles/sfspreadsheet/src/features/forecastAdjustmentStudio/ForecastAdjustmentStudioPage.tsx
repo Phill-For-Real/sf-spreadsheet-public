@@ -151,7 +151,7 @@ export function ForecastAdjustmentStudioPage() {
 	const autosaveResult = useAutosave({ draftCount, save });
 
 	return (
-		<div className="h-full flex flex-col overflow-hidden">
+		<div className="flex h-[calc(100vh-4rem)] flex-col overflow-hidden">
 			<MockModeBanner />
 
 			<div className="flex-1 flex flex-col overflow-hidden px-4 py-4">

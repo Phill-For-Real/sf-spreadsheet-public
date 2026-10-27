@@ -185,7 +185,7 @@ export default function CustomerHealthRiskRegisterPage() {
 	);
 
 	return (
-		<div className="flex flex-col h-full gap-4 p-4">
+		<div className="flex h-[calc(100vh-4rem)] flex-col gap-4 p-4">
 			{mockMode && <MockModeBanner />}
 
 			{/* Information banner */}

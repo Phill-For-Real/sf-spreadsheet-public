@@ -13,10 +13,10 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			expect(violations.has(row)).toBe(true);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			expect(violations.has(row.recordId)).toBe(true);
 
-			const rowViolations = violations.get(row)!;
+			const rowViolations = violations.get(row.recordId)!;
 			const companyViolation = rowViolations.find((v) => v.ruleId === "missing-company");
 			expect(companyViolation).toBeDefined();
 			expect(companyViolation?.severity).toBe("error");
@@ -31,8 +31,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			expect(violations.has(row)).toBe(true);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			expect(violations.has(row.recordId)).toBe(true);
 		});
 
 		it("does not flag a row with a valid Company", () => {
@@ -44,8 +44,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const companyViolation = rowViolations?.find((v) => v.ruleId === "missing-company");
 			expect(companyViolation).toBeUndefined();
 		});
@@ -61,8 +61,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const contactViolation = rowViolations?.find((v) => v.ruleId === "missing-contact-info");
 			expect(contactViolation).toBeDefined();
 			expect(contactViolation?.severity).toBe("warning");
@@ -77,8 +77,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const contactViolation = rowViolations?.find((v) => v.ruleId === "missing-contact-info");
 			expect(contactViolation).toBeDefined();
 		});
@@ -92,8 +92,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const contactViolation = rowViolations?.find((v) => v.ruleId === "missing-contact-info");
 			expect(contactViolation).toBeUndefined();
 		});
@@ -107,8 +107,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const contactViolation = rowViolations?.find((v) => v.ruleId === "missing-contact-info");
 			expect(contactViolation).toBeUndefined();
 		});
@@ -122,8 +122,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const contactViolation = rowViolations?.find((v) => v.ruleId === "missing-contact-info");
 			expect(contactViolation).toBeUndefined();
 		});
@@ -139,8 +139,8 @@ describe("Lead Qualification Rules", () => {
 				rating: null,
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const ratingViolation = rowViolations?.find((v) => v.ruleId === "unqualified-not-converted");
 			expect(ratingViolation).toBeDefined();
 			expect(ratingViolation?.severity).toBe("info");
@@ -155,8 +155,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const ratingViolation = rowViolations?.find((v) => v.ruleId === "unqualified-not-converted");
 			expect(ratingViolation).toBeDefined();
 		});
@@ -170,8 +170,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			const ratingViolation = rowViolations?.find((v) => v.ruleId === "unqualified-not-converted");
 			expect(ratingViolation).toBeUndefined();
 		});
@@ -187,8 +187,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "", // Unqualified (info)
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			const rowViolations = violations.get(row);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			const rowViolations = violations.get(row.recordId);
 			expect(rowViolations?.length).toBe(3);
 
 			const severities = rowViolations?.map((v) => v.severity) ?? [];
@@ -208,8 +208,8 @@ describe("Lead Qualification Rules", () => {
 				rating: "Hot",
 			};
 
-			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES);
-			expect(violations.has(row)).toBe(false);
+			const violations = evaluateRules([row], LEAD_QUALIFICATION_RULES, (r) => r.recordId);
+			expect(violations.has(row.recordId)).toBe(false);
 		});
 	});
 });

@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/button";
 import { SpreadsheetGrid, type SpreadsheetRowData } from "../../components/SpreadsheetGrid/SpreadsheetGrid";
 import { buildRuleFlagsColumn } from "../../components/SpreadsheetGrid/gridColumnBuilder";
 import { useDraftStore } from "../../editing/draftStore";
-import { evaluateRules, type RuleViolation } from "../../editing/rowRules";
+import { evaluateRules } from "../../editing/rowRules";
 import { applyBulkEdit } from "../../editing/commands";
 import {
 	USAGE_VALIDATION_RULES,
@@ -103,6 +103,7 @@ export default function SubscriptionUsageValidationPage() {
 	const usageEntryRows: UsageEntryRow[] = useMemo(
 		() =>
 			records.map((record) => ({
+				recordId: record.key.recordId,
 				openingBalance: Number(record.fields.OpeningBalance?.value ?? 0),
 				transactionQuantity: Number(record.fields.TransactionQuantity?.value ?? 0),
 				closingBalance: Number(record.fields.ClosingBalance?.value ?? 0),
@@ -112,26 +113,18 @@ export default function SubscriptionUsageValidationPage() {
 		[records],
 	);
 
-	const violationsByIndex = useMemo(() => {
-		const violations = evaluateRules(usageEntryRows, allRules);
-		const byIndex = new Map<number, RuleViolation[]>();
-		usageEntryRows.forEach((row, idx) => {
-			if (violations.has(row)) {
-				const viols = violations.get(row);
-				if (viols) {
-					byIndex.set(idx, viols);
-				}
-			}
-		});
-		return byIndex;
-	}, [usageEntryRows, allRules]);
+	// Keyed by recordId — never by the row object's own reference, since
+	// getViolations below always looks a row up via a freshly-built
+	// SpreadsheetRowData, not the exact UsageEntryRow object evaluateRules
+	// was called with.
+	const violationsByRecordId = useMemo(
+		() => evaluateRules(usageEntryRows, allRules, (row) => row.recordId ?? ""),
+		[usageEntryRows, allRules],
+	);
 
 	const getViolations = useCallback(
-		(row: SpreadsheetRowData) => {
-			const index = records.findIndex((r) => r.key.recordId === row.recordId);
-			return violationsByIndex.get(index) ?? [];
-		},
-		[records, violationsByIndex],
+		(row: SpreadsheetRowData) => violationsByRecordId.get(row.recordId) ?? [],
+		[violationsByRecordId],
 	);
 
 	// Autosave
@@ -220,7 +213,7 @@ export default function SubscriptionUsageValidationPage() {
 	}
 
 	return (
-		<div className="h-full w-full flex flex-col">
+		<div className="flex h-[calc(100vh-4rem)] w-full flex-col">
 			<div className="flex-shrink-0 border-b bg-white p-4">
 				<div className="flex items-center justify-between">
 					<div className="flex items-center gap-4">
