@@ -10,7 +10,7 @@ Exercises the Pipeline Hygiene Inspector's core features: finding stale Opportun
 
 ## Load the data
 
-`load-data.sh` runs a single `sf data import tree` command against [`pipeline-hygiene-opportunities.json`](./pipeline-hygiene-opportunities.json) — an sObject tree that creates one Account and 6 Opportunities with a deliberate mix of data-quality issues:
+`load-data.sh` runs a single `sf data import tree` command against [`pipeline-hygiene-opportunities.json`](./pipeline-hygiene-opportunities.json) — an sObject tree that creates 5 Opportunities with a deliberate mix of data-quality issues:
 
 ```bash
 cd "use cases/12-pipeline-hygiene-inspector"
@@ -23,19 +23,18 @@ Equivalently, if you've already run the script and just want to reload the data:
 sf data import tree --files "use cases/12-pipeline-hygiene-inspector/pipeline-hygiene-opportunities.json"
 ```
 
-The Account is created fresh (`Acme Corporation`). The Opportunities demonstrate each rule's behavior:
+The Opportunities demonstrate each rule's behavior:
 
 1. **Stale Renewal Deal** — `StageName` is "Qualification", `CloseDate` is in the past (2025-01-15), and `NextStep` is set. Flags: "Stale Close Date" (error).
 2. **Past-due Implementation** — `StageName` is "Proposal", `CloseDate` is in the past (2025-02-10), and `NextStep` is set. Flags: "Stale Close Date" (error).
 3. **No Next Step Opportunity** — `NextStep` is null/missing. Flags: "Missing Next Step" (warning).
 4. **Closed Won Deal (Past Date)** — `StageName` is "Closed Won" with a past `CloseDate` (2025-06-15). Flags: none (closed deals are exempt from the stale-close-date rule).
 5. **Clean Opportunity** — `NextStep` is set, `StageName` is "Qualification", `CloseDate` is in the future (2026-12-31). Flags: none.
-6. **No Recent Activity** — (Created with explicit old `LastModifiedDate`.) Flags: "No Recent Activity" (info) after 30 days.
 
 ## What to check in the app
 
 1. Open the Pipeline Hygiene Inspector (Home → "Sales and Revenue Operations" → Pipeline Hygiene Inspector tile).
-2. The grid loads all 6 Opportunities with a **Flags** column on the left (pinned).
+2. The grid loads all 5 Opportunities with a **Flags** column on the left (pinned).
 3. **Stale Renewal Deal** and **Past-due Implementation** display a **red flag icon (⛔)** in the Flags column — these are "Stale Close Date" errors.
 4. **No Next Step Opportunity** displays a **yellow warning icon (⚠️)** — this is the "Missing Next Step" warning.
 5. **Closed Won Deal (Past Date)** has **no flag** — it's exempt.

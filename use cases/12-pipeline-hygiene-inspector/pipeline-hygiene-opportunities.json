@@ -1,12 +1,7 @@
 {
   "records": [
     {
-      "attributes": { "type": "Account", "referenceId": "acct" },
-      "Name": "Acme Corporation"
-    },
-    {
       "attributes": { "type": "Opportunity", "referenceId": "opp_stale_1" },
-      "AccountId": "@{acct.Id}",
       "Name": "Stale Renewal Deal",
       "StageName": "Qualification",
       "Amount": 50000,
@@ -16,7 +11,6 @@
     },
     {
       "attributes": { "type": "Opportunity", "referenceId": "opp_stale_2" },
-      "AccountId": "@{acct.Id}",
       "Name": "Past-due Implementation",
       "StageName": "Proposal",
       "Amount": 75000,
@@ -26,7 +20,6 @@
     },
     {
       "attributes": { "type": "Opportunity", "referenceId": "opp_missing_next" },
-      "AccountId": "@{acct.Id}",
       "Name": "No Next Step Opportunity",
       "StageName": "Negotiation",
       "Amount": 125000,
@@ -35,7 +28,6 @@
     },
     {
       "attributes": { "type": "Opportunity", "referenceId": "opp_closed_won_past" },
-      "AccountId": "@{acct.Id}",
       "Name": "Closed Won Deal (Past Date)",
       "StageName": "Closed Won",
       "Amount": 200000,
@@ -45,7 +37,6 @@
     },
     {
       "attributes": { "type": "Opportunity", "referenceId": "opp_clean" },
-      "AccountId": "@{acct.Id}",
       "Name": "Clean Opportunity",
       "StageName": "Qualification",
       "Amount": 80000,
