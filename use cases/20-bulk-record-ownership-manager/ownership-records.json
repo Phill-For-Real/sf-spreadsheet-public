@@ -1,0 +1,61 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct" },
+      "Name": "TechVenture Solutions",
+      "Industry": "Technology",
+      "Type": "Customer - Direct",
+      "Phone": "(555) 123-4567",
+      "Website": "www.techventure.com",
+      "Opportunities": {
+        "records": [
+          {
+            "attributes": { "type": "Opportunity", "referenceId": "opp1" },
+            "Name": "TechVenture Solutions - Platform Rollout",
+            "StageName": "Proposal/Quote",
+            "Amount": 250000,
+            "CloseDate": "2026-12-31",
+            "Probability": 50,
+            "NextStep": "Send proposal"
+          },
+          {
+            "attributes": { "type": "Opportunity", "referenceId": "opp2" },
+            "Name": "TechVenture Solutions - Enterprise License",
+            "StageName": "Negotiation",
+            "Amount": 180000,
+            "CloseDate": "2026-11-15",
+            "Probability": 75,
+            "NextStep": "Legal review"
+          },
+          {
+            "attributes": { "type": "Opportunity", "referenceId": "opp3" },
+            "Name": "TechVenture Solutions - Renewal",
+            "StageName": "Discovery",
+            "Amount": 95000,
+            "CloseDate": "2027-01-31",
+            "Probability": 25,
+            "NextStep": "Schedule demo"
+          }
+        ]
+      },
+      "Cases": {
+        "records": [
+          {
+            "attributes": { "type": "Case", "referenceId": "case1" },
+            "Subject": "Unable to log in",
+            "Status": "Working",
+            "Priority": "High",
+            "Origin": "Email"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case2" },
+            "Subject": "Feature request - custom reporting",
+            "Status": "New",
+            "Priority": "Medium",
+            "Origin": "Phone"
+          }
+        ]
+      }
+    }
+  ]
+}
