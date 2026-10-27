@@ -6,45 +6,35 @@ Exercises construction-loan drawdown tracking with a period-over-period **cumula
 
 ## Before you start
 
+`load-data.sh` (below) runs this for you, but for reference:
+
 ```bash
 sf project deploy start --source-dir force-app
 sf org assign permset --name Spreadsheet_Workbench_Access
 ```
 
-## 1. Create the Location
+## Load the data
+
+`load-data.sh` deploys the metadata (same steps as above) and then runs a single `sf data import tree` against [`cre-construction-spread.json`](./cre-construction-spread.json) — an sObject tree that creates the Location, the `Financial_Spread__c`, **both** Draw #1 and Draw #2 `Financial_Period__c` records, and all 26 `Financial_Line_Value__c` records in one request:
 
 ```bash
-sf data create record --sobject Location --values "Name='Oakwood Commons - Under Construction'"
+cd "use cases/06-cre-construction-drawdown"
+./load-data.sh
 ```
 
-Note the Id as `<LOCATION_ID>`.
-
-## 2. Create the spread
+Equivalently, if you've already deployed this session and just want the data:
 
 ```bash
-sf data create record --sobject Financial_Spread__c --values \
-  "Location__c='<LOCATION_ID>' Spread_Label__c='Oakwood Commons - Construction Drawdown' Statement_Category__c='CRE_Construction_Drawdown' Status__c='Draft'"
+sf data import tree --files "use cases/06-cre-construction-drawdown/cre-construction-spread.json"
 ```
 
-Note the Id as `<SPREAD_ID>`. (`Statement_Category__c` is exactly `CRE_Construction_Drawdown`.)
+(`Statement_Category__c` is exactly `CRE_Construction_Drawdown`.)
 
-## 3. Create two periods (two draw requests)
+**Why 2 periods**: you need at least 2 periods to actually exercise the cumulative roll-forward — this is the one piece of logic in the app whose whole point is "does Draw 2's cumulative total correctly include Draw 1's." Loading both draws together doesn't undercut that check — the "What to check in the app" section below still walks through Draw #1's numbers first and Draw #2's second, so you verify the roll-forward the same way whether the two periods arrived in one request or two.
 
-**You need at least 2 periods** to actually exercise the cumulative roll-forward — this is the one piece of logic in the app whose whole point is "does Draw 2's cumulative total correctly include Draw 1's."
+For reference, here's what the JSON actually sets.
 
-```bash
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='Draw #1' Period_End_Date__c='2026-02-15' Period_Type__c='Historical' Sequence__c='1' Scenario__c='Base'"
-# note <DRAW_1_ID>
-
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='Draw #2' Period_End_Date__c='2026-03-15' Period_Type__c='Historical' Sequence__c='2' Scenario__c='Base'"
-# note <DRAW_2_ID>
-```
-
-## 4. Enter Draw #1 values
-
-Editable codes: `HC_SITE`, `HC_CONC`, `HC_MASON`, `HC_MEP`, `HC_FIN`, `SC_ARCH`, `SC_PERMIT`, `SC_LEGAL`, `SC_DEV`, `RES_HARD`, `RES_SOFT`, `RES_INT`, `RETAIN_RATE` (decimal — `0.10` for 10%).
+**Draw #1** editable codes: `HC_SITE`, `HC_CONC`, `HC_MASON`, `HC_MEP`, `HC_FIN`, `SC_ARCH`, `SC_PERMIT`, `SC_LEGAL`, `SC_DEV`, `RES_HARD`, `RES_SOFT`, `RES_INT`, `RETAIN_RATE` (decimal — `0.10` for 10%).
 
 ```
 HC_SITE = 200,000   HC_CONC = 150,000   HC_MASON = 100,000   HC_MEP = 80,000   HC_FIN = 0
@@ -53,15 +43,11 @@ RES_HARD = 30,000   RES_SOFT = 10,000   RES_INT = 5,000
 RETAIN_RATE = 0.10
 ```
 
-```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<DRAW_1_ID>' Line_Item_Code__c='<CODE>' Value__c='<AMOUNT>'"
-```
-(13 calls)
+That's 13 `Financial_Line_Value__c` records.
 
 > **Display note**: `RETAIN_RATE` is a decimal rate like the others, but is not currently display-formatted as a percentage in the grid — it'll show as a plain number (e.g. "0.10"), not "10.0%". Cosmetic only; the math below is correct.
 
-## 5. Enter Draw #2 values (a smaller follow-up draw)
+**Draw #2** (a smaller follow-up draw) — same codes:
 
 ```
 HC_SITE = 0   HC_CONC = 0   HC_MASON = 50,000   HC_MEP = 40,000   HC_FIN = 20,000
@@ -70,7 +56,7 @@ RES_HARD = 10,000   RES_SOFT = 5,000   RES_INT = 2,000
 RETAIN_RATE = 0.10
 ```
 
-(13 more calls, on `<DRAW_2_ID>`)
+That's 13 more `Financial_Line_Value__c` records, for 26 total across both periods.
 
 ## What to check in the app
 

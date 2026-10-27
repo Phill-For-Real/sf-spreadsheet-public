@@ -1,0 +1,7 @@
+mutation DeleteDetailItem($id: IdOrRef!) {
+	uiapi {
+		Financial_Detail_Item__cDelete(input: { Id: $id }) {
+			Id
+		}
+	}
+}

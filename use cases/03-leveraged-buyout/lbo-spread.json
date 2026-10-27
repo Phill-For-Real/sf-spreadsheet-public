@@ -1,0 +1,74 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct" },
+      "Name": "Ironclad Industrial Holdings",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Ironclad - LBO Waterfall (5-Year Hold)",
+            "Statement_Category__c": "Leveraged_Buyout",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_entry" },
+                  "Period_Label__c": "Year 0 (Entry)",
+                  "Period_End_Date__c": "2020-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_entry_rev" }, "Line_Item_Code__c": "REV", "Value__c": 8000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_entry_ebitda" }, "Line_Item_Code__c": "EBITDA", "Value__c": 2000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_entry_less_capex" }, "Line_Item_Code__c": "LESS_CAPEX", "Value__c": 300000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_entry_less_nwc" }, "Line_Item_Code__c": "LESS_NWC", "Value__c": 100000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_entry_less_taxes" }, "Line_Item_Code__c": "LESS_TAXES", "Value__c": 400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_entry_equity" }, "Line_Item_Code__c": "ENTRY_EQUITY", "Value__c": 5000000 }
+                    ]
+                  }
+                },
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_exit" },
+                  "Period_Label__c": "Year 5 (Exit)",
+                  "Period_End_Date__c": "2025-12-31",
+                  "Period_Type__c": "Projected",
+                  "Sequence__c": 2,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_rev" }, "Line_Item_Code__c": "REV", "Value__c": 10500000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_ebitda" }, "Line_Item_Code__c": "EBITDA", "Value__c": 3000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_less_capex" }, "Line_Item_Code__c": "LESS_CAPEX", "Value__c": 400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_less_nwc" }, "Line_Item_Code__c": "LESS_NWC", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_less_taxes" }, "Line_Item_Code__c": "LESS_TAXES", "Value__c": 600000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_revolver_beg_bal" }, "Line_Item_Code__c": "REVOLVER_BEG_BAL", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_revolver_draw_paydown" }, "Line_Item_Code__c": "REVOLVER_DRAW_PAYDOWN", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_revolver_interest" }, "Line_Item_Code__c": "REVOLVER_INTEREST", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tla_beg_bal" }, "Line_Item_Code__c": "TLA_BEG_BAL", "Value__c": 5000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tla_mandatory_amort" }, "Line_Item_Code__c": "TLA_MANDATORY_AMORT", "Value__c": 250000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tla_sweep_paydown" }, "Line_Item_Code__c": "TLA_SWEEP_PAYDOWN", "Value__c": 500000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tla_interest" }, "Line_Item_Code__c": "TLA_INTEREST", "Value__c": 400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tlb_beg_bal" }, "Line_Item_Code__c": "TLB_BEG_BAL", "Value__c": 3000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tlb_mandatory_amort" }, "Line_Item_Code__c": "TLB_MANDATORY_AMORT", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tlb_sweep_paydown" }, "Line_Item_Code__c": "TLB_SWEEP_PAYDOWN", "Value__c": 200000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_tlb_interest" }, "Line_Item_Code__c": "TLB_INTEREST", "Value__c": 250000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_mezz_beg_bal" }, "Line_Item_Code__c": "MEZZ_BEG_BAL", "Value__c": 1000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_mezz_pik_interest" }, "Line_Item_Code__c": "MEZZ_PIK_INTEREST", "Value__c": 100000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_mezz_cash_paydown" }, "Line_Item_Code__c": "MEZZ_CASH_PAYDOWN", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_exit_ebitda" }, "Line_Item_Code__c": "EXIT_EBITDA", "Value__c": 3000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_exit_multiple" }, "Line_Item_Code__c": "EXIT_MULTIPLE", "Value__c": 7 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exit_plus_cash" }, "Line_Item_Code__c": "PLUS_CASH", "Value__c": 500000 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

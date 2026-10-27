@@ -17,13 +17,14 @@ import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator
 import {
 	BALANCE_SHEET_TEMPLATE,
 	BORROWING_BASE_CERTIFICATE_TEMPLATE,
+	CRE_NOI_STATEMENT_TEMPLATE,
 	INCOME_STATEMENT_TEMPLATE,
 	KEY_RATIOS_TEMPLATE,
 	LBO_DEBT_SCHEDULE_TEMPLATE,
 	LBO_RETURNS_WATERFALL_TEMPLATE,
 	PERSONAL_FINANCIAL_STATEMENT_TEMPLATE,
 } from "../mocks/mockLineItemTemplates";
-import type { Period } from "../types/financialSpread";
+import type { FinancialDetailItem, Period } from "../types/financialSpread";
 
 const PERIOD: Period = { periodId: "period-1", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
 const PRIOR_PERIOD: Period = { periodId: "period-0", spreadId: "spread-1", label: "FY2023", endDate: "2023-12-31", periodType: "Historical", sequence: 0, scenario: "Base" as const };
@@ -108,14 +109,25 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod", () => {
 
 	it("evaluates a row (Net Worth) that combines TWO independent calculated subtotals (Total Assets, Total Liabilities) — regression test for a bug where evaluating one calculated sibling as part of building valuesByCode permanently marked it 'visited', causing a later legitimate reference to the same code to wrongly resolve to 0", () => {
 		seedCell("PFS_CASH", 85_000);
-		seedCell("PFS_REAL_ESTATE", 450_000);
-		seedCell("PFS_INVESTMENTS", 120_000);
+		// PFS_REAL_ESTATE/PFS_INVESTMENTS are isDetailAggregated — summed from
+		// Financial_Detail_Item__c rows, not a seeded draft cell (see
+		// evaluateRowForPeriod's detail-aggregation branch) — so this still
+		// exercises the exact same two-independent-calculated-subtotals shape
+		// the regression test is about (PFS_TOTAL_ASSETS now combines a plain
+		// cell, a Formula__c row, AND a detail-aggregated row; the "visited"
+		// bug this guards against would corrupt any of the three the same way).
+		const detailItemsByPeriod = {
+			[PERIOD.periodId]: [
+				{ detailItemId: "d1", periodId: PERIOD.periodId, detailType: "HNW_Holding" as const, targetLineItemCode: "PFS_REAL_ESTATE", itemName: "Primary Residence", amount: 450_000, detail1: null, detail2: null, detail3: null },
+				{ detailItemId: "d2", periodId: PERIOD.periodId, detailType: "HNW_Holding" as const, targetLineItemCode: "PFS_INVESTMENTS", itemName: "Brokerage", amount: 120_000, detail1: null, detail2: null, detail3: null },
+			],
+		};
 		seedCell("PFS_MORTGAGES", 280_000);
 		seedCell("PFS_OTHER_LIAB", 15_000);
 
-		const totalAssets = evaluateRowForPeriod(findRow("PFS_TOTAL_ASSETS", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE), PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE);
-		const totalLiabilities = evaluateRowForPeriod(findRow("PFS_TOTAL_LIAB", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE), PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE);
-		const netWorth = evaluateRowForPeriod(findRow("PFS_NET_WORTH", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE), PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE);
+		const totalAssets = evaluateRowForPeriod(findRow("PFS_TOTAL_ASSETS", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE), PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+		const totalLiabilities = evaluateRowForPeriod(findRow("PFS_TOTAL_LIAB", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE), PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+		const netWorth = evaluateRowForPeriod(findRow("PFS_NET_WORTH", PERSONAL_FINANCIAL_STATEMENT_TEMPLATE), PERIOD, PERSONAL_FINANCIAL_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
 
 		expect(totalAssets).toBe(655_000);
 		expect(totalLiabilities).toBe(295_000);
@@ -887,5 +899,58 @@ describe("financialGridColumnBuilder: buildPeriodColumn with valueScale", () => 
 		expect(raw).toBe(700_000);
 		// Common-size takes precedence in valueFormatter, so scaling does not apply
 		expect(formatValue(col, cogsRow, raw)).toBe("56.0%");
+	});
+});
+
+describe("financialGridColumnBuilder: evaluateRowForPeriod with isDetailAggregated rows (itemized Rent Roll / HNW detail)", () => {
+	function makeDetailItem(targetLineItemCode: string, amount: number, periodId = PERIOD.periodId): FinancialDetailItem {
+		return { detailItemId: `d-${targetLineItemCode}-${amount}`, periodId, detailType: "Rent_Roll_Tenant", targetLineItemCode, itemName: "Test Tenant", amount, detail1: null, detail2: null, detail3: null };
+	}
+
+	it("sums matching detail items by targetLineItemCode for the row's own period", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const detailItemsByPeriod = {
+			[PERIOD.periodId]: [makeDetailItem("REV_GPR", 960_000), makeDetailItem("REV_GPR", 720_000), makeDetailItem("REV_GPR", 480_000)],
+		};
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+		expect(result).toBe(2_160_000);
+	});
+
+	it("returns 0 (not null) when there are no matching detail items for the period — same 'missing means 0' convention as every other calculated row", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], {});
+		expect(result).toBe(0);
+	});
+
+	it("ignores detail items for a DIFFERENT period or a DIFFERENT targetLineItemCode", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const detailItemsByPeriod = {
+			[PERIOD.periodId]: [makeDetailItem("REV_GPR", 500_000), makeDetailItem("REV_OTHER", 999_999)],
+			[PRIOR_PERIOD.periodId]: [makeDetailItem("REV_GPR", 111_111, PRIOR_PERIOD.periodId)],
+		};
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+		expect(result).toBe(500_000);
+	});
+
+	it("flows through the real formula chain — REV_GPR's itemized sum feeds REV_GROSS and then EGI exactly as a plain entered value would", () => {
+		seedCell("REV_REIMB", 180_000);
+		seedCell("REV_OTHER", 60_000);
+		seedCell("VAC_CREDIT", 120_000);
+		seedCell("CONCESS", 30_000);
+		const detailItemsByPeriod = { [PERIOD.periodId]: [makeDetailItem("REV_GPR", 2_400_000)] };
+
+		const revGross = evaluateRowForPeriod(findRow("REV_GROSS", CRE_NOI_STATEMENT_TEMPLATE), PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+		const egi = evaluateRowForPeriod(findRow("EGI", CRE_NOI_STATEMENT_TEMPLATE), PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		// REV_GROSS = 2,400,000 (itemized) + 180,000 + 60,000 = 2,640,000
+		expect(revGross).toBe(2_640_000);
+		// EGI = 2,640,000 - 120,000 - 30,000 = 2,490,000
+		expect(egi).toBe(2_490_000);
+	});
+
+	it("defaults detailItemsByPeriod to {} when omitted, so every pre-existing call site that never passes it keeps working (backward compatibility)", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE);
+		expect(result).toBe(0);
 	});
 });

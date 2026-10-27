@@ -29,6 +29,7 @@ global with sharing class FinancialLineItemRestService {
         global Boolean isCalculated;
         global Boolean isEditable;
         global String formula;
+        global Boolean isDetailAggregated;
     }
 
     global class MappingDTO {
@@ -61,7 +62,7 @@ global with sharing class FinancialLineItemRestService {
     private static List<LineItemDTO> getLineItemTemplate(String statementType) {
         List<LineItemDTO> rows = new List<LineItemDTO>();
         for (Financial_Line_Item__mdt mdt : [
-            SELECT Statement_Type__c, Code__c, Label__c, Sort_Order__c, Indent_Level__c, Row_Type__c, Is_Calculated__c, Is_Editable__c, Formula__c
+            SELECT Statement_Type__c, Code__c, Label__c, Sort_Order__c, Indent_Level__c, Row_Type__c, Is_Calculated__c, Is_Editable__c, Formula__c, Is_Detail_Aggregated__c
             FROM Financial_Line_Item__mdt
             WHERE Statement_Type__c = :statementType
             ORDER BY Sort_Order__c ASC
@@ -76,6 +77,7 @@ global with sharing class FinancialLineItemRestService {
             dto.isCalculated = mdt.Is_Calculated__c;
             dto.isEditable = mdt.Is_Editable__c;
             dto.formula = mdt.Formula__c;
+            dto.isDetailAggregated = mdt.Is_Detail_Aggregated__c;
             rows.add(dto);
         }
         return rows;

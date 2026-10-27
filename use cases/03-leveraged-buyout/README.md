@@ -6,64 +6,46 @@ Exercises the LBO Cash Flow, LBO Debt Schedule, and LBO Returns Waterfall — un
 
 ## Before you start
 
+`load-data.sh` (below) runs this for you, but for reference:
+
 ```bash
 sf project deploy start --source-dir force-app
 sf org assign permset --name Spreadsheet_Workbench_Access
 ```
 
-## 1. Create the Account
+## Load the data
+
+`load-data.sh` deploys the metadata (same steps as above) and then runs a single `sf data import tree` against [`lbo-spread.json`](./lbo-spread.json) — an sObject tree that creates the Account, the `Financial_Spread__c`, the entry and exit `Financial_Period__c` records, and all 28 `Financial_Line_Value__c` records (across LBO Cash Flow, LBO Debt Schedule, and LBO Returns Waterfall) in one request:
 
 ```bash
-sf data create record --sobject Account --values "Name='Ironclad Industrial Holdings'"
+cd "use cases/03-leveraged-buyout"
+./load-data.sh
 ```
 
-Note the Id as `<ACCOUNT_ID>`.
-
-## 2. Create the spread
+Equivalently, if you've already deployed this session and just want the data:
 
 ```bash
-sf data create record --sobject Financial_Spread__c --values \
-  "Account__c='<ACCOUNT_ID>' Spread_Label__c='Ironclad - LBO Waterfall (5-Year Hold)' Statement_Category__c='Leveraged_Buyout' Status__c='Draft'"
+sf data import tree --files "use cases/03-leveraged-buyout/lbo-spread.json"
 ```
 
-Note the Id as `<SPREAD_ID>`. (`Statement_Category__c` is exactly `Leveraged_Buyout` — underscore, capital L and B.)
+(`Statement_Category__c` is exactly `Leveraged_Buyout` — underscore, capital L and B.)
 
-## 3. Create two periods: entry and exit
+**Why a 5-year entry/exit gap**: the Returns Waterfall's `SPONSOR_IRR` needs a real holding period — it annualizes using the number of years between the **earliest** period's end date and the current period's end date. The JSON uses `2020-12-31` (entry) and `2025-12-31` (exit) for exactly this reason.
 
-The Returns Waterfall's `SPONSOR_IRR` needs a real holding period — it annualizes using the number of years between the **earliest** period's end date and the current period's end date. Use a 5-year gap.
+For reference, here's what the JSON actually sets.
 
-```bash
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='Year 0 (Entry)' Period_End_Date__c='2020-12-31' Period_Type__c='Historical' Sequence__c='1' Scenario__c='Base'"
-# note <PERIOD_ENTRY_ID>
+**LBO Cash Flow** (both periods) — editable: `REV`, `EBITDA`, `LESS_CAPEX`, `LESS_NWC`, `LESS_TAXES`. Calculated: `FCF_UNLEVERED`.
 
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='Year 5 (Exit)' Period_End_Date__c='2025-12-31' Period_Type__c='Projected' Sequence__c='2' Scenario__c='Base'"
-# note <PERIOD_EXIT_ID>
-```
-
-## 4. Enter LBO Cash Flow values (both periods)
-
-Editable: `REV`, `EBITDA`, `LESS_CAPEX`, `LESS_NWC`, `LESS_TAXES`. Calculated: `FCF_UNLEVERED`.
-
-Entry (`<PERIOD_ENTRY_ID>`):
+Entry:
 ```
 REV = 8,000,000   EBITDA = 2,000,000   LESS_CAPEX = 300,000   LESS_NWC = 100,000   LESS_TAXES = 400,000
 ```
-Exit (`<PERIOD_EXIT_ID>`):
+Exit:
 ```
 REV = 10,500,000   EBITDA = 3,000,000   LESS_CAPEX = 400,000   LESS_NWC = 150,000   LESS_TAXES = 600,000
 ```
 
-```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='<CODE>' Value__c='<AMOUNT>'"
-```
-(repeat for each code/period/value above — 5 codes × 2 periods = 10 calls)
-
-## 5. Enter LBO Debt Schedule values (exit period only)
-
-The debt schedule's beginning balances represent balances as of exit — enter all debt-tranche values on `<PERIOD_EXIT_ID>` only (this app has no automatic cash-sweep calculation; `*_SWEEP_PAYDOWN`/`*_DRAW_PAYDOWN` are plain editable inputs you set by hand to model the paydown you want to test).
+**LBO Debt Schedule** (exit period only) — the debt schedule's beginning balances represent balances as of exit, so all debt-tranche values live on the exit period only (this app has no automatic cash-sweep calculation; `*_SWEEP_PAYDOWN`/`*_DRAW_PAYDOWN` are plain editable inputs you set by hand to model the paydown you want to test).
 
 Editable: `REVOLVER_BEG_BAL`, `REVOLVER_DRAW_PAYDOWN`, `REVOLVER_INTEREST`, `TLA_BEG_BAL`, `TLA_MANDATORY_AMORT`, `TLA_SWEEP_PAYDOWN`, `TLA_INTEREST`, `TLB_BEG_BAL`, `TLB_MANDATORY_AMORT`, `TLB_SWEEP_PAYDOWN`, `TLB_INTEREST`, `MEZZ_BEG_BAL`, `MEZZ_PIK_INTEREST`, `MEZZ_CASH_PAYDOWN`.
 
@@ -76,19 +58,10 @@ MEZZ_BEG_BAL = 1,000,000   MEZZ_PIK_INTEREST = 100,000   MEZZ_CASH_PAYDOWN = 0
 
 That's 14 `Financial_Line_Value__c` records.
 
-## 6. Enter LBO Returns Waterfall values
+**LBO Returns Waterfall** — editable: `EXIT_EBITDA`, `EXIT_MULTIPLE` (on the exit period — exit valuation only makes sense there), `PLUS_CASH` (exit period), `ENTRY_EQUITY` (either period, read purely by code — the JSON puts it on the entry period for clarity).
 
-Editable: `EXIT_EBITDA`, `EXIT_MULTIPLE` (on the exit period — exit valuation only makes sense there), `PLUS_CASH` (exit period), `ENTRY_EQUITY` (either period, read purely by code — put it on the entry period for clarity).
-
-```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_EXIT_ID>' Line_Item_Code__c='EXIT_EBITDA' Value__c='3000000'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_EXIT_ID>' Line_Item_Code__c='EXIT_MULTIPLE' Value__c='7'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_EXIT_ID>' Line_Item_Code__c='PLUS_CASH' Value__c='500000'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ENTRY_ID>' Line_Item_Code__c='ENTRY_EQUITY' Value__c='5000000'"
+```
+EXIT_EBITDA = 3,000,000 (exit)   EXIT_MULTIPLE = 7 (exit)   PLUS_CASH = 500,000 (exit)   ENTRY_EQUITY = 5,000,000 (entry)
 ```
 
 ## What to check in the app

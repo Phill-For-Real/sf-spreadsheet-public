@@ -8,7 +8,8 @@
     <values><field>Sort_Order__c</field><value xsi:type="xsd:double">30</value></values>
     <values><field>Indent_Level__c</field><value xsi:type="xsd:double">1</value></values>
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
-    <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">false</value></values>
-    <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">true</value></values>
+    <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
+    <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
+    <values><field>Is_Detail_Aggregated__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Formula__c</field><value xsi:nil="true"/></values>
 </CustomMetadata>

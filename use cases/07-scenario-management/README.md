@@ -15,7 +15,7 @@ sf project deploy start --source-dir force-app
 sf org assign permset --name Spreadsheet_Workbench_Access
 ```
 
-(`Scenario__c` needs no separate permission-set entry — it's a `required="true"` field, and Salesforce implicitly grants FLS on required fields to anyone with object-level access, the same as `Period_Type__c`.)
+(`Scenario__c` needs no separate permission-set entry — it's a `required="true"` field, and Salesforce implicitly grants FLS on required fields to anyone with object-level access, the same as `Period_Type__c`.) Option B's `load-data.sh` runs these same steps for you; Option A (the UI) still needs them done once, manually, first.
 
 ## Reachable from the UI today
 
@@ -32,26 +32,24 @@ Open any Business spread with at least one period → **Add Scenario** button in
 
 ## Option B: Create the second scenario's data directly (to see exactly what "clone" does under the hood)
 
-Bypassing the "Add Scenario" button and creating matching records by hand produces an equivalent result to cloning — **except** you have to create the line values yourself too; raw record creation doesn't copy them for you the way the "Add Scenario" button does.
+Bypassing the "Add Scenario" button and creating matching records directly produces an equivalent result to cloning — **except** you have to create the line values yourself too; raw record creation doesn't copy them for you the way the "Add Scenario" button does.
 
-Using the same `<SPREAD_ID>` and the FY2024/FY2025 period labels/dates from the Business use case:
-
-```bash
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='FY2024' Period_End_Date__c='2024-12-31' Period_Type__c='Historical' Sequence__c='1' Scenario__c='Downside'"
-# note <DOWNSIDE_PERIOD_1_ID>
-
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='FY2025' Period_End_Date__c='2025-12-31' Period_Type__c='Historical' Sequence__c='2' Scenario__c='Downside'"
-# note <DOWNSIDE_PERIOD_2_ID>
-```
-
-Then re-enter every value from the Business use case's FY2024/FY2025 data onto these two new period Ids (11 codes × 2 periods), with FY2025's `NET_REVENUE` lowered to `935000` instead of `1100000` to model the 15% decline:
+This needs the Business use case's `<SPREAD_ID>` — an **existing** `Financial_Spread__c` Id, not one created in this same step. Find it with:
 
 ```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<DOWNSIDE_PERIOD_ID>' Line_Item_Code__c='<CODE>' Value__c='<AMOUNT>'"
+sf data query --query "SELECT Id FROM Financial_Spread__c WHERE Spread_Label__c = 'Granite Manufacturing - FY24-FY25'"
 ```
+
+`load-data.sh` takes that Id as an argument, deploys the `Scenario__c` prerequisite (same steps as above), and runs `sf data import tree` against a generated copy of [`downside-scenario.template.json`](./downside-scenario.template.json):
+
+```bash
+cd "use cases/07-scenario-management"
+./load-data.sh <SPREAD_ID>
+```
+
+**Why this needs a template instead of a plain JSON file**: an sObject tree normally links a child to its parent by *nesting* the child under the parent in the same tree — but here the parent (`Financial_Spread__c`) already exists from the Business use case, and sObject tree import has no syntax for "nest this new record under a parent that already exists in the org." The only way to point a new `Financial_Period__c` at a pre-existing `Financial_Spread__c` is to set its `Financial_Spread__c` lookup to that record's real, already-known Salesforce Id directly — which means the Id has to be known and substituted in before the import runs, not discovered during it. `load-data.sh` does this with a simple `sed` substitution: `downside-scenario.template.json` has `__SPREAD_ID__` everywhere the real Id belongs, and the script writes a copy with that placeholder replaced by your `<SPREAD_ID>` argument to a temp file before calling `sf data import tree --files` on it.
+
+The template creates both Downside `Financial_Period__c` records (FY2024/FY2025, same labels/end dates as the Business use case's Base periods) with all 22 `Financial_Line_Value__c` children — every value from the Business use case's FY2024/FY2025 data, except FY2025's `NET_REVENUE` is lowered to `935,000` instead of `1,100,000` to model a 15% decline.
 
 The `Scenario__c` value is what makes these periods independent from the Base ones that already exist on the same spread — same label/end date is fine and expected (that's exactly what lets the UI match "FY2025 Base" against "FY2025 Downside" as the same nominal period, shown side by side).
 

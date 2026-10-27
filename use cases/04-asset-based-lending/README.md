@@ -6,40 +6,33 @@ Exercises **two** statement types together: the **Borrowing Base Certificate** (
 
 ## Before you start
 
+`load-data.sh` (below) runs this for you, but for reference:
+
 ```bash
 sf project deploy start --source-dir force-app
 sf org assign permset --name Spreadsheet_Workbench_Access
 ```
 
-## 1. Create the Account
+## Load the data
+
+`load-data.sh` deploys the metadata (same steps as above) and then runs a single `sf data import tree` against [`abl-spread.json`](./abl-spread.json) — an sObject tree that creates the Account, the `Financial_Spread__c`, one `Financial_Period__c`, and all 27 `Financial_Line_Value__c` records (15 Borrowing Base Certificate + 12 ABL NOLV Waterfall) in one request:
 
 ```bash
-sf data create record --sobject Account --values "Name='Riverside Distribution Co'"
+cd "use cases/04-asset-based-lending"
+./load-data.sh
 ```
 
-Note the Id as `<ACCOUNT_ID>`.
-
-## 2. Create the spread
+Equivalently, if you've already deployed this session and just want the data:
 
 ```bash
-sf data create record --sobject Financial_Spread__c --values \
-  "Account__c='<ACCOUNT_ID>' Spread_Label__c='Riverside Distribution - ABL Monitoring' Statement_Category__c='Asset_Based_Lending' Status__c='Draft'"
+sf data import tree --files "use cases/04-asset-based-lending/abl-spread.json"
 ```
 
-Note the Id as `<SPREAD_ID>`. (`Statement_Category__c` is exactly `Asset_Based_Lending`.)
+(`Statement_Category__c` is exactly `Asset_Based_Lending`. ABL monitoring is typically weekly/monthly — `Period_Type__c` has no dedicated "Weekly" value, so the JSON uses `Historical` for this dated snapshot.)
 
-## 3. Create a period
+For reference, here's what the JSON actually sets.
 
-```bash
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='Week of 2026-03-01' Period_End_Date__c='2026-03-01' Period_Type__c='Historical' Sequence__c='1' Scenario__c='Base'"
-```
-
-Note the Id as `<PERIOD_ID>`. (ABL monitoring is typically weekly/monthly — `Period_Type__c` has no dedicated "Weekly" value, so `Historical` is the correct choice for a dated snapshot.)
-
-## 4. Borrowing Base Certificate values
-
-Editable codes: `AR_GROSS`, `AR_INEL_90`, `AR_INEL_CONC`, `AR_INEL_FOR`, `AR_INEL_OTH`, `AR_ADV_RATE` (decimal — `0.85` for 85%), `INV_RAW`, `INV_WIP`, `INV_FG`, `INV_ADV_RATE` (decimal), `INV_CAP`, `FACILITY_LIMIT`, `REVOLVER_DRAW`, `LC_LETTERS`, `AVAIL_RESERVES`.
+**Borrowing Base Certificate** editable codes: `AR_GROSS`, `AR_INEL_90`, `AR_INEL_CONC`, `AR_INEL_FOR`, `AR_INEL_OTH`, `AR_ADV_RATE` (decimal — `0.85` for 85%), `INV_RAW`, `INV_WIP`, `INV_FG`, `INV_ADV_RATE` (decimal), `INV_CAP`, `FACILITY_LIMIT`, `REVOLVER_DRAW`, `LC_LETTERS`, `AVAIL_RESERVES`.
 
 ```
 AR_GROSS = 500,000   AR_INEL_90 = 50,000   AR_INEL_CONC = 0   AR_INEL_FOR = 0   AR_INEL_OTH = 0   AR_ADV_RATE = 0.85
@@ -47,17 +40,9 @@ INV_RAW = 40,000   INV_WIP = 15,000   INV_FG = 20,000   INV_ADV_RATE = 0.5   INV
 FACILITY_LIMIT = 400,000   REVOLVER_DRAW = 420,000   LC_LETTERS = 10,000   AVAIL_RESERVES = 5,000
 ```
 
-```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='<CODE>' Value__c='<AMOUNT>'"
-```
-(14 calls, one per code above)
+That's 15 `Financial_Line_Value__c` records. Note `REVOLVER_DRAW` is deliberately set higher than the facility can support, to exercise the overadvance warning (see below).
 
-Note `REVOLVER_DRAW` is deliberately set higher than the facility can support, to exercise the overadvance warning (see below).
-
-## 5. ABL NOLV Waterfall values
-
-Editable codes: `INV_RAW`, `INV_WIP`, `INV_FG` (same codes as the BBC above, but this is a **separate statement type** — you must enter them again here, they are not shared), `OLV_RAW_PCT`, `OLV_WIP_PCT`, `OLV_FG_PCT`, `NOLV_RAW_PCT`, `NOLV_WIP_PCT`, `NOLV_FG_PCT` (all decimals), `AUCTIONEER_FEE_PCT` (decimal), `CARVEOUT_AMOUNT`, `ADMIN_EXPENSES`.
+**ABL NOLV Waterfall** editable codes: `INV_RAW`, `INV_WIP`, `INV_FG` (same code strings as the BBC above, but this is a **separate statement type** — the JSON creates 3 additional `Financial_Line_Value__c` records with these codes, distinct from the BBC's own 3, all 6 sharing the same `Financial_Period__c`; see the known-gap callout below), `OLV_RAW_PCT`, `OLV_WIP_PCT`, `OLV_FG_PCT`, `NOLV_RAW_PCT`, `NOLV_WIP_PCT`, `NOLV_FG_PCT` (all decimals), `AUCTIONEER_FEE_PCT` (decimal), `CARVEOUT_AMOUNT`, `ADMIN_EXPENSES`.
 
 ```
 INV_RAW = 100,000   INV_WIP = 50,000   INV_FG = 150,000
@@ -66,7 +51,9 @@ NOLV_RAW_PCT = 0.65   NOLV_WIP_PCT = 0.25   NOLV_FG_PCT = 0.70
 AUCTIONEER_FEE_PCT = 0.05   CARVEOUT_AMOUNT = 15,000   ADMIN_EXPENSES = 10,000
 ```
 
-(12 more `Financial_Line_Value__c` calls, same pattern.)
+That's 12 more `Financial_Line_Value__c` records, for 27 total on the one period.
+
+> **Known gap: BBC's and NOLV's `INV_RAW`/`INV_WIP`/`INV_FG` cells may not display independently**. The schema has no database-level uniqueness constraint on `(Financial_Period__c, Line_Item_Code__c)` — the `Line_Item_Code__c` field description says as much — so creating both a BBC `INV_RAW` record and an NOLV `INV_RAW` record on the same period is accepted by the database. However, the workbench's client-side cache (`FinancialStatementWorkbench.tsx`'s per-period `loadRecords` call, and `financialGridColumnBuilder.tsx`'s `getRowValueForPeriod`) keys a cell by **period + `Line_Item_Code__c` alone** — it has no statement-type dimension. When two statement types reuse the same code on the same period, as BBC and NOLV both do here for inventory, only one of the two values will actually be visible in the grid for that code (whichever record the load query returns last wins, silently overwriting the other in the per-period field map) — both grids would then show the **same** number for `INV_RAW`/`INV_WIP`/`INV_FG`, not the two distinct values the math below assumes. This is a pre-existing characteristic of this use case's sample data design (and arguably a gap in the app itself), not something introduced by how the data is loaded — it would happen identically whether you create the records via `sf data import tree` or one-by-one with `sf data create record`. If you see BBC's and NOLV's inventory figures matching each other instead of the values shown below, this is why — flagged in `FEATURES_AND_OBJECTS.md`-style fashion here rather than treated as a loading mistake.
 
 > **Display note**: `AR_ADV_RATE`/`INV_ADV_RATE` on the Borrowing Base Certificate correctly render as percentages (e.g. "85.0%"). The NOLV Waterfall's own rate fields (`OLV_*_PCT`, `NOLV_*_PCT`, `AUCTIONEER_FEE_PCT`) do **not** — they're stored the same way (as decimals) but the grid currently formats them as plain numbers (e.g. "0.80" rather than "80.0%"). This is a cosmetic display gap, not a calculation error — the underlying math (shown below) is correct either way.
 

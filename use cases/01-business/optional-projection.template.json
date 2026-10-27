@@ -1,0 +1,20 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Financial_Period__c", "referenceId": "period_fy2026_projected" },
+      "Financial_Spread__c": "__SPREAD_ID__",
+      "Period_Label__c": "FY2026 (Projected)",
+      "Period_End_Date__c": "2026-12-31",
+      "Period_Type__c": "Projected",
+      "Sequence__c": 3,
+      "Scenario__c": "Base"
+    },
+    {
+      "attributes": { "type": "Financial_Assumption__c", "referenceId": "assumption_fy2026" },
+      "Financial_Spread__c": "__SPREAD_ID__",
+      "Revenue_Growth_Percent__c": 10,
+      "COGS_Percent_Of_Revenue__c": 60,
+      "OpEx_Growth_Percent__c": 5
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Detail_Aggregated__c</fullName>
+    <label>Is Detail Aggregated</label>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+    <description>True for a row whose value is the sum of matching Financial_Detail_Item__c child records (filtered by Target_Line_Item_Code__c) for the period, rather than entered directly or derived from Formula__c. Implies Is_Calculated__c = true; Formula__c is left blank for these rows — see evaluateRowForPeriod's detail-aggregation branch in financialGridColumnBuilder.tsx.</description>
+</CustomField>

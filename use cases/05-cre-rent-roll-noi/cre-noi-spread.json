@@ -1,0 +1,59 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Location", "referenceId": "location" },
+      "Name": "Riverfront Plaza Office Building",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Riverfront Plaza - CRE Rent Roll & NOI",
+            "Statement_Category__c": "CRE_NOI",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_fy2026" },
+                  "Period_Label__c": "FY2026",
+                  "Period_End_Date__c": "2026-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_rev_reimb" }, "Line_Item_Code__c": "REV_REIMB", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_rev_other" }, "Line_Item_Code__c": "REV_OTHER", "Value__c": 20000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_vac_credit" }, "Line_Item_Code__c": "VAC_CREDIT", "Value__c": 60000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_concess" }, "Line_Item_Code__c": "CONCESS", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_tax" }, "Line_Item_Code__c": "EXP_TAX", "Value__c": 180000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_ins" }, "Line_Item_Code__c": "EXP_INS", "Value__c": 40000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_util" }, "Line_Item_Code__c": "EXP_UTIL", "Value__c": 90000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_maint" }, "Line_Item_Code__c": "EXP_MAINT", "Value__c": 70000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_mgmt" }, "Line_Item_Code__c": "EXP_MGMT", "Value__c": 55000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_ga" }, "Line_Item_Code__c": "EXP_GA", "Value__c": 25000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_replace" }, "Line_Item_Code__c": "CAP_REPLACE", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_ti" }, "Line_Item_Code__c": "CAP_TI", "Value__c": 30000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_lc" }, "Line_Item_Code__c": "CAP_LC", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_ex" }, "Line_Item_Code__c": "CAP_EX", "Value__c": 20000 }
+                    ]
+                  },
+                  "Financial_Detail_Items": {
+                    "records": [
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "tenant_whole_building" },
+                        "Detail_Type__c": "Rent_Roll_Tenant",
+                        "Target_Line_Item_Code__c": "REV_GPR",
+                        "Item_Name__c": "Whole-Building Gross Rent (not itemized by tenant — see use case 10 for a multi-tenant breakdown)",
+                        "Amount__c": 1200000
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

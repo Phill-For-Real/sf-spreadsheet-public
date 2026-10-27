@@ -1,0 +1,56 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Contact", "referenceId": "contact" },
+      "FirstName": "Karen",
+      "LastName": "Patel",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Karen Patel - Guarantor PFS",
+            "Statement_Category__c": "Guarantor",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_current" },
+                  "Period_Label__c": "Current",
+                  "Period_End_Date__c": "2025-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_pfs_cash" }, "Line_Item_Code__c": "PFS_CASH", "Value__c": 85000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_pfs_mortgages" }, "Line_Item_Code__c": "PFS_MORTGAGES", "Value__c": 280000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_pfs_other_liab" }, "Line_Item_Code__c": "PFS_OTHER_LIAB", "Value__c": 15000 }
+                    ]
+                  },
+                  "Financial_Detail_Items": {
+                    "records": [
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_real_estate" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_REAL_ESTATE",
+                        "Item_Name__c": "Real Estate Owned (not itemized per-property — see use case 09 for a detailed breakdown)",
+                        "Amount__c": 450000
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_investments" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_INVESTMENTS",
+                        "Item_Name__c": "Stocks, Bonds, and Other Investments (not itemized per-holding — see use case 09 for a detailed breakdown)",
+                        "Amount__c": 120000
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

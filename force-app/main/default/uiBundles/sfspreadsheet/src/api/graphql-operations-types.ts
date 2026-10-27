@@ -91,6 +91,18 @@ export type Financial_Assumption__CUpdateRepresentation = {
   Revenue_Growth_Percent__c?: InputMaybe<Scalars['Percent']['input']>;
 };
 
+export type Financial_Detail_Item__CCreateRepresentation = {
+  Amount__c?: InputMaybe<Scalars['Currency']['input']>;
+  CurrencyIsoCode?: InputMaybe<Scalars['Picklist']['input']>;
+  Detail_1__c?: InputMaybe<Scalars['String']['input']>;
+  Detail_2__c?: InputMaybe<Scalars['String']['input']>;
+  Detail_3__c?: InputMaybe<Scalars['String']['input']>;
+  Detail_Type__c?: InputMaybe<Scalars['Picklist']['input']>;
+  Financial_Period__c?: InputMaybe<Scalars['IdOrRef']['input']>;
+  Item_Name__c?: InputMaybe<Scalars['String']['input']>;
+  Target_Line_Item_Code__c?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type Financial_Period__CCreateRepresentation = {
   CurrencyIsoCode?: InputMaybe<Scalars['Picklist']['input']>;
   Financial_Spread__c?: InputMaybe<Scalars['IdOrRef']['input']>;
@@ -164,6 +176,13 @@ export type CreateAssumptionsMutationVariables = Exact<{
 
 export type CreateAssumptionsMutation = { uiapi: { Financial_Assumption__cCreate?: { Record?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Revenue_Growth_Percent__c?: { value?: number | null } | null, COGS_Percent_Of_Revenue__c?: { value?: number | null } | null, OpEx_Growth_Percent__c?: { value?: number | null } | null } | null } | null } };
 
+export type CreateDetailItemMutationVariables = Exact<{
+  input: Financial_Detail_Item__CCreateRepresentation;
+}>;
+
+
+export type CreateDetailItemMutation = { uiapi: { Financial_Detail_Item__cCreate?: { Record?: { Id: string, Financial_Period__c?: { value?: string | null } | null, Detail_Type__c?: { value?: string | null } | null, Target_Line_Item_Code__c?: { value?: string | null } | null, Item_Name__c?: { value?: string | null } | null, Amount__c?: { value?: number | null } | null, Detail_1__c?: { value?: string | null } | null, Detail_2__c?: { value?: string | null } | null, Detail_3__c?: { value?: string | null } | null } | null } | null } };
+
 export type CreatePeriodMutationVariables = Exact<{
   input: Financial_Period__CCreateRepresentation;
 }>;
@@ -177,6 +196,13 @@ export type CreateSpreadMutationVariables = Exact<{
 
 
 export type CreateSpreadMutation = { uiapi: { Financial_Spread__cCreate?: { Record?: { Id: string, Account__c?: { value?: string | null } | null, Contact__c?: { value?: string | null } | null, Location__c?: { value?: string | null } | null, Related_Opportunity__c?: { value?: string | null } | null, Statement_Category__c?: { value?: string | null } | null, Status__c?: { value?: string | null } | null, Spread_Label__c?: { value?: string | null } | null, Parent_Spread__c?: { value?: string | null } | null, Is_Consolidated__c?: { value?: boolean | null } | null } | null } | null } };
+
+export type DeleteDetailItemMutationVariables = Exact<{
+  id: Scalars['IdOrRef']['input'];
+}>;
+
+
+export type DeleteDetailItemMutation = { uiapi: { Financial_Detail_Item__cDelete?: { Id?: string | null } | null } };
 
 export type DeletePeriodMutationVariables = Exact<{
   id: Scalars['IdOrRef']['input'];
@@ -212,6 +238,13 @@ export type GetContactByIdQueryVariables = Exact<{
 
 
 export type GetContactByIdQuery = { uiapi: { query: { Contact?: { edges?: Array<{ node?: { Id: string, FirstName?: { value?: string | null } | null, LastName?: { value?: string | null } | null, Email?: { value?: string | null } | null, Phone?: { value?: string | null } | null, Account?: { Name?: { value?: string | null } | null } | null } | null } | null> | null } | null } } };
+
+export type GetDetailItemsForPeriodsQueryVariables = Exact<{
+  periodIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+
+export type GetDetailItemsForPeriodsQuery = { uiapi: { query: { Financial_Detail_Item__c?: { edges?: Array<{ node?: { Id: string, Financial_Period__c?: { value?: string | null } | null, Detail_Type__c?: { value?: string | null } | null, Target_Line_Item_Code__c?: { value?: string | null } | null, Item_Name__c?: { value?: string | null } | null, Amount__c?: { value?: number | null } | null, Detail_1__c?: { value?: string | null } | null, Detail_2__c?: { value?: string | null } | null, Detail_3__c?: { value?: string | null } | null } | null } | null> | null } | null } } };
 
 export type GetLineValuesForPeriodsQueryVariables = Exact<{
   periodIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;

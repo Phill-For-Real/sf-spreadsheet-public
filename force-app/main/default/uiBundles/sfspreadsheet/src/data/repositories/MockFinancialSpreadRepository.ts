@@ -2,6 +2,7 @@ import type {
 	AssumptionsInput,
 	ConsolidationResult,
 	FinancialAssumptions,
+	FinancialDetailItem,
 	FinancialSpreadRepository,
 	LineItemTemplateRow,
 	LineValue,
@@ -9,6 +10,7 @@ import type {
 	LineValueSaveFailure,
 	LineValueSaveResult,
 	LinkedAsset,
+	NewDetailItemInput,
 	NewPeriodInput,
 	NewSpreadInput,
 	Period,
@@ -265,5 +267,20 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	async getLinkedAsset(spreadId: string): Promise<LinkedAsset | null> {
 		await delay(SIMULATED_LATENCY_MS);
 		return this.store.getLinkedAsset(spreadId) ?? null;
+	}
+
+	async getDetailItemsForPeriods(periodIds: string[]): Promise<FinancialDetailItem[]> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.getDetailItemsForPeriods(periodIds);
+	}
+
+	async createDetailItem(periodId: string, input: NewDetailItemInput): Promise<FinancialDetailItem> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.createDetailItem(periodId, input);
+	}
+
+	async deleteDetailItem(detailItemId: string): Promise<void> {
+		await delay(SIMULATED_LATENCY_MS);
+		this.store.deleteDetailItem(detailItemId);
 	}
 }

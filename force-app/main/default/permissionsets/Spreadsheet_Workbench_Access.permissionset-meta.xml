@@ -59,6 +59,15 @@
         <viewAllRecords>false</viewAllRecords>
         <modifyAllRecords>false</modifyAllRecords>
     </objectPermissions>
+    <objectPermissions>
+        <object>Financial_Detail_Item__c</object>
+        <allowRead>true</allowRead>
+        <allowCreate>true</allowCreate>
+        <allowEdit>true</allowEdit>
+        <allowDelete>true</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
 
     <fieldPermissions>
         <field>Financial_Spread__c.Account__c</field>
@@ -131,6 +140,31 @@
     </fieldPermissions>
     <fieldPermissions>
         <field>Financial_Assumption__c.OpEx_Growth_Percent__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+
+    <!--
+        Financial_Detail_Item__c.Detail_Type__c/Target_Line_Item_Code__c/
+        Item_Name__c/Amount__c are all required="true" (implicitly
+        readable/editable, same reasoning as the comment above for
+        Financial_Period__c's required fields — no explicit entry allowed).
+        Detail_1__c/Detail_2__c/Detail_3__c are optional, so they need
+        explicit entries here, same as Financial_Assumption__c's driver
+        fields above.
+    -->
+    <fieldPermissions>
+        <field>Financial_Detail_Item__c.Detail_1__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Detail_Item__c.Detail_2__c</field>
+        <readable>true</readable>
+        <editable>true</editable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Financial_Detail_Item__c.Detail_3__c</field>
         <readable>true</readable>
         <editable>true</editable>
     </fieldPermissions>

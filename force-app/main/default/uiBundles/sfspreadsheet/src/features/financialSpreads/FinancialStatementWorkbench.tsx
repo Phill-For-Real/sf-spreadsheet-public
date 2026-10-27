@@ -22,6 +22,7 @@ import { FinancialStatementGrid } from "../../components/FinancialStatementGrid/
 import { MockModeBanner } from "../../components/layout/MockModeBanner";
 import { SubjectDetailsCard } from "../../components/financialSpreads/SubjectDetailsCard";
 import { LinkedAssetCard } from "../../components/financialSpreads/LinkedAssetCard";
+import { DetailItemList } from "../../components/financialSpreads/DetailItemList";
 import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getFinancialSpreadRepository } from "../../data/repositories/createFinancialSpreadRepository";
 import { useDraftStore } from "../../editing/draftStore";
@@ -33,7 +34,19 @@ import { AssumptionsPanel } from "./AssumptionsPanel";
 import { ScenarioComparison } from "../../components/financialSpreads/ScenarioComparison";
 import { narrowStatementTypesByCategory } from "../../data/financialSpread/statementTypeNarrowing";
 import type { FieldMetadata } from "../../types/record";
-import type { AssumptionsInput, FinancialAssumptions, LineItemTemplateRow, LinkedAsset, Period, PeriodType, Scenario, SpreadSummary, SubjectDetails } from "../../types/financialSpread";
+import type {
+	AssumptionsInput,
+	FinancialAssumptions,
+	FinancialDetailItem,
+	LineItemTemplateRow,
+	LinkedAsset,
+	NewDetailItemInput,
+	Period,
+	PeriodType,
+	Scenario,
+	SpreadSummary,
+	SubjectDetails,
+} from "../../types/financialSpread";
 
 const FINANCIAL_LINE_VALUE_OBJECT = "Financial_Line_Value__c";
 
@@ -70,6 +83,7 @@ export default function FinancialStatementWorkbench() {
 	const [spread, setSpread] = useState<SpreadSummary | null>(null);
 	const [subjectDetails, setSubjectDetails] = useState<SubjectDetails | null>(null);
 	const [linkedAsset, setLinkedAsset] = useState<LinkedAsset | null>(null);
+	const [detailItems, setDetailItems] = useState<FinancialDetailItem[]>([]);
 	const [periods, setPeriods] = useState<Period[]>([]);
 	const [templatesByStatementType, setTemplatesByStatementType] = useState<Record<string, LineItemTemplateRow[]>>({});
 	const [loading, setLoading] = useState(true);
@@ -158,6 +172,7 @@ export default function FinancialStatementWorkbench() {
 			setSpread(loadedSpread);
 			setPeriods(loadedPeriods);
 			setAssumptions(await repository.getAssumptions(spreadId));
+			setDetailItems(loadedPeriods.length > 0 ? await repository.getDetailItemsForPeriods(loadedPeriods.map((p) => p.periodId)) : []);
 
 			// Populate the registry with every already-saved cell's record ID so
 			// the next save correctly performs an Update rather than a Create.
@@ -254,6 +269,33 @@ export default function FinancialStatementWorkbench() {
 		const scenarioSet = new Set(periods.map((p) => p.scenario));
 		return Array.from(scenarioSet).sort() as Scenario[];
 	}, [periods]);
+
+	/** `detailItems` grouped by periodId — the shape evaluateRowForPeriod's detail-aggregation branch and DetailItemList both expect (see financialGridColumnBuilder.tsx's DetailItemsByPeriod). */
+	const detailItemsByPeriod = useMemo(() => {
+		const byPeriod: Record<string, FinancialDetailItem[]> = {};
+		for (const item of detailItems) {
+			(byPeriod[item.periodId] ??= []).push(item);
+		}
+		return byPeriod;
+	}, [detailItems]);
+
+	/** Adds one itemized detail row (Rent Roll tenant or HNW holding), then reloads so the aggregate summary row (and every grid cell reading from draftStore) reflects the new total immediately. */
+	const handleAddDetailItem = useCallback(
+		async (periodId: string, input: NewDetailItemInput) => {
+			await repository.createDetailItem(periodId, input);
+			await loadAll();
+		},
+		[repository, loadAll],
+	);
+
+	/** Deletes one itemized detail row, then reloads — same rationale as handleAddDetailItem. */
+	const handleDeleteDetailItem = useCallback(
+		async (detailItemId: string) => {
+			await repository.deleteDetailItem(detailItemId);
+			await loadAll();
+		},
+		[repository, loadAll],
+	);
 
 	const handleBack = useCallback(() => {
 		flushNow();
@@ -545,19 +587,67 @@ export default function FinancialStatementWorkbench() {
 
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
 				{Object.entries(templatesByStatementType).map(([statementType, templateRows]) => (
-					<FinancialStatementGrid
-						key={statementType}
-						statementType={statementType}
-						templateRows={templateRows}
-						periods={filteredPeriods}
-						loading={loading}
-						templatesByStatementType={templatesByStatementType}
-						readOnly={isConsolidatedParent}
-						isVerticalAnalysis={isVerticalAnalysis}
-						isVariance={isVariance}
-						valueScale={valueScale}
-						onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
-					/>
+					<div key={statementType} className="space-y-3">
+						<FinancialStatementGrid
+							statementType={statementType}
+							templateRows={templateRows}
+							periods={filteredPeriods}
+							loading={loading}
+							templatesByStatementType={templatesByStatementType}
+							readOnly={isConsolidatedParent}
+							isVerticalAnalysis={isVerticalAnalysis}
+							isVariance={isVariance}
+							valueScale={valueScale}
+							onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
+							detailItemsByPeriod={detailItemsByPeriod}
+						/>
+						{!isConsolidatedParent && statementType === "CRE_NOI_Statement" && (
+							<div className="space-y-3 px-1">
+								{filteredPeriods.map((period) => (
+									<div key={period.periodId}>
+										<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Rent Roll</div>
+										<DetailItemList
+											periodId={period.periodId}
+											detailType="Rent_Roll_Tenant"
+											targetLineItemCode="REV_GPR"
+											items={detailItemsByPeriod[period.periodId] ?? []}
+											onAdd={handleAddDetailItem}
+											onDelete={handleDeleteDetailItem}
+										/>
+									</div>
+								))}
+							</div>
+						)}
+						{!isConsolidatedParent && statementType === "PersonalFinancialStatement" && (
+							<div className="space-y-3 px-1">
+								{filteredPeriods.map((period) => {
+									const itemsForPeriod = detailItemsByPeriod[period.periodId] ?? [];
+									return (
+										<div key={period.periodId} className="space-y-2">
+											<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Real Estate Holdings</div>
+											<DetailItemList
+												periodId={period.periodId}
+												detailType="HNW_Holding"
+												targetLineItemCode="PFS_REAL_ESTATE"
+												items={itemsForPeriod.filter((item) => item.targetLineItemCode === "PFS_REAL_ESTATE")}
+												onAdd={handleAddDetailItem}
+												onDelete={handleDeleteDetailItem}
+											/>
+											<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Investment Holdings</div>
+											<DetailItemList
+												periodId={period.periodId}
+												detailType="HNW_Holding"
+												targetLineItemCode="PFS_INVESTMENTS"
+												items={itemsForPeriod.filter((item) => item.targetLineItemCode === "PFS_INVESTMENTS")}
+												onAdd={handleAddDetailItem}
+												onDelete={handleDeleteDetailItem}
+											/>
+										</div>
+									);
+								})}
+							</div>
+						)}
+					</div>
 				))}
 			</div>
 

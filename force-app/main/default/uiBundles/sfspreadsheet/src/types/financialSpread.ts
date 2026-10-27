@@ -51,6 +51,48 @@ export interface LinkedAsset {
 	fields: Record<string, string | null>;
 }
 
+/**
+ * Which generic "shape" a `Financial_Detail_Item__c` row uses — drives which
+ * of `detail1`/`detail2`/`detail3` the UI labels/renders and which summary
+ * line item it's meant to aggregate into. See `Financial_Detail_Item__c`'s
+ * `Detail_Type__c` field description for the full rationale (one generic
+ * object serving two different itemized-detail use cases, rather than two
+ * bespoke objects).
+ */
+export type DetailType = "Rent_Roll_Tenant" | "HNW_Holding";
+
+/**
+ * One itemized detail row under a period — a Rent Roll tenant (Detail_Type__c
+ * = "Rent_Roll_Tenant", summing into CRE_NOI_Statement's REV_GPR) or an HNW
+ * holding (Detail_Type__c = "HNW_Holding", summing into
+ * PersonalFinancialStatement's PFS_REAL_ESTATE or PFS_INVESTMENTS, picked via
+ * `targetLineItemCode`). `detail1`/`detail2`/`detail3` are generic secondary
+ * fields whose meaning depends on `detailType` — see DetailItemList.tsx for
+ * the label mapping.
+ */
+export interface FinancialDetailItem {
+	detailItemId: string;
+	periodId: string;
+	detailType: DetailType;
+	targetLineItemCode: string;
+	itemName: string;
+	amount: number;
+	detail1: string | null;
+	detail2: string | null;
+	detail3: string | null;
+}
+
+/** The fields needed to create a new FinancialDetailItem, without record identity — the shape `createDetailItem` accepts. */
+export interface NewDetailItemInput {
+	detailType: DetailType;
+	targetLineItemCode: string;
+	itemName: string;
+	amount: number;
+	detail1?: string | null;
+	detail2?: string | null;
+	detail3?: string | null;
+}
+
 export type SpreadStatus = "Draft" | "In Review" | "Finalized";
 
 export interface SpreadSummary {
@@ -101,6 +143,15 @@ export interface LineItemTemplateRow {
 	isCalculated: boolean;
 	isEditable: boolean;
 	formula: string | null;
+	/**
+	 * True for a row whose value is the sum of matching `Financial_Detail_Item__c`
+	 * child records (filtered by `Target_Line_Item_Code__c`) for the period,
+	 * rather than entered directly or derived from `formula` — see
+	 * `evaluateRowForPeriod`'s detail-aggregation branch in
+	 * financialGridColumnBuilder.tsx. Implies `isCalculated: true`. Defaults to
+	 * `false` (every row kind that existed before this field was added).
+	 */
+	isDetailAggregated?: boolean;
 }
 
 export interface NewSpreadInput {
@@ -238,4 +289,10 @@ export interface FinancialSpreadRepository {
 	 * Returns null if no Asset is linked or the spread doesn't exist.
 	 */
 	getLinkedAsset(spreadId: string): Promise<LinkedAsset | null>;
+	/** Batch-loads every itemized detail row (Rent Roll tenants, HNW holdings) across the given periods, mirroring loadSpread's own batch-by-period-ids shape for line values — one query when the workbench loads, not N. */
+	getDetailItemsForPeriods(periodIds: string[]): Promise<FinancialDetailItem[]>;
+	/** Creates one itemized detail row under a period. */
+	createDetailItem(periodId: string, input: NewDetailItemInput): Promise<FinancialDetailItem>;
+	/** Permanently deletes one itemized detail row — does not affect the period or any other detail row. Callers should re-derive the target summary line item's aggregated value afterward (it's computed live, not stored). */
+	deleteDetailItem(detailItemId: string): Promise<void>;
 }

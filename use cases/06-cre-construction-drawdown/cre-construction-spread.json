@@ -1,0 +1,72 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Location", "referenceId": "location" },
+      "Name": "Oakwood Commons - Under Construction",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Oakwood Commons - Construction Drawdown",
+            "Statement_Category__c": "CRE_Construction_Drawdown",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_draw1" },
+                  "Period_Label__c": "Draw #1",
+                  "Period_End_Date__c": "2026-02-15",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_hc_site" }, "Line_Item_Code__c": "HC_SITE", "Value__c": 200000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_hc_conc" }, "Line_Item_Code__c": "HC_CONC", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_hc_mason" }, "Line_Item_Code__c": "HC_MASON", "Value__c": 100000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_hc_mep" }, "Line_Item_Code__c": "HC_MEP", "Value__c": 80000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_hc_fin" }, "Line_Item_Code__c": "HC_FIN", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_sc_arch" }, "Line_Item_Code__c": "SC_ARCH", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_sc_permit" }, "Line_Item_Code__c": "SC_PERMIT", "Value__c": 20000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_sc_legal" }, "Line_Item_Code__c": "SC_LEGAL", "Value__c": 15000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_sc_dev" }, "Line_Item_Code__c": "SC_DEV", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_res_hard" }, "Line_Item_Code__c": "RES_HARD", "Value__c": 30000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_res_soft" }, "Line_Item_Code__c": "RES_SOFT", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_res_int" }, "Line_Item_Code__c": "RES_INT", "Value__c": 5000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw1_retain_rate" }, "Line_Item_Code__c": "RETAIN_RATE", "Value__c": 0.10 }
+                    ]
+                  }
+                },
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_draw2" },
+                  "Period_Label__c": "Draw #2",
+                  "Period_End_Date__c": "2026-03-15",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 2,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_hc_site" }, "Line_Item_Code__c": "HC_SITE", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_hc_conc" }, "Line_Item_Code__c": "HC_CONC", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_hc_mason" }, "Line_Item_Code__c": "HC_MASON", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_hc_mep" }, "Line_Item_Code__c": "HC_MEP", "Value__c": 40000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_hc_fin" }, "Line_Item_Code__c": "HC_FIN", "Value__c": 20000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_sc_arch" }, "Line_Item_Code__c": "SC_ARCH", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_sc_permit" }, "Line_Item_Code__c": "SC_PERMIT", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_sc_legal" }, "Line_Item_Code__c": "SC_LEGAL", "Value__c": 5000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_sc_dev" }, "Line_Item_Code__c": "SC_DEV", "Value__c": 5000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_res_hard" }, "Line_Item_Code__c": "RES_HARD", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_res_soft" }, "Line_Item_Code__c": "RES_SOFT", "Value__c": 5000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_res_int" }, "Line_Item_Code__c": "RES_INT", "Value__c": 2000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_draw2_retain_rate" }, "Line_Item_Code__c": "RETAIN_RATE", "Value__c": 0.10 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

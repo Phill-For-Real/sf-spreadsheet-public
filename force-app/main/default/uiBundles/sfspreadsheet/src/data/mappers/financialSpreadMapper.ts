@@ -1,4 +1,4 @@
-import type { FinancialAssumptions, Period, LineValue, PeriodType, Scenario, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
+import type { DetailType, FinancialAssumptions, FinancialDetailItem, Period, LineValue, PeriodType, Scenario, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
 import { subjectFromSpreadFields } from "../financialSpread/subjectFieldResolver";
 
 interface GraphQLFieldValue<T = unknown> {
@@ -83,5 +83,31 @@ export function mapAssumptionNode(node: AssumptionNode): FinancialAssumptions {
 		revenueGrowthPercent: node.Revenue_Growth_Percent__c?.value ?? null,
 		cogsPercentOfRevenue: node.COGS_Percent_Of_Revenue__c?.value ?? null,
 		opexGrowthPercent: node.OpEx_Growth_Percent__c?.value ?? null,
+	};
+}
+
+export interface DetailItemNode {
+	Id: string;
+	Financial_Period__c?: GraphQLFieldValue<string> | null;
+	Detail_Type__c?: GraphQLFieldValue<string> | null;
+	Target_Line_Item_Code__c?: GraphQLFieldValue<string> | null;
+	Item_Name__c?: GraphQLFieldValue<string> | null;
+	Amount__c?: GraphQLFieldValue<number> | null;
+	Detail_1__c?: GraphQLFieldValue<string> | null;
+	Detail_2__c?: GraphQLFieldValue<string> | null;
+	Detail_3__c?: GraphQLFieldValue<string> | null;
+}
+
+export function mapDetailItemNode(node: DetailItemNode): FinancialDetailItem {
+	return {
+		detailItemId: node.Id,
+		periodId: node.Financial_Period__c?.value ?? "",
+		detailType: (node.Detail_Type__c?.value as DetailType | undefined) ?? "Rent_Roll_Tenant",
+		targetLineItemCode: node.Target_Line_Item_Code__c?.value ?? "",
+		itemName: node.Item_Name__c?.value ?? "",
+		amount: node.Amount__c?.value ?? 0,
+		detail1: node.Detail_1__c?.value ?? null,
+		detail2: node.Detail_2__c?.value ?? null,
+		detail3: node.Detail_3__c?.value ?? null,
 	};
 }

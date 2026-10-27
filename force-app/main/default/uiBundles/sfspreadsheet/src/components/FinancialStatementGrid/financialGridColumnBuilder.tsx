@@ -1,12 +1,15 @@
 import type { ColDef, ValueGetterParams } from "ag-grid-community";
 import type { CustomCellRendererProps } from "ag-grid-react";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
+import type { FinancialDetailItem, LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { useDraftStore } from "../../editing/draftStore";
 import { evaluateFormula } from "../../editing/formulaEvaluator";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../../editing/financialSaveCoordinator";
 import { isProjectionDriven } from "../../editing/projectionEngine";
 import { isCollapsibleRow } from "./lineItemHierarchy";
+
+/** Every itemized detail row for a spread, keyed by `periodId` — what a detail-aggregated row (see `LineItemTemplateRow.isDetailAggregated`) sums over. */
+export type DetailItemsByPeriod = Record<string, FinancialDetailItem[]>;
 
 /**
  * One grid row: a line item from the statement template. Rows are fixed by
@@ -186,6 +189,63 @@ function getRowValueForPeriod(period: Period, code: string): number | null {
  * warning against re-introducing (see financialGridColumnBuilder.test.ts's
  * "Net Worth" regression test, and its cross-statement counterpart for Key
  * Ratios).
+ *
+ * `valuesByCode` is built LAZILY (see `LazySiblingValues` below) rather than
+ * eagerly evaluating every other row in `allRows` up front: `evaluateFormula`
+ * only ever calls `.get(code)` for a code its own formula actually
+ * references, so eagerly resolving every sibling — most of which a given
+ * formula never reads — did (and, if reintroduced, would again) cost a
+ * sibling's full recursive evaluation on every OTHER sibling's turn through
+ * this same loop. For a statement with N calculated rows that chain off each
+ * other (e.g. the Cash Flow Statement's running Operating/Investing/
+ * Financing/Ending-Cash chain, 15 calculated rows deep), that eager sweep
+ * grows combinatorially with N and, in practice, never finishes. Laziness
+ * fixes this without needing a result cache — `visiting`'s cycle guard still
+ * does all the correctness work it always did; a cache keyed only on
+ * row+period would be unsound here regardless, since the SAME row can
+ * legitimately be probed once as a genuine cycle (correctly short-circuited
+ * to 0 by `visiting`) and once for real later via a different branch of the
+ * same evaluation — caching the first, cycle-guarded answer would corrupt
+ * the second, real one.
+ */
+class LazySiblingValues extends Map<string, number | null> {
+	constructor(
+		private readonly otherRows: FinancialGridRowData[],
+		private readonly skipCode: string,
+		private readonly period: Period,
+		private readonly allRows: FinancialGridRowData[],
+		private readonly visiting: Set<string>,
+		private readonly templatesByStatementType: TemplatesByStatementType,
+		private readonly allPeriods: Period[],
+		private readonly detailItemsByPeriod: DetailItemsByPeriod,
+	) {
+		super();
+	}
+
+	override get(code: string): number | null | undefined {
+		if (code === this.skipCode) return undefined;
+		if (super.has(code)) return super.get(code);
+		const otherRow = this.otherRows.find((r) => r.code === code);
+		if (!otherRow) return undefined;
+		const value =
+			otherRow.isCalculated || otherRow.isDetailAggregated
+				? evaluateRowForPeriod(otherRow, this.period, this.allRows, this.visiting, this.templatesByStatementType, this.allPeriods, this.detailItemsByPeriod)
+				: getRowValueForPeriod(this.period, otherRow.code);
+		super.set(code, value);
+		return value;
+	}
+}
+
+/**
+ * `detailItemsByPeriod` backs `isDetailAggregated` rows (Rent Roll's
+ * REV_GPR, Personal Financial Statement's PFS_REAL_ESTATE/PFS_INVESTMENTS):
+ * resolved BEFORE the `!row.formula` check below, since a detail-aggregated
+ * row has no `Formula__c` at all — its value is the sum of this period's
+ * `Financial_Detail_Item__c` rows whose `Target_Line_Item_Code__c` matches
+ * `row.code`, not a computation over sibling codes. Sums to exactly `0`
+ * (never `null`) when there are no matching detail items, same as any other
+ * calculated row with nothing entered yet — see `getRowValueForPeriod`'s own
+ * "missing means 0, not blank" convention.
  */
 export function evaluateRowForPeriod(
 	row: FinancialGridRowData,
@@ -194,23 +254,19 @@ export function evaluateRowForPeriod(
 	visiting: Set<string> = new Set(),
 	templatesByStatementType: TemplatesByStatementType = {},
 	allPeriods: Period[] = [],
+	detailItemsByPeriod: DetailItemsByPeriod = {},
 ): number | null {
+	if (row.isDetailAggregated) {
+		const items = detailItemsByPeriod[period.periodId] ?? [];
+		return items.filter((item) => item.targetLineItemCode === row.code).reduce((sum, item) => sum + item.amount, 0);
+	}
 	if (!row.formula) return null;
 	const visitKey = `${row.statementType}:${row.code}`;
 	if (visiting.has(visitKey)) return 0;
 	visiting.add(visitKey);
 
 	try {
-		const valuesByCode = new Map<string, number | null>();
-		for (const otherRow of allRows) {
-			if (otherRow.code === row.code) continue;
-			valuesByCode.set(
-				otherRow.code,
-				otherRow.isCalculated
-					? evaluateRowForPeriod(otherRow, period, allRows, visiting, templatesByStatementType, allPeriods)
-					: getRowValueForPeriod(period, otherRow.code),
-			);
-		}
+		const valuesByCode = new LazySiblingValues(allRows, row.code, period, allRows, visiting, templatesByStatementType, allPeriods, detailItemsByPeriod);
 
 		const resolveCrossStatement = (statementPrefix: string, code: string): number | null => {
 			const statementType = STATEMENT_PREFIXES[statementPrefix];
@@ -220,8 +276,8 @@ export function evaluateRowForPeriod(
 			const otherRow = otherStatementRows.find((r) => r.code === code);
 			if (!otherRow) return null;
 
-			return otherRow.isCalculated
-				? evaluateRowForPeriod(otherRow, period, otherStatementRows, visiting, templatesByStatementType, allPeriods)
+			return otherRow.isCalculated || otherRow.isDetailAggregated
+				? evaluateRowForPeriod(otherRow, period, otherStatementRows, visiting, templatesByStatementType, allPeriods, detailItemsByPeriod)
 				: getRowValueForPeriod(period, otherRow.code);
 		};
 
@@ -242,8 +298,8 @@ export function evaluateRowForPeriod(
 			if (!targetRow) return null;
 
 			// Evaluate recursively for calculated rows
-			return targetRow.isCalculated
-				? evaluateRowForPeriod(targetRow, priorPeriod, targetRows, new Set(), templatesByStatementType, allPeriods)
+			return targetRow.isCalculated || targetRow.isDetailAggregated
+				? evaluateRowForPeriod(targetRow, priorPeriod, targetRows, new Set(), templatesByStatementType, allPeriods, detailItemsByPeriod)
 				: getRowValueForPeriod(priorPeriod, code);
 		};
 
@@ -280,9 +336,15 @@ export function evaluateRowForPeriod(
  * period X" identically to how the period's own column resolves it,
  * instead of re-deriving the branch and risking drift between the two.
  */
-function resolveRowValueForPeriod(row: FinancialGridRowData, period: Period, allRows: FinancialGridRowData[], allPeriods: Period[] = []): number | null {
+function resolveRowValueForPeriod(
+	row: FinancialGridRowData,
+	period: Period,
+	allRows: FinancialGridRowData[],
+	allPeriods: Period[] = [],
+	detailItemsByPeriod: DetailItemsByPeriod = {},
+): number | null {
 	if (row.rowType === "SectionHeader") return null;
-	if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows, new Set(), {}, allPeriods);
+	if (row.isCalculated || row.isDetailAggregated) return evaluateRowForPeriod(row, period, allRows, new Set(), {}, allPeriods, detailItemsByPeriod);
 	return getRowValueForPeriod(period, row.code);
 }
 
@@ -399,11 +461,12 @@ export function computeVariance(
 	currentPeriod: Period,
 	allRows: FinancialGridRowData[],
 	allPeriods: Period[] = [],
+	detailItemsByPeriod: DetailItemsByPeriod = {},
 ): VarianceResult {
 	if (row.rowType === "SectionHeader") return { absolute: null, percent: null };
 
-	const priorValue = resolveRowValueForPeriod(row, priorPeriod, allRows, allPeriods);
-	const currentValue = resolveRowValueForPeriod(row, currentPeriod, allRows, allPeriods);
+	const priorValue = resolveRowValueForPeriod(row, priorPeriod, allRows, allPeriods, detailItemsByPeriod);
+	const currentValue = resolveRowValueForPeriod(row, currentPeriod, allRows, allPeriods, detailItemsByPeriod);
 	if (priorValue === null || currentValue === null) return { absolute: null, percent: null };
 
 	const absolute = currentValue - priorValue;
@@ -447,7 +510,13 @@ function VarianceCellRenderer(params: CustomCellRendererProps<FinancialGridRowDa
  * affordance for this column and a variance value can never be written
  * into the draft store.
  */
-export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, allRows: FinancialGridRowData[], allPeriods: Period[] = []): ColDef<FinancialGridRowData> {
+export function buildVarianceColumn(
+	priorPeriod: Period,
+	currentPeriod: Period,
+	allRows: FinancialGridRowData[],
+	allPeriods: Period[] = [],
+	detailItemsByPeriod: DetailItemsByPeriod = {},
+): ColDef<FinancialGridRowData> {
 	return {
 		colId: `__variance_${priorPeriod.periodId}_${currentPeriod.periodId}`,
 		headerName: `Δ ${priorPeriod.label} → ${currentPeriod.label}`,
@@ -462,7 +531,7 @@ export function buildVarianceColumn(priorPeriod: Period, currentPeriod: Period, 
 		valueGetter: (params: ValueGetterParams<FinancialGridRowData>) => {
 			const row = params.data;
 			if (!row) return null;
-			return computeVariance(row, priorPeriod, currentPeriod, allRows, allPeriods);
+			return computeVariance(row, priorPeriod, currentPeriod, allRows, allPeriods, detailItemsByPeriod);
 		},
 		cellRenderer: VarianceCellRenderer,
 		// No valueFormatter: the custom cellRenderer owns display. AG Grid still
@@ -619,6 +688,7 @@ export function buildPeriodColumn(
 	onDeletePeriod?: (period: Period) => void,
 	allPeriods: Period[] = [],
 	valueScale: "actual" | "thousands" | "millions" = "actual",
+	detailItemsByPeriod: DetailItemsByPeriod = {},
 ): ColDef<FinancialGridRowData> {
 	return {
 		colId: period.periodId,
@@ -631,15 +701,20 @@ export function buildPeriodColumn(
 		minWidth: 140,
 		type: "rightAligned",
 		editable: (params) =>
-			!readOnly && !!params.data && !params.data.isCalculated && params.data.isEditable && !isProjectedAndDriven(params.data, period),
+			!readOnly &&
+			!!params.data &&
+			!params.data.isCalculated &&
+			!params.data.isDetailAggregated &&
+			params.data.isEditable &&
+			!isProjectedAndDriven(params.data, period),
 		cellClass: (params) => {
 			const classes: string[] = [];
 			const row = params.data;
 			if (!row) return classes;
 			const projectedAndDriven = isProjectedAndDriven(row, period);
-			if (readOnly || row.isCalculated || !row.isEditable || projectedAndDriven) classes.push("spreadsheet-cell--readonly");
+			if (readOnly || row.isCalculated || row.isDetailAggregated || !row.isEditable || projectedAndDriven) classes.push("spreadsheet-cell--readonly");
 			if (projectedAndDriven) classes.push("financial-grid-cell--projected");
-			if (!row.isCalculated) {
+			if (!row.isCalculated && !row.isDetailAggregated) {
 				const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 				if (cell.isDirty) classes.push("spreadsheet-cell--dirty");
 				if (cell.errors.length > 0) classes.push("spreadsheet-cell--error");
@@ -653,7 +728,7 @@ export function buildPeriodColumn(
 			// rather than a CSS class, since cellClass-driven styling for this
 			// grid has no backing stylesheet (see this file's module comment).
 			if (params.data?.code === "NET_AVAIL") {
-				const value = evaluateRowForPeriod(params.data, period, allRows, undefined, templatesByStatementType, allPeriods);
+				const value = evaluateRowForPeriod(params.data, period, allRows, undefined, templatesByStatementType, allPeriods, detailItemsByPeriod);
 				if (value !== null && value < 0) return { color: "#c23934", fontWeight: 700 };
 			}
 			return null;
@@ -662,12 +737,12 @@ export function buildPeriodColumn(
 			const row = params.data;
 			if (!row) return null;
 			if (row.rowType === "SectionHeader") return null;
-			if (row.isCalculated) return evaluateRowForPeriod(row, period, allRows, undefined, templatesByStatementType, allPeriods);
+			if (row.isCalculated || row.isDetailAggregated) return evaluateRowForPeriod(row, period, allRows, undefined, templatesByStatementType, allPeriods, detailItemsByPeriod);
 			return getRowValueForPeriod(period, row.code);
 		},
 		valueSetter: (params) => {
 			const row = params.data;
-			if (readOnly || !row || row.isCalculated || !row.isEditable || isProjectedAndDriven(row, period)) return false;
+			if (readOnly || !row || row.isCalculated || row.isDetailAggregated || !row.isEditable || isProjectedAndDriven(row, period)) return false;
 			useDraftStore.getState().setCellValue(
 				{ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code },
 				params.newValue === "" ? null : params.newValue,
@@ -690,7 +765,7 @@ export function buildPeriodColumn(
 		cellEditor: "agNumberCellEditor",
 		tooltipValueGetter: (params) => {
 			const row = params.data;
-			if (!row || row.isCalculated) return undefined;
+			if (!row || row.isCalculated || row.isDetailAggregated) return undefined;
 			if (readOnly) return "This spread is a consolidation of child accounts — edit values on the child spread instead.";
 			const cell = useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: row.code });
 			return cell.errors.length > 0 ? cell.errors.join(" ") : undefined;
@@ -733,15 +808,29 @@ export function buildFinancialColumnDefs(
 	isVariance = true,
 	onDeletePeriod?: (period: Period) => void,
 	valueScale: "actual" | "thousands" | "millions" = "actual",
+	detailItemsByPeriod: DetailItemsByPeriod = {},
 ): ColDef<FinancialGridRowData>[] {
 	const sortedPeriods = [...periods].sort((a, b) => a.sequence - b.sequence);
 
 	const columns: ColDef<FinancialGridRowData>[] = [buildLineItemLabelColumn(collapsedSectionCodes, onToggleSection)];
 	sortedPeriods.forEach((period, index) => {
 		if (index > 0 && isVariance) {
-			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows, sortedPeriods));
+			columns.push(buildVarianceColumn(sortedPeriods[index - 1], period, templateRows, sortedPeriods, detailItemsByPeriod));
 		}
-		columns.push(buildPeriodColumn(period, templateRows, statementType, isVerticalAnalysis, readOnly, templatesByStatementType, onDeletePeriod, sortedPeriods, valueScale));
+		columns.push(
+			buildPeriodColumn(
+				period,
+				templateRows,
+				statementType,
+				isVerticalAnalysis,
+				readOnly,
+				templatesByStatementType,
+				onDeletePeriod,
+				sortedPeriods,
+				valueScale,
+				detailItemsByPeriod,
+			),
+		);
 	});
 
 	return columns;

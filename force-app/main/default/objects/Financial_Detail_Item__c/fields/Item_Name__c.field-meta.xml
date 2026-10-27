@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Item_Name__c</fullName>
+    <label>Item Name</label>
+    <type>Text</type>
+    <length>255</length>
+    <required>true</required>
+    <description>The tenant's name (Rent_Roll_Tenant) or a short description of the holding (HNW_Holding), e.g. "Acme Retail LLC" or "Primary Residence - 123 Elm St".</description>
+</CustomField>

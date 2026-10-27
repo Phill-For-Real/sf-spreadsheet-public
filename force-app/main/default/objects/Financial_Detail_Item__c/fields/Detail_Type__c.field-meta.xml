@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Detail_Type__c</fullName>
+    <label>Detail Type</label>
+    <type>Picklist</type>
+    <required>true</required>
+    <description>Which generic "shape" this detail row uses — drives which of Detail_1__c/Detail_2__c/Detail_3__c the UI labels and renders, and which summary line item (via Target_Line_Item_Code__c) it aggregates into. Rent_Roll_Tenant: a CRE NOI Statement tenant row (name/suite/sq ft/lease end), summing into REV_GPR. HNW_Holding: a Personal Financial Statement holding row (description/sub-type/location/acquired), summing into PFS_REAL_ESTATE or PFS_INVESTMENTS depending on Target_Line_Item_Code__c.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Rent_Roll_Tenant</fullName>
+                <default>true</default>
+                <label>Rent Roll Tenant</label>
+            </value>
+            <value>
+                <fullName>HNW_Holding</fullName>
+                <default>false</default>
+                <label>HNW Holding</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

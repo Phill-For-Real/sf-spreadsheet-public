@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, GridApi } from "ag-grid-community";
 import type { LineItemTemplateRow, Period } from "../../types/financialSpread";
-import { buildFinancialColumnDefs, type FinancialGridRowData, type TemplatesByStatementType } from "./financialGridColumnBuilder";
+import { buildFinancialColumnDefs, type DetailItemsByPeriod, type FinancialGridRowData, type TemplatesByStatementType } from "./financialGridColumnBuilder";
 import { computeVisibleRows } from "./lineItemHierarchy";
 import { ensureGridModulesRegistered } from "../SpreadsheetGrid/gridSetup";
 import { spreadsheetGridTheme } from "../SpreadsheetGrid/gridTheme";
@@ -64,6 +64,8 @@ export interface FinancialStatementGridProps {
 	valueScale?: "actual" | "thousands" | "millions";
 	/** Per-period delete action rendered in each period column's header (see financialGridColumnBuilder.ts's PeriodColumnHeader) — omit to hide the delete affordance entirely. */
 	onDeletePeriod?: (period: Period) => void;
+	/** Every itemized detail row (Rent Roll tenants, HNW holdings) for this spread, keyed by periodId — backs `isDetailAggregated` rows. Optional and defaults to `{}`, same as `templatesByStatementType`, for every statement type with no detail-aggregated rows today. */
+	detailItemsByPeriod?: DetailItemsByPeriod;
 }
 
 /**
@@ -92,6 +94,7 @@ export function FinancialStatementGrid({
 	isVariance = true,
 	valueScale = "actual",
 	onDeletePeriod,
+	detailItemsByPeriod,
 }: FinancialStatementGridProps) {
 	const sortedRows: FinancialGridRowData[] = useMemo(
 		() => [...templateRows].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -144,6 +147,7 @@ export function FinancialStatementGrid({
 				isVariance,
 				onDeletePeriod,
 				valueScale,
+				detailItemsByPeriod,
 			),
 		[
 			periods,
@@ -157,6 +161,7 @@ export function FinancialStatementGrid({
 			isVariance,
 			onDeletePeriod,
 			valueScale,
+			detailItemsByPeriod,
 		],
 	);
 

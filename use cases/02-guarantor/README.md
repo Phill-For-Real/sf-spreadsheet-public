@@ -6,62 +6,44 @@ Exercises the Personal Financial Statement for an individual guarantor. Key Rati
 
 ## Before you start
 
+`load-data.sh` (below) runs this for you, but for reference:
+
 ```bash
 sf project deploy start --source-dir force-app
 sf org assign permset --name Spreadsheet_Workbench_Access
 ```
 
-## 1. Create the Contact
+A Contact needs an Account in most orgs (depends on your org's Contact page layout/validation) — if `load-data.sh` fails because of this, create an Account first and add an `AccountId` field (set to that Account's Id) to the `Contact` record in [`guarantor-spread.json`](./guarantor-spread.json).
 
-Skip if you already have one. A Contact needs an Account in most orgs (depends on your org's Contact page layout/validation — if creation fails without one, create an Account first and pass its Id as `AccountId`).
+## Load the data
 
-```bash
-sf data create record --sobject Contact --values "FirstName='Karen' LastName='Patel'"
-```
-
-Note the Id as `<CONTACT_ID>`.
-
-## 2. Create the spread
+`load-data.sh` deploys the metadata (same steps as above, now including the `Financial_Detail_Item__c` object — see the note below) and then runs a single `sf data import tree` against [`guarantor-spread.json`](./guarantor-spread.json) — an sObject tree that creates the Contact, the `Financial_Spread__c`, one `Financial_Period__c`, 3 `Financial_Line_Value__c` records, and 2 `Financial_Detail_Item__c` records in one request:
 
 ```bash
-sf data create record --sobject Financial_Spread__c --values \
-  "Contact__c='<CONTACT_ID>' Spread_Label__c='Karen Patel - Guarantor PFS' Statement_Category__c='Guarantor' Status__c='Draft'"
+cd "use cases/02-guarantor"
+./load-data.sh
 ```
 
-Note the Id as `<SPREAD_ID>`.
+Equivalently, if you've already deployed this session and just want the data:
 
-## 3. Create a period
+```bash
+sf data import tree --files "use cases/02-guarantor/guarantor-spread.json"
+```
 
 One period is enough — nothing on this statement type uses `PREV_PERIOD()`.
 
-```bash
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='Current' Period_End_Date__c='2025-12-31' Period_Type__c='Historical' Sequence__c='1' Scenario__c='Base'"
+For reference, here's what the JSON actually sets. Editable codes: `PFS_CASH`, `PFS_MORTGAGES`, `PFS_OTHER_LIAB`. Calculated: `PFS_TOTAL_ASSETS`, `PFS_TOTAL_LIAB`, `PFS_NET_WORTH`, and (as of this session) `PFS_REAL_ESTATE`/`PFS_INVESTMENTS` — these two are now `isDetailAggregated`, summed live from `Financial_Detail_Item__c` child rows rather than entered directly (see use case 09's own README for the feature this introduced). This use case seeds one detail item for each (same $450,000/$120,000 totals as before), rather than a plain line value, so the math below ties out identically. If you want to see those same totals broken out across several individually-named holdings instead of one lump sum each, see **use case 09 (`09-hnw-individual-detailed`)**.
+
 ```
-
-Note the Id as `<PERIOD_ID>`.
-
-## 4. Enter Personal Financial Statement values
-
-Editable codes: `PFS_CASH`, `PFS_REAL_ESTATE`, `PFS_INVESTMENTS`, `PFS_MORTGAGES`, `PFS_OTHER_LIAB`. Calculated: `PFS_TOTAL_ASSETS`, `PFS_TOTAL_LIAB`, `PFS_NET_WORTH`.
-
-```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='PFS_CASH' Value__c='85000'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='PFS_REAL_ESTATE' Value__c='450000'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='PFS_INVESTMENTS' Value__c='120000'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='PFS_MORTGAGES' Value__c='280000'"
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='PFS_OTHER_LIAB' Value__c='15000'"
+PFS_CASH = 85,000   PFS_REAL_ESTATE = 450,000 (itemized)   PFS_INVESTMENTS = 120,000 (itemized)
+PFS_MORTGAGES = 280,000   PFS_OTHER_LIAB = 15,000
 ```
 
 ## What to check in the app
 
-Open the spread. Exactly **one** grid should render: **Personal Financial Statement**. No Key Ratios grid at all — this is correct, not a bug.
+Open the spread. Exactly **one** grid should render: **Personal Financial Statement**, followed by two one-item itemized lists ("Real Estate Holdings" and "Investment Holdings") beneath it. No Key Ratios grid at all — this is correct, not a bug.
 
+- `Real Estate Owned` and `Stocks, Bonds, and Other Investments` are read-only cells in the grid now — their values come from the itemized lists below, not direct entry.
 - `Total Assets` = 85,000 + 450,000 + 120,000 = **655,000**
 - `Total Liabilities` = 280,000 + 15,000 = **295,000**
 - `Net Worth` = 655,000 − 295,000 = **360,000**

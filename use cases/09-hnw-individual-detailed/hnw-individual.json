@@ -1,0 +1,84 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Contact", "referenceId": "contact" },
+      "FirstName": "Victoria",
+      "LastName": "Ashford",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Victoria Ashford - Guarantor PFS (Itemized)",
+            "Statement_Category__c": "Guarantor",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_current" },
+                  "Period_Label__c": "Current",
+                  "Period_End_Date__c": "2025-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_pfs_cash" }, "Line_Item_Code__c": "PFS_CASH", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_pfs_mortgages" }, "Line_Item_Code__c": "PFS_MORTGAGES", "Value__c": 620000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_pfs_other_liab" }, "Line_Item_Code__c": "PFS_OTHER_LIAB", "Value__c": 45000 }
+                    ]
+                  },
+                  "Financial_Detail_Items": {
+                    "records": [
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_primary_residence" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_REAL_ESTATE",
+                        "Item_Name__c": "Primary Residence - 48 Birchwood Lane",
+                        "Amount__c": 1200000,
+                        "Detail_1__c": "Primary Residence"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_vacation_home" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_REAL_ESTATE",
+                        "Item_Name__c": "Lake Tahoe Vacation Home",
+                        "Amount__c": 850000,
+                        "Detail_1__c": "Vacation Property",
+                        "Detail_2__c": "Lake Tahoe, CA"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_brokerage" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_INVESTMENTS",
+                        "Item_Name__c": "Morgan Stanley Brokerage Account",
+                        "Amount__c": 680000,
+                        "Detail_1__c": "Brokerage"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_pe_stake" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_INVESTMENTS",
+                        "Item_Name__c": "Meridian Growth Partners III (PE Stake)",
+                        "Amount__c": 400000,
+                        "Detail_1__c": "Private Equity",
+                        "Detail_3__c": "2022-03-15"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "holding_boat" },
+                        "Detail_Type__c": "HNW_Holding",
+                        "Target_Line_Item_Code__c": "PFS_INVESTMENTS",
+                        "Item_Name__c": "42ft Sailboat \"Windward\"",
+                        "Amount__c": 220000,
+                        "Detail_1__c": "Other / Personal Property"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

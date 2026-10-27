@@ -139,7 +139,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
  */
 export const CRE_NOI_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "CRE_NOI_Statement", code: "SEC_REV", label: "Operating Revenues", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
-	{ statementType: "CRE_NOI_Statement", code: "REV_GPR", label: "Gross Potential Rent (GPR)", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "REV_GPR", label: "Gross Potential Rent (GPR)", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: null, isDetailAggregated: true },
 	{ statementType: "CRE_NOI_Statement", code: "REV_REIMB", label: "Tenant Expense Reimbursements (NNN)", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "CRE_NOI_Statement", code: "REV_OTHER", label: "Other Income (Parking, Storage)", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "CRE_NOI_Statement", code: "REV_GROSS", label: "Total Potential Gross Income", sortOrder: 50, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "REV_GPR + REV_REIMB + REV_OTHER" },
@@ -194,8 +194,8 @@ export const CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE: LineItemTemplateRow[] = [
 export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "PersonalFinancialStatement", code: "PFS_ASSETS_HEADER", label: "Assets", sortOrder: 10, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "PersonalFinancialStatement", code: "PFS_CASH", label: "Cash at Bank and in Hand", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "PersonalFinancialStatement", code: "PFS_REAL_ESTATE", label: "Real Estate Owned", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "PersonalFinancialStatement", code: "PFS_INVESTMENTS", label: "Stocks, Bonds, and Other Investments", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "PersonalFinancialStatement", code: "PFS_REAL_ESTATE", label: "Real Estate Owned", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: null, isDetailAggregated: true },
+	{ statementType: "PersonalFinancialStatement", code: "PFS_INVESTMENTS", label: "Stocks, Bonds, and Other Investments", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: null, isDetailAggregated: true },
 	{ statementType: "PersonalFinancialStatement", code: "PFS_TOTAL_ASSETS", label: "Total Assets", sortOrder: 50, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PFS_CASH + PFS_REAL_ESTATE + PFS_INVESTMENTS" },
 	{ statementType: "PersonalFinancialStatement", code: "PFS_LIABILITIES_HEADER", label: "Liabilities", sortOrder: 60, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "PersonalFinancialStatement", code: "PFS_MORTGAGES", label: "Mortgages Payable", sortOrder: 70, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },

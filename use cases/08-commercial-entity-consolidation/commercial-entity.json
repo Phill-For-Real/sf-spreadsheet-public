@@ -1,0 +1,217 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Opportunity", "referenceId": "opp_recap" },
+      "Name": "Meridian Holdings Group - Dividend Recapitalization",
+      "StageName": "Qualification",
+      "CloseDate": "2026-06-30"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_parent" },
+      "Name": "Meridian Holdings Group",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread_parent" },
+            "Spread_Label__c": "Meridian Holdings Group - Consolidated FY2024-FY2025",
+            "Statement_Category__c": "Business",
+            "Status__c": "Draft",
+            "Related_Opportunity__c": "@opp_recap"
+          }
+        ]
+      }
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_riverside" },
+      "Name": "Riverside Manufacturing",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread_riverside" },
+            "Spread_Label__c": "Riverside Manufacturing - FY2024-FY2025",
+            "Statement_Category__c": "Business",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_riverside_fy2024" },
+                  "Period_Label__c": "FY2024",
+                  "Period_End_Date__c": "2024-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 1900000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 1150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 380000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 95000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 560000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_ar" }, "Line_Item_Code__c": "AR", "Value__c": 380000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 290000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 2900000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_ap" }, "Line_Item_Code__c": "AP", "Value__c": 240000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 1450000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2024_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 2440000 }
+                    ]
+                  }
+                },
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_riverside_fy2025" },
+                  "Period_Label__c": "FY2025",
+                  "Period_End_Date__c": "2025-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 2,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 2000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 1200000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 100000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 600000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_ar" }, "Line_Item_Code__c": "AR", "Value__c": 400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 300000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 3000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_ap" }, "Line_Item_Code__c": "AP", "Value__c": 250000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 1500000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_riverside_fy2025_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 2550000 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_summit" },
+      "Name": "Summit Logistics",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread_summit" },
+            "Spread_Label__c": "Summit Logistics - FY2024-FY2025",
+            "Statement_Category__c": "Business",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_summit_fy2024" },
+                  "Period_Label__c": "FY2024",
+                  "Period_End_Date__c": "2024-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 1400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 850000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 280000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 75000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 420000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_ar" }, "Line_Item_Code__c": "AR", "Value__c": 280000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 140000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 1900000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_ap" }, "Line_Item_Code__c": "AP", "Value__c": 170000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 950000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2024_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 1620000 }
+                    ]
+                  }
+                },
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_summit_fy2025" },
+                  "Period_Label__c": "FY2025",
+                  "Period_End_Date__c": "2025-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 2,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 1500000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 900000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 300000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 80000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 450000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_ar" }, "Line_Item_Code__c": "AR", "Value__c": 300000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 2000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_ap" }, "Line_Item_Code__c": "AP", "Value__c": 180000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 1000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_summit_fy2025_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 1720000 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_atlas" },
+      "Name": "Atlas Distribution",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread_atlas" },
+            "Spread_Label__c": "Atlas Distribution - FY2024-FY2025",
+            "Statement_Category__c": "Business",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_atlas_fy2024" },
+                  "Period_Label__c": "FY2024",
+                  "Period_End_Date__c": "2024-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 950000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 620000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 190000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 45000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 280000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_ar" }, "Line_Item_Code__c": "AR", "Value__c": 190000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 95000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 1430000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_ap" }, "Line_Item_Code__c": "AP", "Value__c": 115000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 660000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2024_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 1220000 }
+                    ]
+                  }
+                },
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_atlas_fy2025" },
+                  "Period_Label__c": "FY2025",
+                  "Period_End_Date__c": "2025-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 2,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 1000000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 650000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 200000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 300000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_ar" }, "Line_Item_Code__c": "AR", "Value__c": 200000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 100000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 1500000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_ap" }, "Line_Item_Code__c": "AP", "Value__c": 120000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 700000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_atlas_fy2025_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 1280000 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Location", "referenceId": "location" },
+      "Name": "Harborview Corporate Center",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Harborview Corporate Center - Multi-Tenant Rent Roll",
+            "Statement_Category__c": "CRE_NOI",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_fy2026" },
+                  "Period_Label__c": "FY2026",
+                  "Period_End_Date__c": "2026-12-31",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_rev_reimb" }, "Line_Item_Code__c": "REV_REIMB", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_rev_other" }, "Line_Item_Code__c": "REV_OTHER", "Value__c": 20000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_vac_credit" }, "Line_Item_Code__c": "VAC_CREDIT", "Value__c": 60000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_concess" }, "Line_Item_Code__c": "CONCESS", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_tax" }, "Line_Item_Code__c": "EXP_TAX", "Value__c": 180000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_ins" }, "Line_Item_Code__c": "EXP_INS", "Value__c": 40000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_util" }, "Line_Item_Code__c": "EXP_UTIL", "Value__c": 90000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_maint" }, "Line_Item_Code__c": "EXP_MAINT", "Value__c": 70000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_mgmt" }, "Line_Item_Code__c": "EXP_MGMT", "Value__c": 55000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_exp_ga" }, "Line_Item_Code__c": "EXP_GA", "Value__c": 25000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_replace" }, "Line_Item_Code__c": "CAP_REPLACE", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_ti" }, "Line_Item_Code__c": "CAP_TI", "Value__c": 30000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_lc" }, "Line_Item_Code__c": "CAP_LC", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_cap_ex" }, "Line_Item_Code__c": "CAP_EX", "Value__c": 20000 }
+                    ]
+                  },
+                  "Financial_Detail_Items": {
+                    "records": [
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "tenant_pinnacle_law" },
+                        "Detail_Type__c": "Rent_Roll_Tenant",
+                        "Target_Line_Item_Code__c": "REV_GPR",
+                        "Item_Name__c": "Pinnacle Law Group",
+                        "Amount__c": 420000,
+                        "Detail_1__c": "Suite 500",
+                        "Detail_2__c": "18,000 sq ft",
+                        "Detail_3__c": "2029-08-31"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "tenant_meridian_financial" },
+                        "Detail_Type__c": "Rent_Roll_Tenant",
+                        "Target_Line_Item_Code__c": "REV_GPR",
+                        "Item_Name__c": "Meridian Financial Advisors",
+                        "Amount__c": 310000,
+                        "Detail_1__c": "Suite 400",
+                        "Detail_2__c": "13,000 sq ft",
+                        "Detail_3__c": "2027-11-30"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "tenant_coastal_design" },
+                        "Detail_Type__c": "Rent_Roll_Tenant",
+                        "Target_Line_Item_Code__c": "REV_GPR",
+                        "Item_Name__c": "Coastal Design Studio",
+                        "Amount__c": 215000,
+                        "Detail_1__c": "Suite 210",
+                        "Detail_2__c": "7,500 sq ft",
+                        "Detail_3__c": "2026-05-31"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "tenant_sunrise_medical" },
+                        "Detail_Type__c": "Rent_Roll_Tenant",
+                        "Target_Line_Item_Code__c": "REV_GPR",
+                        "Item_Name__c": "Sunrise Medical Partners",
+                        "Amount__c": 180000,
+                        "Detail_1__c": "Suite 310",
+                        "Detail_2__c": "6,200 sq ft",
+                        "Detail_3__c": "2028-02-28"
+                      },
+                      {
+                        "attributes": { "type": "Financial_Detail_Item__c", "referenceId": "tenant_oak_iron_coffee" },
+                        "Detail_Type__c": "Rent_Roll_Tenant",
+                        "Target_Line_Item_Code__c": "REV_GPR",
+                        "Item_Name__c": "Oak & Iron Coffee Co.",
+                        "Amount__c": 75000,
+                        "Detail_1__c": "Suite 105",
+                        "Detail_2__c": "1,800 sq ft",
+                        "Detail_3__c": "2026-09-30"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

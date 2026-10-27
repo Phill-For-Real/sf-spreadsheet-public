@@ -1,4 +1,4 @@
-import type { AssumptionsInput, FinancialAssumptions, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary, LinkedAsset } from "../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, FinancialDetailItem, NewDetailItemInput, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary, LinkedAsset } from "../types/financialSpread";
 import type { MockAccount, MockAsset } from "./mockDataGenerator";
 
 /**
@@ -88,6 +88,8 @@ export interface MockLineValueRecord {
 	value: number | null;
 }
 
+type MockDetailItemRecord = FinancialDetailItem;
+
 /**
  * In-memory store for financial spreading mock data, mirroring the
  * create-as-you-go nature of the real Salesforce objects (spreads/periods/
@@ -105,11 +107,14 @@ export class MockFinancialDataStore {
 	assumptions: FinancialAssumptions[] = [];
 	/** Mock Asset records for ABL NOLV Waterfall linking. */
 	assets: MockAsset[] = [];
+	/** Itemized Rent Roll tenant / HNW holding rows, one per Financial_Detail_Item__c-equivalent — see types/financialSpread.ts's FinancialDetailItem doc comment. */
+	detailItems: MockDetailItemRecord[] = [];
 
 	private nextSpreadSeq = 1;
 	private nextPeriodSeq = 1;
 	private nextLineValueSeq = 1;
 	private nextAssumptionSeq = 1;
+	private nextDetailItemSeq = 1;
 
 	seedDemoData(accounts: MockAccount[], contacts: MockContact[], assets?: MockAsset[]): void {
 		const demoAccount = accounts[0];
@@ -235,10 +240,40 @@ export class MockFinancialDataStore {
 			});
 			const current = this.createPeriod(spread.id, { label: "Current", endDate: new Date().toISOString().slice(0, 10), periodType: "Interim", sequence: 1 });
 			this.setLineValue(current.periodId, "PFS_CASH", 85_000);
-			this.setLineValue(current.periodId, "PFS_REAL_ESTATE", 450_000);
-			this.setLineValue(current.periodId, "PFS_INVESTMENTS", 120_000);
 			this.setLineValue(current.periodId, "PFS_MORTGAGES", 280_000);
 			this.setLineValue(current.periodId, "PFS_OTHER_LIAB", 15_000);
+			// PFS_REAL_ESTATE/PFS_INVESTMENTS are isDetailAggregated — see
+			// Financial_Line_Item.PFS_Real_Estate/PFS_Investments CMT records —
+			// so they're seeded as itemized HNW_Holding detail rows summing to
+			// the same totals the mock used to set directly (450,000 / 120,000),
+			// not as plain line values (which would now be silently ignored).
+			this.createDetailItem(current.periodId, {
+				detailType: "HNW_Holding",
+				targetLineItemCode: "PFS_REAL_ESTATE",
+				itemName: "Primary Residence",
+				amount: 300_000,
+				detail1: "Primary Residence",
+				detail2: null,
+				detail3: null,
+			});
+			this.createDetailItem(current.periodId, {
+				detailType: "HNW_Holding",
+				targetLineItemCode: "PFS_REAL_ESTATE",
+				itemName: "Lake House (Second Home)",
+				amount: 150_000,
+				detail1: "Second Home",
+				detail2: null,
+				detail3: null,
+			});
+			this.createDetailItem(current.periodId, {
+				detailType: "HNW_Holding",
+				targetLineItemCode: "PFS_INVESTMENTS",
+				itemName: "Brokerage Account",
+				amount: 120_000,
+				detail1: "Brokerage",
+				detail2: null,
+				detail3: null,
+			});
 		}
 
 		// Create a demo Location (CRE property) spread for NOI analysis
@@ -252,8 +287,15 @@ export class MockFinancialDataStore {
 			const fy24 = this.createPeriod(creSpread.id, { label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1 });
 			const fy25 = this.createPeriod(creSpread.id, { label: "FY2025", endDate: "2025-12-31", periodType: "Projected", sequence: 2 });
 
-			// NOI statement: Gross Potential Rent and income
-			this.setLineValue(fy24.periodId, "REV_GPR", 2_400_000);
+			// NOI statement: Gross Potential Rent and income. REV_GPR is
+			// isDetailAggregated — see Financial_Line_Item.CRENOI_REV_GPR's CMT
+			// record — so it's seeded as itemized Rent_Roll_Tenant rows summing
+			// to the same total the mock used to set directly (2,400,000), not
+			// as a plain line value (which would now be silently ignored).
+			this.createDetailItem(fy24.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Northwind Grocers", amount: 960_000, detail1: "Suite 100", detail2: "12,000 sq ft", detail3: "2028-06-30" });
+			this.createDetailItem(fy24.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Summit Fitness Club", amount: 720_000, detail1: "Suite 200", detail2: "9,000 sq ft", detail3: "2027-03-31" });
+			this.createDetailItem(fy24.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Harbor Cafe & Bakery", amount: 480_000, detail1: "Suite 110", detail2: "4,500 sq ft", detail3: "2026-12-31" });
+			this.createDetailItem(fy24.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Crestline Dental Group", amount: 240_000, detail1: "Suite 310", detail2: "2,800 sq ft", detail3: "2029-09-30" });
 			this.setLineValue(fy24.periodId, "REV_REIMB", 180_000);
 			this.setLineValue(fy24.periodId, "REV_OTHER", 60_000);
 			this.setLineValue(fy24.periodId, "VAC_CREDIT", 120_000);
@@ -271,8 +313,11 @@ export class MockFinancialDataStore {
 			this.setLineValue(fy24.periodId, "CAP_LC", 10_000);
 			this.setLineValue(fy24.periodId, "CAP_EX", 20_000);
 
-			// FY25 projections
-			this.setLineValue(fy25.periodId, "REV_GPR", 2_520_000);
+			// FY25 projections (REV_GPR itemized the same way as FY24, scaled ~5%)
+			this.createDetailItem(fy25.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Northwind Grocers", amount: 1_008_000, detail1: "Suite 100", detail2: "12,000 sq ft", detail3: "2028-06-30" });
+			this.createDetailItem(fy25.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Summit Fitness Club", amount: 756_000, detail1: "Suite 200", detail2: "9,000 sq ft", detail3: "2027-03-31" });
+			this.createDetailItem(fy25.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Harbor Cafe & Bakery", amount: 504_000, detail1: "Suite 110", detail2: "4,500 sq ft", detail3: "2026-12-31" });
+			this.createDetailItem(fy25.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Crestline Dental Group", amount: 252_000, detail1: "Suite 310", detail2: "2,800 sq ft", detail3: "2029-09-30" });
 			this.setLineValue(fy25.periodId, "REV_REIMB", 189_000);
 			this.setLineValue(fy25.periodId, "REV_OTHER", 66_000);
 			this.setLineValue(fy25.periodId, "VAC_CREDIT", 110_000);
@@ -372,15 +417,46 @@ export class MockFinancialDataStore {
 		return this.periods.filter((p) => p.spreadId === spreadId).sort((a, b) => a.sequence - b.sequence);
 	}
 
-	/** Removes a period and every line value under it — mirrors Financial_Period__c's real master-detail cascade delete to Financial_Line_Value__c. */
+	/** Removes a period and every line value/detail item under it — mirrors Financial_Period__c's real master-detail cascade delete to Financial_Line_Value__c and Financial_Detail_Item__c. */
 	deletePeriod(periodId: string): void {
 		this.periods = this.periods.filter((p) => p.periodId !== periodId);
 		this.lineValues = this.lineValues.filter((v) => v.periodId !== periodId);
+		this.detailItems = this.detailItems.filter((d) => d.periodId !== periodId);
 	}
 
 	getLineValuesForPeriods(periodIds: string[]): MockLineValueRecord[] {
 		const idSet = new Set(periodIds);
 		return this.lineValues.filter((v) => idSet.has(v.periodId));
+	}
+
+	getDetailItemsForPeriods(periodIds: string[]): MockDetailItemRecord[] {
+		const idSet = new Set(periodIds);
+		return this.detailItems.filter((d) => idSet.has(d.periodId));
+	}
+
+	createDetailItem(periodId: string, input: NewDetailItemInput): MockDetailItemRecord {
+		const period = this.periods.find((p) => p.periodId === periodId);
+		if (period) this.touchSpread(period.spreadId);
+
+		const detailItemId = mockId("a3ZMOCK", this.nextDetailItemSeq++);
+		const item: MockDetailItemRecord = {
+			detailItemId,
+			periodId,
+			detailType: input.detailType,
+			targetLineItemCode: input.targetLineItemCode,
+			itemName: input.itemName,
+			amount: input.amount,
+			detail1: input.detail1 ?? null,
+			detail2: input.detail2 ?? null,
+			detail3: input.detail3 ?? null,
+		};
+		this.detailItems.push(item);
+		return item;
+	}
+
+	/** Permanently removes one detail item — does not cascade to anything else (a detail item has no children of its own). */
+	deleteDetailItem(detailItemId: string): void {
+		this.detailItems = this.detailItems.filter((d) => d.detailItemId !== detailItemId);
 	}
 
 	private setLineValue(periodId: string, lineItemCode: string, value: number): void {

@@ -1,0 +1,37 @@
+query GetDetailItemsForPeriods($periodIds: [ID!]) {
+	uiapi {
+		query {
+			Financial_Detail_Item__c(where: { Financial_Period__c: { in: $periodIds } }, first: 2000) {
+				edges {
+					node {
+						Id
+						Financial_Period__c @optional {
+							value
+						}
+						Detail_Type__c @optional {
+							value
+						}
+						Target_Line_Item_Code__c @optional {
+							value
+						}
+						Item_Name__c @optional {
+							value
+						}
+						Amount__c @optional {
+							value
+						}
+						Detail_1__c @optional {
+							value
+						}
+						Detail_2__c @optional {
+							value
+						}
+						Detail_3__c @optional {
+							value
+						}
+					}
+				}
+			}
+		}
+	}
+}

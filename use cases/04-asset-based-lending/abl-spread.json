@@ -1,0 +1,61 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct" },
+      "Name": "Riverside Distribution Co",
+      "Financial_Spreads": {
+        "records": [
+          {
+            "attributes": { "type": "Financial_Spread__c", "referenceId": "spread" },
+            "Spread_Label__c": "Riverside Distribution - ABL Monitoring",
+            "Statement_Category__c": "Asset_Based_Lending",
+            "Status__c": "Draft",
+            "Financial_Periods": {
+              "records": [
+                {
+                  "attributes": { "type": "Financial_Period__c", "referenceId": "period_weekly" },
+                  "Period_Label__c": "Week of 2026-03-01",
+                  "Period_End_Date__c": "2026-03-01",
+                  "Period_Type__c": "Historical",
+                  "Sequence__c": 1,
+                  "Scenario__c": "Base",
+                  "Financial_Line_Values": {
+                    "records": [
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_ar_gross" }, "Line_Item_Code__c": "AR_GROSS", "Value__c": 500000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_ar_inel_90" }, "Line_Item_Code__c": "AR_INEL_90", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_ar_inel_conc" }, "Line_Item_Code__c": "AR_INEL_CONC", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_ar_inel_for" }, "Line_Item_Code__c": "AR_INEL_FOR", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_ar_inel_oth" }, "Line_Item_Code__c": "AR_INEL_OTH", "Value__c": 0 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_ar_adv_rate" }, "Line_Item_Code__c": "AR_ADV_RATE", "Value__c": 0.85 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_inv_raw" }, "Line_Item_Code__c": "INV_RAW", "Value__c": 40000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_inv_wip" }, "Line_Item_Code__c": "INV_WIP", "Value__c": 15000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_inv_fg" }, "Line_Item_Code__c": "INV_FG", "Value__c": 20000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_inv_adv_rate" }, "Line_Item_Code__c": "INV_ADV_RATE", "Value__c": 0.5 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_inv_cap" }, "Line_Item_Code__c": "INV_CAP", "Value__c": 25000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_facility_limit" }, "Line_Item_Code__c": "FACILITY_LIMIT", "Value__c": 400000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_revolver_draw" }, "Line_Item_Code__c": "REVOLVER_DRAW", "Value__c": 420000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_lc_letters" }, "Line_Item_Code__c": "LC_LETTERS", "Value__c": 10000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_bbc_avail_reserves" }, "Line_Item_Code__c": "AVAIL_RESERVES", "Value__c": 5000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_inv_raw" }, "Line_Item_Code__c": "INV_RAW", "Value__c": 100000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_inv_wip" }, "Line_Item_Code__c": "INV_WIP", "Value__c": 50000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_inv_fg" }, "Line_Item_Code__c": "INV_FG", "Value__c": 150000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_olv_raw_pct" }, "Line_Item_Code__c": "OLV_RAW_PCT", "Value__c": 0.80 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_olv_wip_pct" }, "Line_Item_Code__c": "OLV_WIP_PCT", "Value__c": 0.40 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_olv_fg_pct" }, "Line_Item_Code__c": "OLV_FG_PCT", "Value__c": 0.85 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_nolv_raw_pct" }, "Line_Item_Code__c": "NOLV_RAW_PCT", "Value__c": 0.65 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_nolv_wip_pct" }, "Line_Item_Code__c": "NOLV_WIP_PCT", "Value__c": 0.25 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_nolv_fg_pct" }, "Line_Item_Code__c": "NOLV_FG_PCT", "Value__c": 0.70 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_auctioneer_fee_pct" }, "Line_Item_Code__c": "AUCTIONEER_FEE_PCT", "Value__c": 0.05 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_carveout_amount" }, "Line_Item_Code__c": "CARVEOUT_AMOUNT", "Value__c": 15000 },
+                      { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_nolv_admin_expenses" }, "Line_Item_Code__c": "ADMIN_EXPENSES", "Value__c": 10000 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

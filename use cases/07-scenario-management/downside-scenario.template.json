@@ -1,0 +1,52 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Financial_Period__c", "referenceId": "period_downside_fy2024" },
+      "Financial_Spread__c": "__SPREAD_ID__",
+      "Period_Label__c": "FY2024",
+      "Period_End_Date__c": "2024-12-31",
+      "Period_Type__c": "Historical",
+      "Sequence__c": 1,
+      "Scenario__c": "Downside",
+      "Financial_Line_Values": {
+        "records": [
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 1000000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 600000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 200000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 50000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 500000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_ar" }, "Line_Item_Code__c": "AR", "Value__c": 300000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 200000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 2000000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_ap" }, "Line_Item_Code__c": "AP", "Value__c": 150000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 1000000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2024_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 1850000 }
+        ]
+      }
+    },
+    {
+      "attributes": { "type": "Financial_Period__c", "referenceId": "period_downside_fy2025" },
+      "Financial_Spread__c": "__SPREAD_ID__",
+      "Period_Label__c": "FY2025",
+      "Period_End_Date__c": "2025-12-31",
+      "Period_Type__c": "Historical",
+      "Sequence__c": 2,
+      "Scenario__c": "Downside",
+      "Financial_Line_Values": {
+        "records": [
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_net_revenue" }, "Line_Item_Code__c": "NET_REVENUE", "Value__c": 935000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_cogs" }, "Line_Item_Code__c": "COGS", "Value__c": 650000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_opex" }, "Line_Item_Code__c": "OPEX", "Value__c": 210000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_danda" }, "Line_Item_Code__c": "DandA", "Value__c": 50000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_cash" }, "Line_Item_Code__c": "CASH", "Value__c": 575000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_ar" }, "Line_Item_Code__c": "AR", "Value__c": 250000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_inventory" }, "Line_Item_Code__c": "INVENTORY", "Value__c": 180000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_fixed_assets" }, "Line_Item_Code__c": "FIXED_ASSETS", "Value__c": 2100000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_ap" }, "Line_Item_Code__c": "AP", "Value__c": 180000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_lt_debt" }, "Line_Item_Code__c": "LT_DEBT", "Value__c": 950000 },
+          { "attributes": { "type": "Financial_Line_Value__c", "referenceId": "lv_downside_fy2025_equity" }, "Line_Item_Code__c": "EQUITY", "Value__c": 1975000 }
+        ]
+      }
+    }
+  ]
+}

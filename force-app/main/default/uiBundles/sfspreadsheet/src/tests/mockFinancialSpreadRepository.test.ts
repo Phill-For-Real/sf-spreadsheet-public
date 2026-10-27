@@ -436,9 +436,14 @@ describe("MockFinancialSpreadRepository: CRE_NOI_Statement template for Location
 			sequence: 1,
 		});
 
-		// Save some representative CRE_NOI line items
+		// Save some representative CRE_NOI line items. REV_GPR is deliberately
+		// excluded here — it's isDetailAggregated (see
+		// Financial_Line_Item.CRENOI_REV_GPR's CMT record), so a real
+		// workbench flow never writes it directly via saveLineValues anymore;
+		// use REV_REIMB/REV_OTHER instead to keep this "representative save"
+		// test accurate to how the app actually saves CRE_NOI line items today.
 		const result = await repo.saveLineValues([
-			{ periodId: period.periodId, lineItemCode: "REV_GPR", newValue: 500_000 },
+			{ periodId: period.periodId, lineItemCode: "REV_REIMB", newValue: 30_000 },
 			{ periodId: period.periodId, lineItemCode: "VAC_CREDIT", newValue: -50_000 },
 			{ periodId: period.periodId, lineItemCode: "EXP_TAX", newValue: 45_000 },
 			{ periodId: period.periodId, lineItemCode: "EXP_INS", newValue: 20_000 },
@@ -449,7 +454,7 @@ describe("MockFinancialSpreadRepository: CRE_NOI_Statement template for Location
 
 		const loaded = await repo.loadSpread(spread.spreadId);
 		expect(loaded.values).toHaveLength(4);
-		expect(loaded.values.some((v) => v.lineItemCode === "REV_GPR" && v.value === 500_000)).toBe(true);
+		expect(loaded.values.some((v) => v.lineItemCode === "REV_REIMB" && v.value === 30_000)).toBe(true);
 	});
 });
 
@@ -493,5 +498,110 @@ describe("MockFinancialSpreadRepository: linked Asset integration", () => {
 		const repo = new MockFinancialSpreadRepository();
 		const asset = await repo.getLinkedAsset("__does_not_exist__");
 		expect(asset).toBeNull();
+	});
+});
+
+describe("MockFinancialSpreadRepository: itemized detail items (Rent Roll tenants / HNW holdings)", () => {
+	async function createTestPeriod() {
+		const repo = new MockFinancialSpreadRepository();
+		const locationId = "a0uMOCK000000003AAA";
+		const spread = await repo.createSpread({ objectApiName: "Location", recordId: locationId }, { label: "Test CRE Spread", statementCategory: "CRE_NOI" });
+		const period = await repo.createPeriod(spread.spreadId, { label: "2026", endDate: "2026-12-31", periodType: "Historical", sequence: 1 });
+		return { repo, period };
+	}
+
+	it("creates a detail item and returns it with a real detailItemId and every field round-tripped", async () => {
+		const { repo, period } = await createTestPeriod();
+		const created = await repo.createDetailItem(period.periodId, {
+			detailType: "Rent_Roll_Tenant",
+			targetLineItemCode: "REV_GPR",
+			itemName: "Acme Retail LLC",
+			amount: 120_000,
+			detail1: "Suite 100",
+			detail2: "5,000 sq ft",
+			detail3: "2028-12-31",
+		});
+
+		expect(created.detailItemId).toBeTruthy();
+		expect(created.periodId).toBe(period.periodId);
+		expect(created.detailType).toBe("Rent_Roll_Tenant");
+		expect(created.targetLineItemCode).toBe("REV_GPR");
+		expect(created.itemName).toBe("Acme Retail LLC");
+		expect(created.amount).toBe(120_000);
+		expect(created.detail1).toBe("Suite 100");
+		expect(created.detail2).toBe("5,000 sq ft");
+		expect(created.detail3).toBe("2028-12-31");
+	});
+
+	it("defaults detail1/detail2/detail3 to null when omitted, rather than undefined", async () => {
+		const { repo, period } = await createTestPeriod();
+		const created = await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Minimal Tenant", amount: 1_000 });
+		expect(created.detail1).toBeNull();
+		expect(created.detail2).toBeNull();
+		expect(created.detail3).toBeNull();
+	});
+
+	it("getDetailItemsForPeriods returns every detail item across the given periods, batched in one call", async () => {
+		const { repo, period } = await createTestPeriod();
+		const otherPeriod = await repo.createPeriod((await repo.getSpread(period.spreadId))!.spreadId, { label: "2027", endDate: "2027-12-31", periodType: "Historical", sequence: 2 });
+
+		await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Tenant A", amount: 100_000 });
+		await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Tenant B", amount: 200_000 });
+		await repo.createDetailItem(otherPeriod.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Tenant C", amount: 300_000 });
+
+		const items = await repo.getDetailItemsForPeriods([period.periodId, otherPeriod.periodId]);
+		expect(items).toHaveLength(3);
+		expect(items.map((i) => i.itemName).sort()).toEqual(["Tenant A", "Tenant B", "Tenant C"]);
+	});
+
+	it("getDetailItemsForPeriods excludes items belonging to a period not in the requested list", async () => {
+		const { repo, period } = await createTestPeriod();
+		const otherPeriod = await repo.createPeriod((await repo.getSpread(period.spreadId))!.spreadId, { label: "2027", endDate: "2027-12-31", periodType: "Historical", sequence: 2 });
+		await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "In scope", amount: 100_000 });
+		await repo.createDetailItem(otherPeriod.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Out of scope", amount: 200_000 });
+
+		const items = await repo.getDetailItemsForPeriods([period.periodId]);
+		expect(items).toHaveLength(1);
+		expect(items[0].itemName).toBe("In scope");
+	});
+
+	it("deleteDetailItem permanently removes exactly that item and no others", async () => {
+		const { repo, period } = await createTestPeriod();
+		const keep = await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Keep Me", amount: 100_000 });
+		const remove = await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Remove Me", amount: 200_000 });
+
+		await repo.deleteDetailItem(remove.detailItemId);
+
+		const items = await repo.getDetailItemsForPeriods([period.periodId]);
+		expect(items).toHaveLength(1);
+		expect(items[0].detailItemId).toBe(keep.detailItemId);
+	});
+
+	it("deletePeriod cascades to its detail items (master-detail), mirroring the existing line-value cascade", async () => {
+		const { repo, period } = await createTestPeriod();
+		await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Cascades Away", amount: 100_000 });
+
+		await repo.deletePeriod(period.periodId);
+
+		const items = await repo.getDetailItemsForPeriods([period.periodId]);
+		expect(items).toHaveLength(0);
+	});
+
+	it("an HNW_Holding item correctly round-trips a PFS_INVESTMENTS target distinct from PFS_REAL_ESTATE", async () => {
+		const repo = new MockFinancialSpreadRepository();
+		const contactId = "003MOCK000000099AAA";
+		const spread = await repo.createSpread({ objectApiName: "Contact", recordId: contactId }, { label: "Test Guarantor Spread", statementCategory: "Guarantor" });
+		const period = await repo.createPeriod(spread.spreadId, { label: "Current", endDate: "2026-12-31", periodType: "Historical", sequence: 1 });
+
+		await repo.createDetailItem(period.periodId, { detailType: "HNW_Holding", targetLineItemCode: "PFS_REAL_ESTATE", itemName: "Primary Residence", amount: 500_000 });
+		await repo.createDetailItem(period.periodId, { detailType: "HNW_Holding", targetLineItemCode: "PFS_INVESTMENTS", itemName: "Brokerage", amount: 200_000 });
+
+		const items = await repo.getDetailItemsForPeriods([period.periodId]);
+		const realEstate = items.filter((i) => i.targetLineItemCode === "PFS_REAL_ESTATE");
+		const investments = items.filter((i) => i.targetLineItemCode === "PFS_INVESTMENTS");
+		expect(realEstate).toHaveLength(1);
+		expect(investments).toHaveLength(1);
+		expect(realEstate[0].amount).toBe(500_000);
+		expect(investments[0].amount).toBe(200_000);
 	});
 });

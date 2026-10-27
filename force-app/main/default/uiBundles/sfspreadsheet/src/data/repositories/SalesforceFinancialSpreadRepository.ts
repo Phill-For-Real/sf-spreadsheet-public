@@ -3,6 +3,7 @@ import type {
 	AssumptionsInput,
 	ConsolidationResult,
 	FinancialAssumptions,
+	FinancialDetailItem,
 	FinancialSpreadRepository,
 	LineItemTemplateRow,
 	LineValue,
@@ -10,6 +11,7 @@ import type {
 	LineValueSaveFailure,
 	LineValueSaveResult,
 	LinkedAsset,
+	NewDetailItemInput,
 	NewPeriodInput,
 	NewSpreadInput,
 	Period,
@@ -20,10 +22,12 @@ import type {
 import { getApplicableStatementTypes, getLineItemTemplate } from "../metadata/financialLineItemService";
 import {
 	mapAssumptionNode,
+	mapDetailItemNode,
 	mapLineValueNode,
 	mapPeriodNode,
 	mapSpreadNode,
 	type AssumptionNode,
+	type DetailItemNode,
 	type LineValueNode,
 	type PeriodNode,
 	type SpreadNode,
@@ -49,6 +53,9 @@ import GET_ACCOUNT_BY_ID from "../graphql/financialSpread/getAccountById.graphql
 import GET_CONTACT_BY_ID from "../graphql/financialSpread/getContactById.graphql?raw";
 import GET_LOCATION_BY_ID from "../graphql/financialSpread/getLocationById.graphql?raw";
 import GET_ASSET_BY_ID from "../graphql/financialSpread/getAssetById.graphql?raw";
+import GET_DETAIL_ITEMS_FOR_PERIODS from "../graphql/financialSpread/getDetailItemsForPeriods.graphql?raw";
+import CREATE_DETAIL_ITEM from "../graphql/financialSpread/createDetailItem.graphql?raw";
+import DELETE_DETAIL_ITEM from "../graphql/financialSpread/deleteDetailItem.graphql?raw";
 
 /** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
 const MUTATION_BATCH_SIZE = 20;
@@ -146,6 +153,14 @@ interface AssetDetailsResponse {
 					  } | null)[]
 					| null;
 			} | null;
+		};
+	};
+}
+
+interface DetailItemConnectionResponse {
+	uiapi: {
+		query: {
+			Financial_Detail_Item__c: { edges: ({ node: DetailItemNode } | null)[] | null } | null;
 		};
 	};
 }
@@ -625,5 +640,55 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 				SerialNumber: assetNode.SerialNumber?.value ?? null,
 			},
 		};
+	}
+
+	async getDetailItemsForPeriods(periodIds: string[]): Promise<FinancialDetailItem[]> {
+		const sdk = await createDataSDK();
+		const response = await sdk.graphql?.<DetailItemConnectionResponse>(GET_DETAIL_ITEMS_FOR_PERIODS, { periodIds });
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to load detail items: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		const edges = response.data?.uiapi?.query?.Financial_Detail_Item__c?.edges ?? [];
+		return edges.filter((edge): edge is { node: DetailItemNode } => edge !== null && edge.node !== null).map((edge) => mapDetailItemNode(edge.node));
+	}
+
+	async createDetailItem(periodId: string, input: NewDetailItemInput): Promise<FinancialDetailItem> {
+		const sdk = await createDataSDK();
+
+		const mutationInput = {
+			Financial_Period__c: periodId,
+			Detail_Type__c: input.detailType,
+			Target_Line_Item_Code__c: input.targetLineItemCode,
+			Item_Name__c: input.itemName,
+			Amount__c: input.amount,
+			Detail_1__c: input.detail1 ?? null,
+			Detail_2__c: input.detail2 ?? null,
+			Detail_3__c: input.detail3 ?? null,
+		};
+
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Detail_Item__cCreate: { Record: DetailItemNode } } }>(
+			CREATE_DETAIL_ITEM,
+			{ input: mutationInput },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to create detail item: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		return mapDetailItemNode(response.data.uiapi.Financial_Detail_Item__cCreate.Record);
+	}
+
+	async deleteDetailItem(detailItemId: string): Promise<void> {
+		const sdk = await createDataSDK();
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Detail_Item__cDelete: { Id: string | null } } }>(
+			DELETE_DETAIL_ITEM,
+			{ id: detailItemId },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to delete detail item: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
 	}
 }

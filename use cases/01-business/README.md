@@ -2,11 +2,11 @@
 
 Exercises the Income Statement, Balance Sheet, Key Ratios, and the automated Cash Flow Statement — the full standard 3+1-statement spread for a business `Account`.
 
-**Reachable from the UI today**: Home page → "Business" tile, or New Spread dialog → Account → category "Business" (the default). This plan still walks through direct record creation so you can see every field that gets written, and because you need at least 2 periods with real deltas to see the Cash Flow Statement actually compute non-zero numbers.
+**Reachable from the UI today**: Home page → "Business" tile, or New Spread dialog → Account → category "Business" (the default). This plan still creates every record directly (rather than through the New Spread dialog) so you can see every field that gets written, and because you need at least 2 periods with real deltas to see the Cash Flow Statement actually compute non-zero numbers.
 
 ## Before you start
 
-Deploy all metadata and refresh the schema if you haven't already this session:
+`load-data.sh` (below) runs all of this for you, but for reference, it deploys all metadata and refreshes the schema:
 
 ```bash
 sf project deploy start --source-dir force-app
@@ -21,55 +21,32 @@ sf project deploy start --source-dir force-app
 
 (The second deploy picks up the rebuilt UI Bundle output.)
 
-## 1. Create the Account
+## Load the data
 
-Skip this if you already have an Account to use.
-
-```bash
-sf data create record --sobject Account --values "Name='Granite Manufacturing Co'"
-```
-
-Note the returned Id as `<ACCOUNT_ID>`.
-
-## 2. Create the spread
+`load-data.sh` deploys the metadata (same steps as above) and then runs a single `sf data import tree` against [`business-spread.json`](./business-spread.json) — an sObject tree that creates the Account, the `Financial_Spread__c`, both `Financial_Period__c` records, and all 22 `Financial_Line_Value__c` records in one request:
 
 ```bash
-sf data create record --sobject Financial_Spread__c --values \
-  "Account__c='<ACCOUNT_ID>' Spread_Label__c='Granite Manufacturing - FY24-FY25' Statement_Category__c='Business' Status__c='Draft'"
+cd "use cases/01-business"
+./load-data.sh
 ```
 
-Note the Id as `<SPREAD_ID>`. (`Status__c` defaults to `Draft` if omitted — shown explicitly here for clarity. Valid values: `Draft`, `In Review`, `Finalized`.)
-
-## 3. Create two periods
-
-You need **at least 2 periods** to see the Cash Flow Statement's period-over-period deltas compute as non-zero — on a single period, every `PREV_PERIOD(...)` reference resolves to nothing and is treated as 0, so CFO/CFI/CFF will all be zero.
+Equivalently, if you've already deployed/built this session and just want the data:
 
 ```bash
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='FY2024' Period_End_Date__c='2024-12-31' Period_Type__c='Historical' Sequence__c='1' Scenario__c='Base'"
-# note the Id as <PERIOD_1_ID>
-
-sf data create record --sobject Financial_Period__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Period_Label__c='FY2025' Period_End_Date__c='2025-12-31' Period_Type__c='Historical' Sequence__c='2' Scenario__c='Base'"
-# note the Id as <PERIOD_2_ID>
+sf data import tree --files "use cases/01-business/business-spread.json"
 ```
 
-(`Scenario__c` defaults to `Base` if omitted — included here for clarity. See the Scenario Management use case for Downside/Stress/Upside.)
+The Account is created fresh (`Granite Manufacturing Co`) — if you'd rather attach the spread to an Account you already have, edit the `Account` record's `Name` in the JSON, or remove the `Account` root and `Financial_Spreads` nesting and instead set `Financial_Spread__c`'s `Account__c` directly to your existing Account's Id (see the Scenario Management use case's Option B for that direct-lookup pattern).
 
-## 4. Enter Income Statement and Balance Sheet values
+**Why 2 periods**: you need **at least 2 periods** to see the Cash Flow Statement's period-over-period deltas compute as non-zero — on a single period, every `PREV_PERIOD(...)` reference resolves to nothing and is treated as 0, so CFO/CFI/CFF will all be zero. That's why the JSON includes both FY2024 and FY2025 up front.
 
-Every cell is a `Financial_Line_Value__c` keyed by period + line-item code. Pattern:
-
-```bash
-sf data create record --sobject Financial_Line_Value__c --values \
-  "Financial_Period__c='<PERIOD_ID>' Line_Item_Code__c='<CODE>' Value__c='<AMOUNT>'"
-```
+For reference, here's what the JSON actually sets — every cell is a `Financial_Line_Value__c` keyed by period + line-item code (`Financial_Period__c` + `Line_Item_Code__c` + `Value__c`):
 
 **Income Statement** editable codes: `NET_REVENUE`, `COGS`, `OPEX`, `DandA`. Calculated (don't enter, verify instead): `GROSS_PROFIT`, `NET_INCOME`.
 
 **Balance Sheet** editable codes: `CASH`, `AR`, `INVENTORY`, `FIXED_ASSETS`, `AP`, `LT_DEBT`, `EQUITY`. Calculated: `TOTAL_ASSETS`, `TOTAL_LIABILITIES`, `TOTAL_LIAB_EQUITY`.
 
-FY2024 (`<PERIOD_1_ID>`):
+FY2024:
 ```
 NET_REVENUE = 1,000,000   COGS = 600,000   OPEX = 200,000   DandA = 50,000
 CASH = 500,000   AR = 300,000   INVENTORY = 200,000   FIXED_ASSETS = 2,000,000
@@ -77,7 +54,7 @@ AP = 150,000   LT_DEBT = 1,000,000   EQUITY = 1,850,000
 ```
 (Assets 500,000+300,000+200,000+2,000,000 = 3,000,000; Liabilities+Equity 150,000+1,000,000+1,850,000 = 3,000,000 — balances.)
 
-FY2025 (`<PERIOD_2_ID>`):
+FY2025:
 ```
 NET_REVENUE = 1,100,000   COGS = 650,000   OPEX = 210,000   DandA = 50,000
 CASH = 575,000   AR = 250,000   INVENTORY = 180,000   FIXED_ASSETS = 2,100,000
@@ -85,18 +62,20 @@ AP = 180,000   LT_DEBT = 950,000   EQUITY = 1,975,000
 ```
 (Assets 575,000+250,000+180,000+2,100,000 = 3,105,000; Liabilities+Equity 180,000+950,000+1,975,000 = 3,105,000 — balances.)
 
-That's 11 `sf data create record` calls per period (22 total) — or build a CSV and use `sf data import bulk` if you prefer; the field names are identical either way.
+(`Status__c` defaults to `Draft` if omitted — set explicitly in the JSON for clarity. Valid values: `Draft`, `In Review`, `Finalized`. `Scenario__c` defaults to `Base` if omitted — also set explicitly. See the Scenario Management use case for Downside/Stress/Upside.)
 
-## 5. (Optional) Enter Projection Assumptions
+## (Optional) Add a Projected period and assumptions
 
-If you also want to test the Projected-period auto-fill (see the Scenario Management use case for a fuller walkthrough), create a third period with `Period_Type__c='Projected'` and an assumptions record:
+If you also want to test the Projected-period auto-fill (see the Scenario Management use case for a fuller walkthrough), `add-projection.sh` creates a third period with `Period_Type__c='Projected'` plus a `Financial_Assumption__c` record on the spread `load-data.sh` just created:
 
 ```bash
-sf data create record --sobject Financial_Assumption__c --values \
-  "Financial_Spread__c='<SPREAD_ID>' Revenue_Growth_Percent__c='10' COGS_Percent_Of_Revenue__c='60' OpEx_Growth_Percent__c='5'"
+# Find the spread Id load-data.sh created:
+sf data query --query "SELECT Id FROM Financial_Spread__c WHERE Spread_Label__c = 'Granite Manufacturing - FY24-FY25'"
+
+./add-projection.sh <SPREAD_ID>
 ```
 
-These three fields are **whole numbers**, not decimals — `10` means 10%, not `0.10`.
+This can't be folded into the main tree import because it attaches to a spread that already exists rather than creating one — `add-projection.sh` substitutes `<SPREAD_ID>` into [`optional-projection.template.json`](./optional-projection.template.json)'s `__SPREAD_ID__` placeholder before calling `sf data import tree`. `Revenue_Growth_Percent__c`/`COGS_Percent_Of_Revenue__c`/`OpEx_Growth_Percent__c` are **whole numbers**, not decimals — `10` means 10%, not `0.10`.
 
 ## What to check in the app
 
