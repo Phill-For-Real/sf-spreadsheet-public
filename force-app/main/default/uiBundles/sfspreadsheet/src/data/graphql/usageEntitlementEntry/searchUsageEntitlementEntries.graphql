@@ -1,0 +1,52 @@
+query SearchUsageEntitlementEntries($first: Int, $after: String, $where: UsageEntitlementEntry_Filter, $orderBy: UsageEntitlementEntry_OrderBy) {
+	uiapi {
+		query {
+			UsageEntitlementEntry(first: $first, after: $after, where: $where, orderBy: $orderBy) {
+				edges {
+					node {
+						Id
+						TransactionDate @optional {
+							value
+							displayValue
+						}
+						EntitlementBucketId @optional {
+							value
+							displayValue
+						}
+						OpeningBalance @optional {
+							value
+							displayValue
+						}
+						TransactionQuantity @optional {
+							value
+							displayValue
+						}
+						ClosingBalance @optional {
+							value
+							displayValue
+						}
+						TransactionType @optional {
+							value
+							displayValue
+						}
+						TransactionReason @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+				pageInfo {
+					hasNextPage
+					hasPreviousPage
+					endCursor
+					startCursor
+				}
+				totalCount
+			}
+		}
+	}
+}

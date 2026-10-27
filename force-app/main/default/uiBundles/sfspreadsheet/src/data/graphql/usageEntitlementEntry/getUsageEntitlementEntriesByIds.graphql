@@ -1,0 +1,45 @@
+query GetUsageEntitlementEntriesByIds($ids: [ID!]!) {
+	uiapi {
+		query {
+			UsageEntitlementEntry(where: { Id: { in: $ids } }) {
+				edges {
+					node {
+						Id
+						TransactionDate @optional {
+							value
+							displayValue
+						}
+						EntitlementBucketId @optional {
+							value
+							displayValue
+						}
+						OpeningBalance @optional {
+							value
+							displayValue
+						}
+						TransactionQuantity @optional {
+							value
+							displayValue
+						}
+						ClosingBalance @optional {
+							value
+							displayValue
+						}
+						TransactionType @optional {
+							value
+							displayValue
+						}
+						TransactionReason @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}
