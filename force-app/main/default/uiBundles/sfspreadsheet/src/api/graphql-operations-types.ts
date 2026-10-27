@@ -206605,3 +206605,20 @@ export type SearchTasksQuery = { uiapi: { query: { Task?: { totalCount: number, 
               | { Name?: { value?: string | null, displayValue?: string | null } | null }
               | { Name?: { value?: string | null, displayValue?: string | null } | null }
              | null, Description?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null, pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, endCursor?: string | null, startCursor?: string | null } } | null } } };
+
+export type GetUsageEntitlementEntriesByIdsQueryVariables = Exact<{
+  ids: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+}>;
+
+
+export type GetUsageEntitlementEntriesByIdsQuery = { uiapi: { query: { UsageEntitlementEntry?: { edges?: Array<{ node?: { Id: string, TransactionDate?: { value?: string | null, displayValue?: string | null } | null, EntitlementBucketId?: { value?: string | null, displayValue?: string | null } | null, OpeningBalance?: { value?: number | null, displayValue?: string | null } | null, TransactionQuantity?: { value?: number | null, displayValue?: string | null } | null, ClosingBalance?: { value?: number | null, displayValue?: string | null } | null, TransactionType?: { value?: string | null, displayValue?: string | null } | null, TransactionReason?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null } | null } } };
+
+export type SearchUsageEntitlementEntriesQueryVariables = Exact<{
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  where?: InputMaybe<UsageEntitlementEntry_Filter>;
+  orderBy?: InputMaybe<UsageEntitlementEntry_OrderBy>;
+}>;
+
+
+export type SearchUsageEntitlementEntriesQuery = { uiapi: { query: { UsageEntitlementEntry?: { totalCount: number, edges?: Array<{ node?: { Id: string, TransactionDate?: { value?: string | null, displayValue?: string | null } | null, EntitlementBucketId?: { value?: string | null, displayValue?: string | null } | null, OpeningBalance?: { value?: number | null, displayValue?: string | null } | null, TransactionQuantity?: { value?: number | null, displayValue?: string | null } | null, ClosingBalance?: { value?: number | null, displayValue?: string | null } | null, TransactionType?: { value?: string | null, displayValue?: string | null } | null, TransactionReason?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null, pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, endCursor?: string | null, startCursor?: string | null } } | null } } };
