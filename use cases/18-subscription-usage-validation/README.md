@@ -10,20 +10,16 @@ Exercises usage entitlement tracking, balance validation, and duplicate detectio
 
 ## Load the data
 
-`load-data.sh` runs a single `sf data import tree` against [`usage-entries.json`](./usage-entries.json) — an sObject tree that creates an Account, a `UsageEntitlementAccount`, a `UsageEntitlementBucket`, and 6 `UsageEntitlementEntry` records in one request:
+`load-data.sh` creates one Account (`sf data create record`), then runs `sf data import tree` against [`usage-entries.json`](./usage-entries.json) with that Account's real Id substituted into the template's `__ACCOUNT_ID__` placeholders — the sObject tree creates a `UsageEntitlementAccount`, a `UsageEntitlementBucket`, and 6 `UsageEntitlementEntry` records in one request, bound to that Account:
 
 ```bash
 cd "use cases/18-subscription-usage-validation"
 ./load-data.sh
 ```
 
-Equivalently, if you've already loaded this session and just want the data:
+Two steps, not one, because `UsageEntitlementAccount.GrantBindingTargetId` is a required field that can't be set via a sObject-tree `@referenceId` (it isn't a direct parent-child relationship in the tree being built, so the importer rejects it as a malformed Id) — only `AccountId`-style direct-parent references work that way. `AccountId` and `GrantBindingTargetId` are both set to the SAME real Account Id: the usage grant is bound to the same customer the subscription itself belongs to, not a second, unrelated Account.
 
-```bash
-sf data import tree --files "use cases/18-subscription-usage-validation/usage-entries.json"
-```
-
-The Account is created fresh (`Acme Usage Account`) — if you'd rather attach the entitlements to an Account you already have, edit the `Account` record's `Name` in the JSON, and set `GrantBindingTargetId` to your existing Account's Id.
+The Account is created fresh (`Acme Usage Account`) each run — if you'd rather attach the entitlements to an Account you already have, edit `load-data.sh` to skip the `sf data create record` step and set `ACCOUNT_ID` to your existing Account's Id directly.
 
 ## What's in the sample data
 
@@ -48,13 +44,13 @@ Open the Subscription Usage Validation tile. A grid should render with the 6 ent
 
 ## Data structure reference
 
-The JSON uses nested sObject relationships:
+The Account is created standalone first; the JSON's top-level type is `UsageEntitlementAccount`, with the rest nested underneath it:
 
 ```
-Account (Acme Usage Account)
-└── UsageEntitlementAccount (one per Account + Pricebook combo)
-    └── UsageEntitlementBucket (tracks entitlements by resource)
-        └── UsageEntitlementEntry (transaction log per bucket)
+Account (Acme Usage Account) — created separately, then referenced by Id
+UsageEntitlementAccount (AccountId + GrantBindingTargetId both = that Account's Id)
+└── UsageEntitlementBucket (tracks entitlements by resource)
+    └── UsageEntitlementEntry (transaction log per bucket)
 ```
 
 **UsageEntitlementAccount required fields** (captured in the JSON):

@@ -1,41 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Imports sample data for the Subscription Usage Validation use case.
-# Creates an Account with nested UsageEntitlementAccount -> UsageEntitlementBucket
-# -> UsageEntitlementEntry records that demonstrate variance detection and
-# duplicate detection.
+# Imports sample data for the Subscription Usage Validation use case: one
+# Account, then a UsageEntitlementAccount nested tree (-> UsageEntitlementBucket
+# -> 6 UsageEntitlementEntry records) demonstrating duplicate detection
+# (entries 5 and 6 share the same TransactionDate + TransactionQuantity
+# under the same bucket).
 #
-# This script uses a two-phase approach:
-# 1. Create a fresh Account and capture its ID
-# 2. Update the JSON with the real Account ID and import the entitlements
+# UsageEntitlementAccount.AccountId and .GrantBindingTargetId are both
+# REQUIRED at create time, and GrantBindingTargetId cannot be set via a
+# sObject-tree "@referenceId" (it's not a direct parent-child relationship
+# in the tree being built, so the importer rejects it as a malformed ID) —
+# so this script creates the Account FIRST as a standalone record, then
+# substitutes its real Id into BOTH fields (binding the usage grant to the
+# SAME customer Account the subscription itself belongs to, not a second,
+# unrelated Account) before importing the UsageEntitlementAccount tree.
 #
 # Usage: ./load-data.sh
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DATA_FILE="${SCRIPT_DIR}/usage-entries.json"
 TEMPLATE_FILE="${SCRIPT_DIR}/usage-entries.json"
 
-echo "Step 1: Creating Account..."
-ACCT_RESULT=$(sf data create record --sobject Account --values "Name='Acme Usage Account'" --json)
-ACCT_ID=$(echo "${ACCT_RESULT}" | jq -r '.result.id')
-echo "Account created: ${ACCT_ID}"
+ACCOUNT_RESULT=$(sf data create record --sobject Account --values "Name='Acme Usage Account'" --json)
+ACCOUNT_ID=$(echo "${ACCOUNT_RESULT}" | jq -r '.result.id')
+echo "Created Account: ${ACCOUNT_ID}"
 
-echo ""
-echo "Step 2: Importing Usage Entitlements..."
+TEMP_JSON=$(mktemp -t usage-entries).json
+trap 'rm -f "${TEMP_JSON}"' EXIT
+sed "s|__ACCOUNT_ID__|${ACCOUNT_ID}|g" "${TEMPLATE_FILE}" > "${TEMP_JSON}"
 
-# Create a temporary JSON with the real Account ID
-TEMP_JSON=$(mktemp)
-trap "rm -f ${TEMP_JSON}" EXIT
-
-# Replace the hardcoded Account ID with the real one
-sed "s|\"GrantBindingTargetId\": \"__ACCOUNT_ID__\"|\"GrantBindingTargetId\": \"${ACCT_ID}\"|g" "${TEMPLATE_FILE}" > "${TEMP_JSON}"
-
-IMPORT_RESULT=$(sf data import tree --files "${TEMP_JSON}" --json)
-
-# Print formatted result
-echo "${IMPORT_RESULT}" | jq .
-
-echo ""
-echo "Import complete. Created records:"
-echo "${IMPORT_RESULT}" | jq '.result[] | "\(.refId) -> \(.id) (\(.type))"'
+sf data import tree --files "${TEMP_JSON}" --json
