@@ -1,29 +1,16 @@
+import { evaluateRowForPeriod, formatRatio, type TemplatesByStatementType } from "../FinancialStatementGrid/financialGridColumnBuilder";
 import type { Period } from "../../types/financialSpread";
-import type { TemplatesByStatementType } from "../FinancialStatementGrid/financialGridColumnBuilder";
-import { evaluateRowForPeriod } from "../FinancialStatementGrid/financialGridColumnBuilder";
 
 interface ScenarioComparisonProps {
 	periods: Period[];
 	templates: TemplatesByStatementType;
-	valueScale: "actual" | "thousands" | "millions";
-	allPeriods: Period[];
-}
-
-/**
- * Formats a ratio value (e.g. DSCR, Current Ratio) with "x" suffix.
- * Returns "—" for null/NaN values (safe-division-by-zero or inapplicable metrics).
- */
-function formatRatio(value: number | null): string {
-	if (value === null) return "—";
-	if (Number.isNaN(value)) return "—";
-	return `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 }
 
 /**
  * Computes DSCR and Current Ratio for a scenario's specific period.
- * Returns an object with both values, null if the computation fails or the rows don't exist.
+ * Returns null values if Key Ratios isn't part of this spread's loaded templates.
  */
-function computeScenarioMetrics(
+export function computeScenarioMetrics(
 	period: Period,
 	scenarioPeriods: Period[],
 	templates: TemplatesByStatementType,
@@ -46,7 +33,7 @@ function computeScenarioMetrics(
 	return { dscr, currentRatio };
 }
 
-export function ScenarioComparison({ periods, templates, allPeriods }: ScenarioComparisonProps) {
+export function ScenarioComparison({ periods, templates }: ScenarioComparisonProps) {
 	// Group periods by label/endDate, then by scenario
 	const periodsByLabelAndDate = new Map<string, Map<string, Period>>();
 
@@ -70,6 +57,14 @@ export function ScenarioComparison({ periods, templates, allPeriods }: ScenarioC
 		return null;
 	}
 
+	// Each scenario's own periods, pre-filtered once — passed into
+	// computeScenarioMetrics for every row so no cross-scenario period ever
+	// reaches evaluateRowForPeriod for a different scenario's calculation.
+	const periodsByScenario = new Map<string, Period[]>();
+	for (const scenario of allScenarios) {
+		periodsByScenario.set(scenario, periods.filter((p) => p.scenario === scenario));
+	}
+
 	return (
 		<div className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
 			<div className="text-sm font-semibold text-gray-900">Scenario Comparison</div>
@@ -90,7 +85,7 @@ export function ScenarioComparison({ periods, templates, allPeriods }: ScenarioC
 							<tbody>
 								{allScenarios.map((scenario) => {
 									const period = row.scenarios.find(([s]) => s === scenario)?.[1];
-									const scenarioPeriods = allPeriods.filter((p) => p.scenario === scenario);
+									const scenarioPeriods = periodsByScenario.get(scenario) ?? [];
 									const metrics = period ? computeScenarioMetrics(period, scenarioPeriods, templates) : null;
 
 									return (

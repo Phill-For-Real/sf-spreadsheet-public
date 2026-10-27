@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useDraftStore } from "../editing/draftStore";
-import { evaluateRowForPeriod, type TemplatesByStatementType } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
+import { computeScenarioMetrics } from "../components/financialSpreads/ScenarioComparison";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
 import { BALANCE_SHEET_TEMPLATE, INCOME_STATEMENT_TEMPLATE, KEY_RATIOS_TEMPLATE } from "../mocks/mockLineItemTemplates";
 import type { Period } from "../types/financialSpread";
+import type { TemplatesByStatementType } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
 
 const BASE_PERIOD: Period = {
 	periodId: "base-period-1",
@@ -27,33 +28,6 @@ const DOWNSIDE_PERIOD: Period = {
 
 function seedCellForPeriod(period: Period, code: string, value: number) {
 	useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: period.periodId, fieldApiName: code }, value);
-}
-
-/**
- * Computes DSCR and Current Ratio metrics for a scenario's period, matching the logic
- * in ScenarioComparison.tsx's computeScenarioMetrics helper function.
- */
-function computeScenarioMetrics(
-	period: Period,
-	scenarioPeriods: Period[],
-	templates: TemplatesByStatementType,
-): { dscr: number | null; currentRatio: number | null } {
-	if (!templates.KeyRatios) {
-		return { dscr: null, currentRatio: null };
-	}
-
-	const keyRatiosRows = templates.KeyRatios;
-	const dscrRow = keyRatiosRows.find((r) => r.code === "DSCR");
-	const currentRatioRow = keyRatiosRows.find((r) => r.code === "CURRENT_RATIO");
-
-	const dscr = dscrRow
-		? evaluateRowForPeriod(dscrRow, period, keyRatiosRows, new Set(), templates, scenarioPeriods)
-		: null;
-	const currentRatio = currentRatioRow
-		? evaluateRowForPeriod(currentRatioRow, period, keyRatiosRows, new Set(), templates, scenarioPeriods)
-		: null;
-
-	return { dscr, currentRatio };
 }
 
 describe("ScenarioComparison: Scenario-specific ratio computation", () => {
@@ -169,5 +143,17 @@ describe("ScenarioComparison: Scenario-specific ratio computation", () => {
 		expect(metrics.dscr).toBeNull();
 		// Current Ratio should compute fine: (300,000 + 250,000 + 200,000) / 300,000 = 2.5x
 		expect(metrics.currentRatio).toBeCloseTo(2.5, 1);
+	});
+
+	it("returns null dscr/currentRatio when Key Ratios isn't part of this spread's loaded templates", () => {
+		const templatesWithoutKeyRatios: TemplatesByStatementType = {
+			IncomeStatement: INCOME_STATEMENT_TEMPLATE,
+			BalanceSheet: BALANCE_SHEET_TEMPLATE,
+		};
+
+		const metrics = computeScenarioMetrics(BASE_PERIOD, [BASE_PERIOD], templatesWithoutKeyRatios);
+
+		expect(metrics.dscr).toBeNull();
+		expect(metrics.currentRatio).toBeNull();
 	});
 });

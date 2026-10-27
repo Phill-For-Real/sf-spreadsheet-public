@@ -388,7 +388,7 @@ export function formatCurrencyMillions(value: unknown): string {
  * equity has been entered) renders as "—" rather than "$0.00" or blank, so
  * it's visually distinct from "the ratio is legitimately zero."
  */
-function formatRatio(value: unknown): string {
+export function formatRatio(value: unknown): string {
 	if (value === null || value === undefined || value === "") return "—";
 	const num = Number(value);
 	if (Number.isNaN(num)) return "—";
