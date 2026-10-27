@@ -1,0 +1,42 @@
+query SearchContracts($first: Int, $after: String, $where: Contract_Filter, $orderBy: Contract_OrderBy) {
+	uiapi {
+		query {
+			Contract(first: $first, after: $after, where: $where, orderBy: $orderBy) {
+				edges {
+					node {
+						Id
+						Account @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						EndDate @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+				pageInfo {
+					hasNextPage
+					hasPreviousPage
+					endCursor
+					startCursor
+				}
+				totalCount
+			}
+		}
+	}
+}

@@ -1,0 +1,48 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_tech" },
+      "Name": "TechVentures Inc"
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct_services" },
+      "Name": "ServicesPro LLC"
+    },
+    {
+      "attributes": { "type": "Contract", "referenceId": "contract_tech_expired" },
+      "Status": "Contract Expired",
+      "EndDate": "2024-12-15",
+      "AccountId": "@acct_tech"
+    },
+    {
+      "attributes": { "type": "Contract", "referenceId": "contract_tech_soon" },
+      "Status": "Activated",
+      "EndDate": "2025-01-20",
+      "AccountId": "@acct_tech"
+    },
+    {
+      "attributes": { "type": "Contract", "referenceId": "contract_services_midrange" },
+      "Status": "Signed",
+      "EndDate": "2025-03-15",
+      "AccountId": "@acct_services"
+    },
+    {
+      "attributes": { "type": "Contract", "referenceId": "contract_services_far" },
+      "Status": "Activated",
+      "EndDate": "2025-06-30",
+      "AccountId": "@acct_services"
+    },
+    {
+      "attributes": { "type": "Contract", "referenceId": "contract_tech_noend" },
+      "Status": "Draft",
+      "EndDate": null,
+      "AccountId": "@acct_tech"
+    },
+    {
+      "attributes": { "type": "Contract", "referenceId": "contract_services_future" },
+      "Status": "Negotiating",
+      "EndDate": "2025-08-10",
+      "AccountId": "@acct_services"
+    }
+  ]
+}
