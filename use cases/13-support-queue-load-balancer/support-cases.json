@@ -1,0 +1,68 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct" },
+      "Name": "Support Queue Demo Account",
+      "Cases": {
+        "records": [
+          {
+            "attributes": { "type": "Case", "referenceId": "case1" },
+            "Subject": "Unable to log in to dashboard",
+            "Priority": "Critical",
+            "Status": "New",
+            "Origin": "Email"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case2" },
+            "Subject": "Billing discrepancy on invoice #INV-2024-001",
+            "Priority": "High",
+            "Status": "Working",
+            "Origin": "Phone"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case3" },
+            "Subject": "Feature request: bulk user import",
+            "Priority": "Medium",
+            "Status": "New",
+            "Origin": "Email"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case4" },
+            "Subject": "Product defect: reports not exporting to PDF",
+            "Priority": "Critical",
+            "Status": "Escalated",
+            "Origin": "Chat"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case5" },
+            "Subject": "Account access issue after password reset",
+            "Priority": "High",
+            "Status": "Working",
+            "Origin": "Phone"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case6" },
+            "Subject": "Integration not syncing data from external API",
+            "Priority": "High",
+            "Status": "Escalated",
+            "Origin": "Email"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case7" },
+            "Subject": "Performance degradation during peak hours",
+            "Priority": "Medium",
+            "Status": "Working",
+            "Origin": "Chat"
+          },
+          {
+            "attributes": { "type": "Case", "referenceId": "case8" },
+            "Subject": "Data export request for compliance audit",
+            "Priority": "Low",
+            "Status": "New",
+            "Origin": "Email"
+          }
+        ]
+      }
+    }
+  ]
+}
