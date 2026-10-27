@@ -38,6 +38,7 @@ export const STATEMENT_PREFIXES: Record<string, string> = {
 	LBO: "LBO_CashFlow",
 	LBO_DS: "LBO_DebtSchedule",
 	LBO_RW: "LBO_ReturnsWaterfall",
+	CRENOI: "CRE_NOI_Statement",
 };
 
 /** All statement templates currently loaded for this spread, keyed by Statement_Type__c — what a cross-statement formula reference resolves against. */
