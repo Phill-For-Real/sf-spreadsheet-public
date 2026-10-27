@@ -1,0 +1,70 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Lead", "referenceId": "lead_clean_1" },
+      "FirstName": "Alice",
+      "LastName": "Smith",
+      "Company": "Acme Corporation",
+      "Email": "alice.smith@acme.example.com",
+      "Phone": "555-0101",
+      "Status": "New",
+      "Rating": "Hot",
+      "LeadSource": "Website"
+    },
+    {
+      "attributes": { "type": "Lead", "referenceId": "lead_missing_contact" },
+      "FirstName": "Bob",
+      "LastName": "Johnson",
+      "Company": "Global Industries",
+      "Email": null,
+      "Phone": null,
+      "Status": "New",
+      "Rating": "Warm",
+      "LeadSource": "Cold Call"
+    },
+    {
+      "attributes": { "type": "Lead", "referenceId": "lead_no_rating" },
+      "FirstName": "Carol",
+      "LastName": "Williams",
+      "Company": "TechStart Inc",
+      "Email": "carol.williams@techstart.example.com",
+      "Phone": "555-0103",
+      "Status": "New",
+      "Rating": null,
+      "LeadSource": "Marketing Event"
+    },
+    {
+      "attributes": { "type": "Lead", "referenceId": "lead_clean_2" },
+      "FirstName": "David",
+      "LastName": "Brown",
+      "Company": "Enterprise Solutions",
+      "Email": "david.brown@enterprise.example.com",
+      "Phone": "555-0104",
+      "Status": "Working",
+      "Rating": "Cool",
+      "LeadSource": "Referral"
+    },
+    {
+      "attributes": { "type": "Lead", "referenceId": "lead_clean_3" },
+      "FirstName": "Emma",
+      "LastName": "Garcia",
+      "Company": "Innovation Labs",
+      "Email": "emma.garcia@innovation.example.com",
+      "Phone": "555-0105",
+      "Status": "Qualified",
+      "Rating": "Hot",
+      "LeadSource": "Inbound Call"
+    },
+    {
+      "attributes": { "type": "Lead", "referenceId": "lead_clean_4" },
+      "FirstName": "Frank",
+      "LastName": "Martinez",
+      "Company": "Strategic Partners",
+      "Email": "frank.martinez@strategic.example.com",
+      "Phone": "555-0106",
+      "Status": "New",
+      "Rating": "Warm",
+      "LeadSource": "Partner"
+    }
+  ]
+}
