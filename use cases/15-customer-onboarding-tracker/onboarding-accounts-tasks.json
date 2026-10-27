@@ -1,0 +1,73 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Account", "referenceId": "acct1" },
+      "Name": "TechCorp Global",
+      "Industry": "Technology",
+      "Tasks": {
+        "records": [
+          {
+            "attributes": { "type": "Task", "referenceId": "task1" },
+            "Subject": "Call",
+            "Status": "In Progress",
+            "ActivityDate": "2026-10-20"
+          },
+          {
+            "attributes": { "type": "Task", "referenceId": "task2" },
+            "Subject": "Call",
+            "Status": "Not Started",
+            "ActivityDate": "2026-10-18"
+          },
+          {
+            "attributes": { "type": "Task", "referenceId": "task3" },
+            "Subject": "Other",
+            "Status": "Completed",
+            "ActivityDate": "2026-10-15"
+          }
+        ]
+      }
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct2" },
+      "Name": "FinanceHub Inc",
+      "Industry": "Banking",
+      "Tasks": {
+        "records": [
+          {
+            "attributes": { "type": "Task", "referenceId": "task4" },
+            "Subject": "Other",
+            "Status": "Not Started",
+            "ActivityDate": "2026-11-15"
+          },
+          {
+            "attributes": { "type": "Task", "referenceId": "task5" },
+            "Subject": "Call",
+            "Status": "Completed",
+            "ActivityDate": "2026-10-10"
+          }
+        ]
+      }
+    },
+    {
+      "attributes": { "type": "Account", "referenceId": "acct3" },
+      "Name": "RetailCo Partners",
+      "Industry": "Retail",
+      "Tasks": {
+        "records": [
+          {
+            "attributes": { "type": "Task", "referenceId": "task6" },
+            "Subject": "Send Quote",
+            "Status": "Not Started",
+            "ActivityDate": "2026-10-22"
+          },
+          {
+            "attributes": { "type": "Task", "referenceId": "task7" },
+            "Subject": "Other",
+            "Status": "In Progress",
+            "ActivityDate": "2026-11-05"
+          }
+        ]
+      }
+    }
+  ]
+}
