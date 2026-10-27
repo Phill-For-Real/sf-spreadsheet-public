@@ -1,0 +1,53 @@
+query GetLeadsByIds($ids: [ID!]) {
+	uiapi {
+		query {
+			Lead(where: { Id: { in: $ids } }, first: 200) {
+				edges {
+					node {
+						Id
+						FirstName @optional {
+							value
+							displayValue
+						}
+						LastName @optional {
+							value
+							displayValue
+						}
+						Company @optional {
+							value
+							displayValue
+						}
+						Email @optional {
+							value
+							displayValue
+						}
+						Phone @optional {
+							value
+							displayValue
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						Rating @optional {
+							value
+							displayValue
+						}
+						LeadSource @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

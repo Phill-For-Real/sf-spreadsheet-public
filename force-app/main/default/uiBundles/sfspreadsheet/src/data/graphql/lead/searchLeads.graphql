@@ -1,0 +1,60 @@
+query SearchLeads($first: Int, $after: String, $where: Lead_Filter, $orderBy: Lead_OrderBy) {
+	uiapi {
+		query {
+			Lead(first: $first, after: $after, where: $where, orderBy: $orderBy) {
+				edges {
+					node {
+						Id
+						FirstName @optional {
+							value
+							displayValue
+						}
+						LastName @optional {
+							value
+							displayValue
+						}
+						Company @optional {
+							value
+							displayValue
+						}
+						Email @optional {
+							value
+							displayValue
+						}
+						Phone @optional {
+							value
+							displayValue
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						Rating @optional {
+							value
+							displayValue
+						}
+						LeadSource @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+				pageInfo {
+					hasNextPage
+					hasPreviousPage
+					endCursor
+					startCursor
+				}
+				totalCount
+			}
+		}
+	}
+}
