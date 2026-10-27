@@ -206395,6 +206395,28 @@ export type SearchCasesQueryVariables = Exact<{
 
 export type SearchCasesQuery = { uiapi: { query: { Case?: { totalCount: number, edges?: Array<{ node?: { Id: string, CaseNumber?: { value?: string | null, displayValue?: string | null } | null, Subject?: { value?: string | null, displayValue?: string | null } | null, Account?: { Name?: { value?: string | null, displayValue?: string | null } | null } | null, Status?: { value?: string | null, displayValue?: string | null } | null, Priority?: { value?: string | null, displayValue?: string | null } | null, Origin?: { value?: string | null, displayValue?: string | null } | null, OwnerId?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null, pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, endCursor?: string | null, startCursor?: string | null } } | null } } };
 
+export type GetContractsByIdsQueryVariables = Exact<{
+  ids?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+
+export type GetContractsByIdsQuery = { uiapi: { query: { Contract?: { edges?: Array<{ node?: { Id: string, Account?: { Name?: { value?: string | null, displayValue?: string | null } | null } | null, Status?: { value?: string | null, displayValue?: string | null } | null, EndDate?: { value?: string | null, displayValue?: string | null } | null, OwnerId?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null } | null } } };
+
+export type SearchContractsQueryVariables = Exact<{
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  where?: InputMaybe<Contract_Filter>;
+  orderBy?: InputMaybe<Contract_OrderBy>;
+}>;
+
+
+export type SearchContractsQuery = { uiapi: { query: { Contract?: { totalCount: number, edges?: Array<{ node?: { Id: string, Account?: { Name?: { value?: string | null, displayValue?: string | null } | null } | null, Status?: { value?: string | null, displayValue?: string | null } | null, EndDate?: { value?: string | null, displayValue?: string | null } | null, OwnerId?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null, pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, endCursor?: string | null, startCursor?: string | null } } | null } } };
+
+export type SearchDuplicateRecordSetsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SearchDuplicateRecordSetsQuery = { uiapi: { query: { DuplicateRecordSet?: { edges?: Array<{ node?: { Id: string, Name?: { value?: string | null, displayValue?: string | null } | null, DuplicateRecordItems?: { edges?: Array<{ node?: { Id: string, RecordId?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null } | null } | null } | null> | null } | null } } };
+
 export type CreateAssumptionsMutationVariables = Exact<{
   input: Financial_Assumption__CCreateRepresentation;
 }>;
@@ -206557,6 +206579,23 @@ export type UpdateAssumptionsMutationVariables = Exact<{
 
 
 export type UpdateAssumptionsMutation = { uiapi: { Financial_Assumption__cUpdate?: { Record?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Revenue_Growth_Percent__c?: { value?: number | null } | null, COGS_Percent_Of_Revenue__c?: { value?: number | null } | null, OpEx_Growth_Percent__c?: { value?: number | null } | null } | null } | null } };
+
+export type GetLeadsByIdsQueryVariables = Exact<{
+  ids?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+
+export type GetLeadsByIdsQuery = { uiapi: { query: { Lead?: { edges?: Array<{ node?: { Id: string, FirstName?: { value?: string | null, displayValue?: string | null } | null, LastName?: { value?: string | null, displayValue?: string | null } | null, Company?: { value?: string | null, displayValue?: string | null } | null, Email?: { value?: string | null, displayValue?: string | null } | null, Phone?: { value?: string | null, displayValue?: string | null } | null, Status?: { value?: string | null, displayValue?: string | null } | null, Rating?: { value?: string | null, displayValue?: string | null } | null, LeadSource?: { value?: string | null, displayValue?: string | null } | null, OwnerId?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null } | null } } };
+
+export type SearchLeadsQueryVariables = Exact<{
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  where?: InputMaybe<Lead_Filter>;
+  orderBy?: InputMaybe<Lead_OrderBy>;
+}>;
+
+
+export type SearchLeadsQuery = { uiapi: { query: { Lead?: { totalCount: number, edges?: Array<{ node?: { Id: string, FirstName?: { value?: string | null, displayValue?: string | null } | null, LastName?: { value?: string | null, displayValue?: string | null } | null, Company?: { value?: string | null, displayValue?: string | null } | null, Email?: { value?: string | null, displayValue?: string | null } | null, Phone?: { value?: string | null, displayValue?: string | null } | null, Status?: { value?: string | null, displayValue?: string | null } | null, Rating?: { value?: string | null, displayValue?: string | null } | null, LeadSource?: { value?: string | null, displayValue?: string | null } | null, OwnerId?: { value?: string | null, displayValue?: string | null } | null, LastModifiedDate?: { value?: string | null, displayValue?: string | null } | null } | null } | null> | null, pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, endCursor?: string | null, startCursor?: string | null } } | null } } };
 
 export type GetOpportunitiesByIdsQueryVariables = Exact<{
   ids?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
