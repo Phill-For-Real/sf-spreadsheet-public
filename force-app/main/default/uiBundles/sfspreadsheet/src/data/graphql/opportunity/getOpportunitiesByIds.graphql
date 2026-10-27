@@ -1,0 +1,53 @@
+query GetOpportunitiesByIds($ids: [ID!]) {
+	uiapi {
+		query {
+			Opportunity(where: { Id: { in: $ids } }, first: 200) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+							displayValue
+						}
+						Account @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						StageName @optional {
+							value
+							displayValue
+						}
+						Amount @optional {
+							value
+							displayValue
+						}
+						CloseDate @optional {
+							value
+							displayValue
+						}
+						Probability @optional {
+							value
+							displayValue
+						}
+						NextStep @optional {
+							value
+							displayValue
+						}
+						Owner @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

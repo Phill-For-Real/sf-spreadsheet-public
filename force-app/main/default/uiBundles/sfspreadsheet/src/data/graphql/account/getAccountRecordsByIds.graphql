@@ -1,0 +1,47 @@
+query GetAccountRecordsByIds($ids: [ID!]) {
+	uiapi {
+		query {
+			Account(where: { Id: { in: $ids } }, first: 200) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+							displayValue
+						}
+						Industry @optional {
+							value
+							displayValue
+						}
+						Type @optional {
+							value
+							displayValue
+						}
+						Phone @optional {
+							value
+							displayValue
+						}
+						Website @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						Owner @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

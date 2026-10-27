@@ -1,0 +1,17 @@
+query ListQueues {
+	uiapi {
+		query {
+			Group(where: { Type: { eq: "Queue" } }, first: 50) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

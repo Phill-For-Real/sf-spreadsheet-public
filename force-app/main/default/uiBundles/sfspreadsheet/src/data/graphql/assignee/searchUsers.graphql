@@ -1,0 +1,17 @@
+query SearchUsers($term: String) {
+	uiapi {
+		query {
+			User(where: { Name: { like: $term }, IsActive: { eq: true } }, first: 10) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

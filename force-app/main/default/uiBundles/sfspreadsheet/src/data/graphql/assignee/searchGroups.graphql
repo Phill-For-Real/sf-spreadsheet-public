@@ -1,0 +1,21 @@
+query SearchGroups($term: String) {
+	uiapi {
+		query {
+			Group(where: { Name: { like: $term } }, first: 10) {
+				edges {
+					node {
+						Id
+						Name @optional {
+							value
+							displayValue
+						}
+						Type @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

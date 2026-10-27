@@ -1,0 +1,54 @@
+query SearchCases($first: Int, $after: String, $where: Case_Filter, $orderBy: Case_OrderBy) {
+	uiapi {
+		query {
+			Case(first: $first, after: $after, where: $where, orderBy: $orderBy) {
+				edges {
+					node {
+						Id
+						CaseNumber @optional {
+							value
+							displayValue
+						}
+						Subject @optional {
+							value
+							displayValue
+						}
+						Account @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						Priority @optional {
+							value
+							displayValue
+						}
+						Origin @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+				pageInfo {
+					hasNextPage
+					hasPreviousPage
+					endCursor
+					startCursor
+				}
+				totalCount
+			}
+		}
+	}
+}

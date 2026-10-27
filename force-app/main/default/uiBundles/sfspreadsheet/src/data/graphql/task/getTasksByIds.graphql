@@ -1,0 +1,73 @@
+query GetTasksByIds($ids: [ID!]) {
+	uiapi {
+		query {
+			Task(where: { Id: { in: $ids } }, first: 200) {
+				edges {
+					node {
+						Id
+						Subject @optional {
+							value
+							displayValue
+						}
+						WhatId @optional {
+							value
+							displayValue
+						}
+						What @optional {
+							... on Account {
+								Name @optional {
+									value
+									displayValue
+								}
+							}
+							... on Opportunity {
+								Name @optional {
+									value
+									displayValue
+								}
+							}
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						Priority @optional {
+							value
+							displayValue
+						}
+						ActivityDate @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						Owner @optional {
+							... on User {
+								Name @optional {
+									value
+									displayValue
+								}
+							}
+							... on Group {
+								Name @optional {
+									value
+									displayValue
+								}
+							}
+						}
+						Description @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}

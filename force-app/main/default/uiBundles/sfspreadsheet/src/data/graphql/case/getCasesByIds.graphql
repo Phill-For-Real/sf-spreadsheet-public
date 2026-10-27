@@ -1,0 +1,47 @@
+query GetCasesByIds($ids: [ID!]) {
+	uiapi {
+		query {
+			Case(where: { Id: { in: $ids } }, first: 200) {
+				edges {
+					node {
+						Id
+						CaseNumber @optional {
+							value
+							displayValue
+						}
+						Subject @optional {
+							value
+							displayValue
+						}
+						Account @optional {
+							Name @optional {
+								value
+								displayValue
+							}
+						}
+						Status @optional {
+							value
+							displayValue
+						}
+						Priority @optional {
+							value
+							displayValue
+						}
+						Origin @optional {
+							value
+							displayValue
+						}
+						OwnerId @optional {
+							value
+							displayValue
+						}
+						LastModifiedDate @optional {
+							value
+							displayValue
+						}
+					}
+				}
+			}
+		}
+	}
+}
