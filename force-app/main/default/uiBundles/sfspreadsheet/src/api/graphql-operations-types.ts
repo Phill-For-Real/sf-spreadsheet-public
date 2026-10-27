@@ -121,6 +121,7 @@ export type Financial_Spread__CCreateRepresentation = {
   Location__c?: InputMaybe<Scalars['IdOrRef']['input']>;
   OwnerId?: InputMaybe<Scalars['IdOrRef']['input']>;
   Parent_Spread__c?: InputMaybe<Scalars['IdOrRef']['input']>;
+  Primary_Asset__c?: InputMaybe<Scalars['IdOrRef']['input']>;
   Related_Opportunity__c?: InputMaybe<Scalars['IdOrRef']['input']>;
   Spread_Label__c?: InputMaybe<Scalars['String']['input']>;
   Statement_Category__c?: InputMaybe<Scalars['String']['input']>;
@@ -272,7 +273,7 @@ export type GetSpreadByIdQueryVariables = Exact<{
 }>;
 
 
-export type GetSpreadByIdQuery = { uiapi: { query: { Financial_Spread__c?: { edges?: Array<{ node?: { Id: string, Account__c?: { value?: string | null } | null, Contact__c?: { value?: string | null } | null, Location__c?: { value?: string | null } | null, Related_Opportunity__c?: { value?: string | null } | null, Statement_Category__c?: { value?: string | null } | null, Status__c?: { value?: string | null } | null, Spread_Label__c?: { value?: string | null } | null, Parent_Spread__c?: { value?: string | null } | null, Is_Consolidated__c?: { value?: boolean | null } | null } | null } | null> | null } | null } } };
+export type GetSpreadByIdQuery = { uiapi: { query: { Financial_Spread__c?: { edges?: Array<{ node?: { Id: string, Account__c?: { value?: string | null } | null, Contact__c?: { value?: string | null } | null, Location__c?: { value?: string | null } | null, Related_Opportunity__c?: { value?: string | null } | null, Statement_Category__c?: { value?: string | null } | null, Status__c?: { value?: string | null } | null, Spread_Label__c?: { value?: string | null } | null, Parent_Spread__c?: { value?: string | null } | null, Is_Consolidated__c?: { value?: boolean | null } | null, Primary_Asset__c?: { value?: string | null } | null } | null } | null> | null } | null } } };
 
 export type ListConsolidationCandidatesQueryVariables = Exact<{
   excludeSpreadId: Scalars['ID']['input'];
