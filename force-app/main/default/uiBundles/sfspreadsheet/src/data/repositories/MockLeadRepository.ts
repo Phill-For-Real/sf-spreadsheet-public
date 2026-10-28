@@ -2,6 +2,7 @@ import type { FieldMetadata, LoadedRecord, PageResult } from "../../types/record
 import type { QueryOptions, RecordChange, RecordRepository, SaveResult } from "../../types/recordRepository";
 import { generateMockLeads, leadToLoadedRecord, LEAD_FIELD_METADATA, type MockLead } from "../../mocks/mockLeadData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 /** Simulated network latency, matching MockFinancialSpreadRepository's convention so loading states are visible/testable in mock mode. */
 const SIMULATED_LATENCY_MS = 180;
@@ -22,9 +23,9 @@ export class MockLeadRepository implements RecordRepository {
 		this.leads = generateMockLeads(leadCount, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return LEAD_FIELD_METADATA;
+		return filterFieldMetadata(LEAD_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

@@ -44,3 +44,13 @@ describe("MockTaskRepository: updateRecords", () => {
 		expect(result.refreshedRecords[0].fields["Owner.Name"].value).toBe("Jordan Lee");
 	});
 });
+
+describe("MockTaskRepository: getFieldMetadata", () => {
+	it("narrows to just the requested fields when a fields allowlist is given, always keeping dotted relationship fields", async () => {
+		const repo = new MockTaskRepository(PARENTS);
+		const metadata = await repo.getFieldMetadata(["Subject", "Status"]);
+
+		const fieldNames = metadata.map((m) => m.fieldApiName).sort();
+		expect(fieldNames).toEqual(["Owner.Name", "Status", "Subject", "What.Name"]);
+	});
+});

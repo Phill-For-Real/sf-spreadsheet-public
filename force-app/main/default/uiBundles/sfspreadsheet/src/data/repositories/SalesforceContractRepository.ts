@@ -38,8 +38,8 @@ interface GraphQLByIdsResponse {
 
 /** Real Salesforce-backed `RecordRepository` for Contract. */
 export class SalesforceContractRepository implements RecordRepository {
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
-		return fetchFieldMetadata(OBJECT_API_NAME, RELATIONSHIP_FIELDS);
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
+		return fetchFieldMetadata(OBJECT_API_NAME, RELATIONSHIP_FIELDS, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

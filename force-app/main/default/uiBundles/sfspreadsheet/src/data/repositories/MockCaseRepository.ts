@@ -2,6 +2,7 @@ import type { FieldMetadata, LoadedRecord, PageResult } from "../../types/record
 import type { QueryOptions, RecordChange, RecordRepository, SaveResult } from "../../types/recordRepository";
 import { CASE_ASSIGNEES, CASE_FIELD_METADATA, caseToLoadedRecord, generateMockCases, type MockCase } from "../../mocks/mockCaseData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 const SIMULATED_LATENCY_MS = 180;
 
@@ -22,9 +23,9 @@ export class MockCaseRepository implements RecordRepository {
 		this.cases = generateMockCases(caseCount, accounts, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return CASE_FIELD_METADATA;
+		return filterFieldMetadata(CASE_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

@@ -106,7 +106,7 @@ export function SupportQueueLoadBalancerPage() {
 				]);
 				setRepository(caseRepo);
 
-				const metadata = await caseRepo.getFieldMetadata();
+				const metadata = await caseRepo.getFieldMetadata(["CaseNumber", "Subject", "Status", "Priority", "OwnerId"]);
 				useDraftStore.getState().setFieldMetadata("Case", metadata);
 				setFieldMetadata(metadata);
 

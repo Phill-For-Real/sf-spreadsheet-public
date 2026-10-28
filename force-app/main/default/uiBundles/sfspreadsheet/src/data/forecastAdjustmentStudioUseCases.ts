@@ -1,7 +1,6 @@
 import { TrendingUp } from "lucide-react";
 import type { UseCaseDefinition } from "../types/useCaseRegistry";
 
-const APP_LABEL = "Forecast Adjustment Studio";
 const CATEGORY_KEY = "sales-revenue-operations";
 
 /**
@@ -16,7 +15,6 @@ export const FORECAST_ADJUSTMENT_STUDIO_USE_CASES: UseCaseDefinition[] = [
 		description: "Edit probability, expected close date, stage, and forecast-related values across many Opportunities, with projected revenue totals before and after your edits.",
 		icon: TrendingUp,
 		categoryKey: CATEGORY_KEY,
-		appLabel: APP_LABEL,
 		path: "/forecast-adjustment-studio",
 		params: {},
 	},

@@ -87,10 +87,10 @@ export default function PipelineHygieneInspectorPage() {
 				// Load Opportunities and metadata
 				const [pageResult, metadata] = await Promise.all([
 					repository.loadPage({
-						fields: ["Id", "Name", "NextStep", "StageName", "CloseDate", "Amount", "Probability", "AccountId"],
+						fields: ["Name", "NextStep", "StageName", "CloseDate", "Amount", "Probability"],
 						first: 100,
 					}),
-					repository.getFieldMetadata(),
+					repository.getFieldMetadata(["Name", "NextStep", "StageName", "CloseDate", "Amount", "Probability"]),
 				]);
 
 				if (!isMounted) return;

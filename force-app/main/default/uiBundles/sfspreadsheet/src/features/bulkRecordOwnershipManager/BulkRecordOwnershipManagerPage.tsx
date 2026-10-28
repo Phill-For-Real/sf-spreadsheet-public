@@ -39,7 +39,7 @@ export function BulkRecordOwnershipManagerPage() {
 					fields: ["Name", "Industry", "Type", "Phone", "Website", "OwnerId", "Owner.Name"],
 					first: 50,
 				});
-				const accountMetadata = await accountRepo.getFieldMetadata();
+				const accountMetadata = await accountRepo.getFieldMetadata(["Name", "Industry", "Type", "Phone", "Website", "OwnerId"]);
 				useDraftStore.getState().loadRecords(accountsPage.records);
 				useDraftStore.getState().setFieldMetadata("Account", accountMetadata);
 
@@ -49,7 +49,7 @@ export function BulkRecordOwnershipManagerPage() {
 					fields: ["Name", "Account.Name", "StageName", "Amount", "CloseDate", "Probability", "NextStep", "OwnerId", "Owner.Name"],
 					first: 50,
 				});
-				const opportunityMetadata = await opportunityRepo.getFieldMetadata();
+				const opportunityMetadata = await opportunityRepo.getFieldMetadata(["Name", "StageName", "Amount", "CloseDate", "Probability", "NextStep", "OwnerId"]);
 				useDraftStore.getState().loadRecords(opportunitiesPage.records);
 				useDraftStore.getState().setFieldMetadata("Opportunity", opportunityMetadata);
 
@@ -63,7 +63,7 @@ export function BulkRecordOwnershipManagerPage() {
 					fields: ["CaseNumber", "Subject", "Account.Name", "Status", "Priority", "Origin", "OwnerId", "Owner.Name"],
 					first: 50,
 				});
-				const caseMetadata = await caseRepo.getFieldMetadata();
+				const caseMetadata = await caseRepo.getFieldMetadata(["CaseNumber", "Subject", "Status", "Priority", "Origin", "OwnerId"]);
 				useDraftStore.getState().loadRecords(casesPage.records);
 				useDraftStore.getState().setFieldMetadata("Case", caseMetadata);
 

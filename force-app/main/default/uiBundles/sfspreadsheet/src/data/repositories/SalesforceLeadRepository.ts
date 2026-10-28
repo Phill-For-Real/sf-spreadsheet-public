@@ -44,8 +44,8 @@ interface GraphQLByIdsResponse {
  * other new single-object repository in this effort follows exactly.
  */
 export class SalesforceLeadRepository implements RecordRepository {
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
-		return fetchFieldMetadata(OBJECT_API_NAME, RELATIONSHIP_FIELDS);
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
+		return fetchFieldMetadata(OBJECT_API_NAME, RELATIONSHIP_FIELDS, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

@@ -58,7 +58,7 @@ export default function CustomerHealthRiskRegisterPage() {
 				});
 
 				// Get field metadata for real Account fields
-				const realMetadata = await repository.getFieldMetadata();
+				const realMetadata = await repository.getFieldMetadata(["Name", "Industry", "Type"]);
 
 				// Build synthetic field metadata for this use case
 				const syntheticMetadata: FieldMetadata[] = [

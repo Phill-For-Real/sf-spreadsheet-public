@@ -5,6 +5,7 @@ import { SpreadsheetGrid, type SpreadsheetRowData } from "../../components/Sprea
 import { MockModeBanner } from "../../components/layout/MockModeBanner";
 import { useDraftStore } from "../../editing/draftStore";
 import { useAutosave } from "../../hooks/useAutosave";
+import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getOpportunityRepository } from "../../data/repositories/createOpportunityRepository";
 import type { FieldMetadata, LoadedRecord } from "../../types/record";
 import type { RecordChange } from "../../types/recordRepository";
@@ -42,6 +43,7 @@ export function ForecastAdjustmentStudioPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const draftCount = useDraftStore((s) => s.draftCount());
+	const mockMode = isMockModeActive();
 	useDraftStore((s) => s.drafts);
 
 	// Load Opportunities and field metadata on mount
@@ -61,7 +63,7 @@ export function ForecastAdjustmentStudioPage() {
 						fields: ["Name", "Account.Name", "StageName", "Amount", "CloseDate", "Probability", "NextStep", "Owner.Name"],
 						first: 100,
 					}),
-					repo.getFieldMetadata(),
+					repo.getFieldMetadata(["Name", "StageName", "Amount", "CloseDate", "Probability", "NextStep"]),
 				]);
 
 				// Store records and metadata in draft store and component state
@@ -152,7 +154,7 @@ export function ForecastAdjustmentStudioPage() {
 
 	return (
 		<div className="flex h-[calc(100vh-4rem)] flex-col overflow-hidden">
-			<MockModeBanner />
+			{mockMode && <MockModeBanner />}
 
 			<div className="flex-1 flex flex-col overflow-hidden px-4 py-4">
 				{/* Header and Summary */}

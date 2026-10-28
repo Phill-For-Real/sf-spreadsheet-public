@@ -153,4 +153,11 @@ describe("MockLeadRepository: getFieldMetadata", () => {
 		expect(ratingField?.picklistValues?.map((pv) => pv.value)).toContain("Warm");
 		expect(ratingField?.picklistValues?.map((pv) => pv.value)).toContain("Cool");
 	});
+
+	it("narrows to just the requested fields when a fields allowlist is given", async () => {
+		const repo = new MockLeadRepository();
+		const metadata = await repo.getFieldMetadata(["Company", "Email"]);
+
+		expect(metadata.map((m) => m.fieldApiName).sort()).toEqual(["Company", "Email"]);
+	});
 });

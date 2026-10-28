@@ -42,8 +42,8 @@ interface GraphQLByIdsResponse {
 
 /** Real Salesforce-backed `RecordRepository` for Task, following SalesforceOpportunityRepository's exact shape. */
 export class SalesforceTaskRepository implements RecordRepository {
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
-		return fetchFieldMetadata(OBJECT_API_NAME, RELATIONSHIP_FIELDS);
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
+		return fetchFieldMetadata(OBJECT_API_NAME, RELATIONSHIP_FIELDS, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

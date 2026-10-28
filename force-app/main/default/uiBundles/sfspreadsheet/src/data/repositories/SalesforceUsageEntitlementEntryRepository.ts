@@ -51,8 +51,8 @@ interface GraphQLByIdsResponse {
  * metadata) capabilities.
  */
 export class SalesforceUsageEntitlementEntryRepository implements RecordRepository {
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
-		return fetchFieldMetadata(OBJECT_API_NAME, []);
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
+		return fetchFieldMetadata(OBJECT_API_NAME, [], fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

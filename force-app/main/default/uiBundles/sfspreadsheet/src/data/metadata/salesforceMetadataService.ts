@@ -20,10 +20,18 @@ interface PicklistValuesResponse {
  * "Account.Name") are not real fields on the object-info response for this
  * object, so callers pass `relationshipFields` to synthesize non-editable
  * metadata entries for them without a REST round trip.
+ *
+ * `fields`, when provided, narrows the object-info response down to just
+ * those API names before building grid columns from it — every use case's
+ * page already declares the exact fields it cares about via its own
+ * `loadPage({ fields: [...] })` call, so callers pass that same list here
+ * rather than letting every field on the object become a column. Omitting
+ * it returns the full object schema, as before.
  */
 export async function fetchFieldMetadata(
 	objectApiName: string,
 	relationshipFields: { fieldApiName: string; label: string }[] = [],
+	fields?: string[],
 ): Promise<FieldMetadata[]> {
 	const sdk = await createDataSDK();
 	const version = typeof __SF_API_VERSION__ === "string" ? __SF_API_VERSION__ : "62.0";
@@ -36,8 +44,13 @@ export async function fetchFieldMetadata(
 
 	const recordTypeId = objectInfo.defaultRecordTypeId ?? MASTER_RECORD_TYPE_ID;
 
+	const fieldAllowlist = fields ? new Set(fields) : null;
+	const selectedFields = fieldAllowlist
+		? Object.values(objectInfo.fields).filter((f) => fieldAllowlist.has(f.apiName))
+		: Object.values(objectInfo.fields);
+
 	let picklistValuesByField: Record<string, UiApiPicklistValue[]> = {};
-	const hasPicklistField = Object.values(objectInfo.fields).some((f) => f.dataType === "Picklist");
+	const hasPicklistField = selectedFields.some((f) => f.dataType === "Picklist");
 	if (hasPicklistField) {
 		const picklistResponse = await sdk.fetch?.(
 			`/services/data/v${version}/ui-api/object-info/${objectApiName}/picklist-values/${recordTypeId}`,
@@ -50,7 +63,7 @@ export async function fetchFieldMetadata(
 		}
 	}
 
-	const metadata: FieldMetadata[] = Object.values(objectInfo.fields).map((field: UiApiFieldInfo) =>
+	const metadata: FieldMetadata[] = selectedFields.map((field: UiApiFieldInfo) =>
 		mapUiApiFieldToMetadata(objectApiName, field, picklistValuesByField[field.apiName]),
 	);
 

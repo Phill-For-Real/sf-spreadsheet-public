@@ -3,6 +3,7 @@ import type { QueryOptions, RecordChange, RecordRepository, SaveResult } from ".
 import { generateMockAccounts } from "../../mocks/mockDataGenerator";
 import { generateMockOpportunities, opportunityToLoadedRecord, OPPORTUNITY_FIELD_METADATA, type MockOpportunity } from "../../mocks/mockOpportunityData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 /** Simulated network latency, matching MockFinancialSpreadRepository's convention so loading states are visible/testable in mock mode. */
 const SIMULATED_LATENCY_MS = 180;
@@ -27,9 +28,9 @@ export class MockOpportunityRepository implements RecordRepository {
 		this.opportunities = generateMockOpportunities(opportunityCount, accounts, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return OPPORTUNITY_FIELD_METADATA;
+		return filterFieldMetadata(OPPORTUNITY_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

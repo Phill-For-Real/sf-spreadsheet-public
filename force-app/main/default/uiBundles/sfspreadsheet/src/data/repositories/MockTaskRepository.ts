@@ -3,6 +3,7 @@ import type { QueryOptions, RecordChange, RecordRepository, SaveResult } from ".
 import { ACCOUNT_OWNERS } from "../../mocks/mockAccountRecordData";
 import { TASK_FIELD_METADATA, generateMockTasks, taskToLoadedRecord, type MockTask } from "../../mocks/mockTaskData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 const SIMULATED_LATENCY_MS = 180;
 
@@ -25,9 +26,9 @@ export class MockTaskRepository implements RecordRepository {
 		this.tasks = generateMockTasks(taskCount, parents, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return TASK_FIELD_METADATA;
+		return filterFieldMetadata(TASK_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

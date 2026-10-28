@@ -7,6 +7,7 @@ import {
 	type MockContract,
 } from "../../mocks/mockContractData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 const SIMULATED_LATENCY_MS = 180;
 
@@ -26,9 +27,9 @@ export class MockContractRepository implements RecordRepository {
 		this.contracts = generateMockContracts(contractCount, accounts, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return CONTRACT_FIELD_METADATA;
+		return filterFieldMetadata(CONTRACT_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

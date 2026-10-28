@@ -13,6 +13,7 @@ import { applyBulkEdit } from "../../editing/commands";
 import { evaluateRules } from "../../editing/rowRules";
 import { LEAD_QUALIFICATION_RULES, type QualifiableLead } from "../../editing/leadQualificationRules";
 import { useAutosave } from "../../hooks/useAutosave";
+import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getLeadRepository } from "../../data/repositories/createLeadRepository";
 import type { FieldKey, LoadedRecord } from "../../types/record";
 import type { QueryOptions } from "../../types/recordRepository";
@@ -25,6 +26,7 @@ export default function LeadQualificationReviewPage() {
 	const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
 	const [assigneeOwnerId, setAssigneeOwnerId] = useState("");
 	const draftCount = useDraftStore((s) => s.draftCount());
+	const mockMode = isMockModeActive();
 
 	// Load field metadata and records on mount.
 	useEffect(() => {
@@ -37,12 +39,13 @@ export default function LeadQualificationReviewPage() {
 				useDraftStore.getState().discardAll();
 
 				// Load field metadata.
-				const metadata = await repository.getFieldMetadata();
+				const leadFields = ["FirstName", "LastName", "Company", "Email", "Phone", "Status", "Rating", "LeadSource", "OwnerId", "LastModifiedDate"];
+				const metadata = await repository.getFieldMetadata(leadFields);
 				useDraftStore.getState().setFieldMetadata("Lead", metadata);
 
 				// Load first page of leads.
 				const queryOptions: QueryOptions = {
-					fields: ["FirstName", "LastName", "Company", "Email", "Phone", "Status", "Rating", "LeadSource", "OwnerId", "LastModifiedDate"],
+					fields: leadFields,
 					first: 100,
 				};
 				const pageResult = await repository.loadPage(queryOptions);
@@ -175,7 +178,7 @@ export default function LeadQualificationReviewPage() {
 
 	return (
 		<div className="flex h-[calc(100vh-4rem)] flex-col">
-			<MockModeBanner />
+			{mockMode && <MockModeBanner />}
 
 			<div className="flex flex-1 flex-col overflow-hidden p-4">
 				<Card className="mb-4">

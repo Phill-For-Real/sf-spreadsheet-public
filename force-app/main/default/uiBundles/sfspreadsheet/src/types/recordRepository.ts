@@ -64,5 +64,12 @@ export interface SaveResult {
 export interface RecordRepository {
 	loadPage(options: QueryOptions): Promise<PageResult>;
 	updateRecords(changes: RecordChange[]): Promise<SaveResult>;
-	getFieldMetadata(): Promise<FieldMetadata[]>;
+	/**
+	 * `fields`, when provided, narrows the result to just those (non-dotted)
+	 * field API names — callers pass the same list already given to
+	 * `loadPage({ fields: [...] })` so the grid only gets a column per field
+	 * the use case actually cares about. Omitting it returns every field on
+	 * the object, as before.
+	 */
+	getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]>;
 }

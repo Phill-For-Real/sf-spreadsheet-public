@@ -1,7 +1,6 @@
 import { GitCompare } from "lucide-react";
 import type { UseCaseDefinition } from "../types/useCaseRegistry";
 
-const APP_LABEL = "Duplicate Record Resolution Workbench";
 const CATEGORY_KEY = "data-governance-platform-administration";
 
 /**
@@ -18,7 +17,6 @@ export const DUPLICATE_RECORD_RESOLUTION_WORKBENCH_USE_CASES: UseCaseDefinition[
 			"Review duplicate candidates and compare field values side by side. Final record merging requires a separately validated server operation — this tool stages and recommends, it never executes a merge.",
 		icon: GitCompare,
 		categoryKey: CATEGORY_KEY,
-		appLabel: APP_LABEL,
 		path: "/duplicate-record-resolution-workbench",
 		params: {},
 	},

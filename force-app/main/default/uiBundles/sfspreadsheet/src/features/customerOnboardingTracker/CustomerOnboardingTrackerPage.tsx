@@ -39,7 +39,7 @@ export function CustomerOnboardingTrackerPage() {
 					fields: ["Name", "Industry"],
 					first: 10,
 				});
-				const accountMetadataList = await accountRepo.getFieldMetadata();
+				const accountMetadataList = await accountRepo.getFieldMetadata(["Name", "Industry"]);
 				setAccountMetadata(accountMetadataList);
 
 				// Load task repository with account parents. The instance is kept
@@ -65,7 +65,7 @@ export function CustomerOnboardingTrackerPage() {
 					],
 					first: 50,
 				});
-				const taskMetadataList = await taskRepo.getFieldMetadata();
+				const taskMetadataList = await taskRepo.getFieldMetadata(["Subject", "Status", "ActivityDate", "OwnerId"]);
 				setTaskMetadata(taskMetadataList);
 
 				// Load all records into draft store

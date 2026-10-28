@@ -6,6 +6,7 @@ import { SpreadsheetGrid, type SpreadsheetRowData } from "../../components/Sprea
 import { useDraftStore } from "../../editing/draftStore";
 import { computeRenewalWindow, type RenewalWindow } from "../../editing/renewalWindow";
 import { useAutosave } from "../../hooks/useAutosave";
+import { isMockModeActive } from "../../data/repositories/createRepository";
 import { getAccountRepository } from "../../data/repositories/createAccountRepository";
 import { getContractRepository } from "../../data/repositories/createContractRepository";
 import type { RecordChange } from "../../types/recordRepository";
@@ -36,6 +37,7 @@ export default function ContractRenewalReviewPage() {
 	const draftCount = useDraftStore((s) => s.draftCount());
 	const drafts = useDraftStore((s) => s.drafts);
 	const records = useDraftStore((s) => s.records);
+	const mockMode = isMockModeActive();
 
 	// Initialize page: load Accounts, then Contracts and metadata
 	useEffect(() => {
@@ -61,7 +63,7 @@ export default function ContractRenewalReviewPage() {
 
 				// Load Contracts using those real Account IDs
 				const contractRepo = getContractRepository(accountList);
-				const contractMetadata = await contractRepo.getFieldMetadata();
+				const contractMetadata = await contractRepo.getFieldMetadata(["Status", "EndDate", "OwnerId", "LastModifiedDate"]);
 				setFieldMetadata(contractMetadata);
 
 				const contractPage = await contractRepo.loadPage({
@@ -211,7 +213,7 @@ export default function ContractRenewalReviewPage() {
 
 	return (
 		<div className="flex h-[calc(100vh-4rem)] flex-col bg-gray-50">
-			<MockModeBanner />
+			{mockMode && <MockModeBanner />}
 
 			<div className="flex-1 overflow-auto p-4">
 				<div className="max-w-full">

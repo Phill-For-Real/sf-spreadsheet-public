@@ -7,6 +7,7 @@ import {
 	type MockUsageEntitlementEntry,
 } from "../../mocks/mockUsageEntitlementEntryData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 /** Simulated network latency, matching other mock repositories' convention so loading states are visible/testable in mock mode. */
 const SIMULATED_LATENCY_MS = 180;
@@ -28,9 +29,9 @@ export class MockUsageEntitlementEntryRepository implements RecordRepository {
 		this.entries = generateMockUsageEntitlementEntries(entryCount, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return USAGE_ENTITLEMENT_ENTRY_FIELD_METADATA;
+		return filterFieldMetadata(USAGE_ENTITLEMENT_ENTRY_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {

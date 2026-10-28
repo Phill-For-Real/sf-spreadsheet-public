@@ -109,4 +109,11 @@ describe("MockUsageEntitlementEntryRepository: getFieldMetadata", () => {
 		const byField = new Map(metadata.map((m) => [m.fieldApiName, m]));
 		expect(byField.get("LastModifiedDate")?.updateable).toBe(false);
 	});
+
+	it("narrows to just the requested fields when a fields allowlist is given", async () => {
+		const repo = new MockUsageEntitlementEntryRepository();
+		const metadata = await repo.getFieldMetadata(["OpeningBalance", "ClosingBalance"]);
+
+		expect(metadata.map((m) => m.fieldApiName).sort()).toEqual(["ClosingBalance", "OpeningBalance"]);
+	});
 });

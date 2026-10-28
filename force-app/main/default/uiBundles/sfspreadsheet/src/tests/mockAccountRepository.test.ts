@@ -61,4 +61,12 @@ describe("MockAccountRepository: getFieldMetadata", () => {
 		expect(byField.get("OwnerId")?.updateable).toBe(true);
 		expect(byField.get("Owner.Name")?.updateable).toBe(false);
 	});
+
+	it("narrows to just the requested fields when a fields allowlist is given, always keeping dotted relationship fields", async () => {
+		const repo = new MockAccountRepository();
+		const metadata = await repo.getFieldMetadata(["Name", "Industry"]);
+
+		const fieldNames = metadata.map((m) => m.fieldApiName).sort();
+		expect(fieldNames).toEqual(["Industry", "Name", "Owner.Name"]);
+	});
 });

@@ -88,3 +88,19 @@ export function mapUiApiFieldToMetadata(
 		referenceToObject: field.referenceToInfos?.[0]?.apiName,
 	};
 }
+
+/**
+ * Narrows a mock repository's static `FieldMetadata[]` constant down to
+ * just the given (non-dotted) field API names, mirroring how
+ * `salesforceMetadataService.ts`'s `fetchFieldMetadata` narrows the live UI
+ * API response — keeps mock mode's grid columns consistent with live mode
+ * for the same page. Dotted relationship entries (e.g. "Owner.Name") always
+ * pass through unfiltered, the mock-data equivalent of `relationshipFields`
+ * being handled separately from the allowlist on the Salesforce side.
+ * Omitting `fields` returns the metadata list unchanged.
+ */
+export function filterFieldMetadata(metadata: FieldMetadata[], fields?: string[]): FieldMetadata[] {
+	if (!fields) return metadata;
+	const allowlist = new Set(fields);
+	return metadata.filter((m) => m.fieldApiName.includes(".") || allowlist.has(m.fieldApiName));
+}

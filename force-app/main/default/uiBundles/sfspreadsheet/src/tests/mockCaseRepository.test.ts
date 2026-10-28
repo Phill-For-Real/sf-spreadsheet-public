@@ -43,3 +43,20 @@ describe("MockCaseRepository: updateRecords", () => {
 		expect(result.refreshedRecords[0].fields.OwnerId.value).toBe("00GMOCK000000001AAA");
 	});
 });
+
+describe("MockCaseRepository: getFieldMetadata", () => {
+	it("narrows to just the requested fields when a fields allowlist is given, always keeping dotted relationship fields", async () => {
+		const repo = new MockCaseRepository(ACCOUNTS);
+		const metadata = await repo.getFieldMetadata(["CaseNumber", "Subject", "Status"]);
+
+		const fieldNames = metadata.map((m) => m.fieldApiName).sort();
+		expect(fieldNames).toEqual(["Account.Name", "CaseNumber", "Status", "Subject"]);
+	});
+
+	it("returns every field when no allowlist is given", async () => {
+		const repo = new MockCaseRepository(ACCOUNTS);
+		const metadata = await repo.getFieldMetadata();
+
+		expect(metadata.map((m) => m.fieldApiName)).toContain("Priority");
+	});
+});

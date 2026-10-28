@@ -38,19 +38,20 @@ export default function SubscriptionUsageValidationPage() {
 				setError(null);
 
 				const repository = getUsageEntitlementEntryRepository();
+				const usageEntryFields = [
+					"TransactionDate",
+					"EntitlementBucketId",
+					"OpeningBalance",
+					"TransactionQuantity",
+					"ClosingBalance",
+					"TransactionType",
+					"TransactionReason",
+					"LastModifiedDate",
+				];
 				const [metadata, pageResult] = await Promise.all([
-					repository.getFieldMetadata(),
+					repository.getFieldMetadata(usageEntryFields),
 					repository.loadPage({
-						fields: [
-							"TransactionDate",
-							"EntitlementBucketId",
-							"OpeningBalance",
-							"TransactionQuantity",
-							"ClosingBalance",
-							"TransactionType",
-							"TransactionReason",
-							"LastModifiedDate",
-						],
+						fields: usageEntryFields,
 						first: 100,
 					}),
 				]);

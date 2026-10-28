@@ -2,6 +2,7 @@ import type { FieldMetadata, LoadedRecord, PageResult } from "../../types/record
 import type { QueryOptions, RecordChange, RecordRepository, SaveResult } from "../../types/recordRepository";
 import { ACCOUNT_RECORD_FIELD_METADATA, accountRecordToLoadedRecord, generateMockAccountRecords, ACCOUNT_OWNERS, type MockAccountRecord } from "../../mocks/mockAccountRecordData";
 import { filterAndPaginate } from "./mockQueryEngine";
+import { filterFieldMetadata } from "../metadata/fieldMetadataMapper";
 
 const SIMULATED_LATENCY_MS = 180;
 
@@ -18,9 +19,9 @@ export class MockAccountRepository implements RecordRepository {
 		this.accounts = generateMockAccountRecords(accountCount, seed);
 	}
 
-	async getFieldMetadata(): Promise<FieldMetadata[]> {
+	async getFieldMetadata(fields?: string[]): Promise<FieldMetadata[]> {
 		await delay(SIMULATED_LATENCY_MS);
-		return ACCOUNT_RECORD_FIELD_METADATA;
+		return filterFieldMetadata(ACCOUNT_RECORD_FIELD_METADATA, fields);
 	}
 
 	async loadPage(options: QueryOptions): Promise<PageResult> {
