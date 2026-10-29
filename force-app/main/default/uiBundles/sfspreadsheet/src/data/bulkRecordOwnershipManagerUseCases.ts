@@ -5,13 +5,15 @@ const CATEGORY_KEY = "data-governance-platform-administration";
 
 /**
  * Use case definition for the Bulk Record Ownership Manager.
- * Allows reviewing and staging ownership changes across mixed Account, Opportunity, and Case records.
+ * Allows staging and applying ownership changes across mixed Account,
+ * Opportunity, and Case records, with a real-user/queue picker and a
+ * before/after distribution preview before writing to Salesforce.
  */
 export const BULK_RECORD_OWNERSHIP_MANAGER_USE_CASES: UseCaseDefinition[] = [
 	{
 		key: "bulk-record-ownership-manager",
 		label: "Bulk Record Ownership Manager",
-		description: "Review and stage reassignment of record ownership across teams. Bulk owner selection, permission checks, and distribution previews. Use approved services for ownership changes that trigger additional sharing or reassignment rules.",
+		description: "Stage and preview reassignment of record ownership across Accounts, Opportunities, and Cases, then apply the change directly to Salesforce. Search for a real user or queue, see a before/after distribution, and confirm before anything is written.",
 		icon: UserCog,
 		categoryKey: CATEGORY_KEY,
 		path: "/bulk-record-ownership-manager",

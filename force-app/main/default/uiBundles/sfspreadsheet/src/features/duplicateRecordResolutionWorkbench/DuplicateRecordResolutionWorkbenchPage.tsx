@@ -12,6 +12,24 @@ interface PageState {
 	recordsByKey: Map<string, LoadedRecord>;
 }
 
+/**
+ * Resolves a set's `preferences` (fieldApiName -> the recordId of whichever
+ * candidate's value was chosen) into the actual field values to write to
+ * the survivor, by looking each chosen recordId up in `recordsByKey`.
+ * `preferences` stores a recordId, never the field value itself — writing
+ * it directly would put a recordId string into the field. Exported
+ * standalone for testability, mirroring
+ * `groupProposedOwnersByObject` in BulkRecordOwnershipManagerPage.tsx.
+ */
+export function resolvePreferredValues(preferences: Record<string, string>, recordsByKey: Map<string, LoadedRecord>): Record<string, unknown> {
+	const fields: Record<string, unknown> = {};
+	for (const [fieldApiName, chosenRecordId] of Object.entries(preferences)) {
+		const chosenRecord = recordsByKey.get(`Account:${chosenRecordId}`);
+		fields[fieldApiName] = chosenRecord?.fields[fieldApiName]?.value ?? null;
+	}
+	return fields;
+}
+
 export default function DuplicateRecordResolutionWorkbenchPage() {
 	const [state, setState] = useState<PageState>({
 		loading: true,
@@ -21,6 +39,12 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 	});
 
 	const [preferences, setPreferences] = useState<Map<string, Record<string, string>>>(new Map());
+	// Which candidate's recordId survives, per duplicate set — a user choice,
+	// since neither DuplicateRecordSet nor DuplicateRecordItem has an inherent
+	// master/survivor field in Salesforce.
+	const [survivorBySetId, setSurvivorBySetId] = useState<Map<string, string>>(new Map());
+	const [applyingSetId, setApplyingSetId] = useState<string | null>(null);
+	const [applyResultBySetId, setApplyResultBySetId] = useState<Map<string, string>>(new Map());
 
 	useEffect(() => {
 		const load = async () => {
@@ -94,6 +118,51 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 		});
 	};
 
+	const handleSurvivorChange = (setId: string, recordId: string) => {
+		setSurvivorBySetId((prev) => new Map(prev).set(setId, recordId));
+	};
+
+	// Writes a set's chosen preferred values to the real surviving Account
+	// record. The non-surviving record is never touched — no merge/delete
+	// happens here, only a field update on the survivor. `preferences` stores
+	// *which record's* value was chosen per field (a recordId), not the value
+	// itself — so each entry has to be resolved through `recordsByKey` to the
+	// chosen record's actual field value before it's safe to write.
+	const handleApply = async (setId: string) => {
+		const survivorId = survivorBySetId.get(setId);
+		const setPreferences = preferences.get(setId);
+		if (!survivorId || !setPreferences || Object.keys(setPreferences).length === 0) return;
+
+		const fields = resolvePreferredValues(setPreferences, state.recordsByKey);
+
+		setApplyingSetId(setId);
+		try {
+			const repo = getAccountRepository();
+			const result = await repo.updateRecords([{ recordId: survivorId, fields }]);
+
+			if (result.failures.length > 0) {
+				setApplyResultBySetId((prev) => new Map(prev).set(setId, `Failed: ${result.failures[0].message}`));
+				return;
+			}
+
+			const refreshed = result.refreshedRecords[0];
+			if (refreshed) {
+				setState((s) => {
+					const next = new Map(s.recordsByKey);
+					next.set(`${refreshed.key.objectApiName}:${refreshed.key.recordId}`, refreshed);
+					return { ...s, recordsByKey: next };
+				});
+			}
+			setApplyResultBySetId((prev) =>
+				new Map(prev).set(setId, `Applied ${Object.keys(setPreferences).length} field value${Object.keys(setPreferences).length === 1 ? "" : "s"} to the surviving record.`),
+			);
+		} catch (err) {
+			setApplyResultBySetId((prev) => new Map(prev).set(setId, `Failed: ${err instanceof Error ? err.message : "Unknown error"}`));
+		} finally {
+			setApplyingSetId(null);
+		}
+	};
+
 	if (state.loading) {
 		return (
 			<div className="flex items-center justify-center h-screen">
@@ -111,17 +180,19 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 			<div className="mb-8">
 				<h1 className="text-3xl font-bold text-gray-900 mb-2">Duplicate Record Resolution Workbench</h1>
 				<p className="text-gray-600 mb-4">
-					Review duplicate candidates and compare field values side by side to stage preferred values for merge planning.
+					Review duplicate candidates and compare field values side by side, choose which record survives, and apply
+					preferred values to it.
 				</p>
 
 				{/* Warning Banner */}
 				<div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r flex items-start gap-3">
 					<AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
 					<div className="flex-1">
-						<h3 className="font-semibold text-yellow-900 mb-1">Staging Only – No Merges Here</h3>
+						<h3 className="font-semibold text-yellow-900 mb-1">Applies field values only — never merges records</h3>
 						<p className="text-sm text-yellow-800">
-							This tool compares candidates and lets you select preferred values for planning. Finalizing a merge requires a
-							separately validated server operation that is not performed here.
+							Choosing a survivor and preferred values, then clicking "Apply Preferred Values," writes those values to
+							the real surviving record in Salesforce immediately. The two records are never merged or deleted here —
+							completing the actual merge still requires a person to finish that step separately.
 						</p>
 					</div>
 				</div>
@@ -161,6 +232,11 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 						})}
 						preferences={preferences.get(set.setId) ?? {}}
 						onPreferenceChange={(fieldName, recordId) => handlePreferenceChange(set.setId, fieldName, recordId)}
+						survivorRecordId={survivorBySetId.get(set.setId) ?? null}
+						onSurvivorChange={(recordId) => handleSurvivorChange(set.setId, recordId)}
+						onApply={() => void handleApply(set.setId)}
+						applying={applyingSetId === set.setId}
+						applyResultMessage={applyResultBySetId.get(set.setId) ?? null}
 					/>
 				))}
 			</div>

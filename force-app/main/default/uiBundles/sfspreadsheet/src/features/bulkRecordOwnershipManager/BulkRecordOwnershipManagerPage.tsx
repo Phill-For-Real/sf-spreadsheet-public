@@ -1,17 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GridApi } from "ag-grid-community";
+import { Button } from "../../components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import type { FieldMetadata } from "../../types/record";
+import type { RecordChange, RecordRepository } from "../../types/recordRepository";
 import { useDraftStore } from "../../editing/draftStore";
 import { getAccountRepository } from "../../data/repositories/createAccountRepository";
 import { getOpportunityRepository } from "../../data/repositories/createOpportunityRepository";
 import { getCaseRepository } from "../../data/repositories/createCaseRepository";
+import { isMockModeActive } from "../../data/repositories/createRepository";
+import { searchAssignees, type AssigneeOption } from "../../data/pickers/assigneePicker";
+import { searchMockAssignees } from "../../data/pickers/mockAssigneePicker";
 import { SpreadsheetGrid, type SpreadsheetRowData } from "../../components/SpreadsheetGrid/SpreadsheetGrid";
 import type { BuildColumnDefsOptions } from "../../components/SpreadsheetGrid/gridColumnBuilder";
 
 /**
+ * Splits a flat `proposedOwners` map (keyed by `${objectApiName}:${recordId}`)
+ * into one `RecordChange[]` per object type, since each object's changes have
+ * to go through its own repository's `updateRecords`. Exported standalone for
+ * testability, mirroring `computeWorkloadByOwner` in
+ * SupportQueueLoadBalancerPage.tsx.
+ */
+export function groupProposedOwnersByObject(proposedOwners: Map<string, string>): Record<string, RecordChange[]> {
+	const changesByObject: Record<string, RecordChange[]> = { Account: [], Opportunity: [], Case: [] };
+	for (const [key, ownerId] of proposedOwners.entries()) {
+		const [objectApiName, recordId] = key.split(":");
+		changesByObject[objectApiName]?.push({ recordId, fields: { OwnerId: ownerId } });
+	}
+	return changesByObject;
+}
+
+/**
  * Page component for Bulk Record Ownership Manager.
  * Loads Account, Opportunity, and Case records in one mixed grid, allows staging
- * ownership changes, and displays distribution previews (before/after).
+ * ownership changes, previews the before/after owner distribution, and — once
+ * the user confirms — writes the staged OwnerId changes to Salesforce for real.
  */
 export function BulkRecordOwnershipManagerPage() {
 	const gridApiRef = useRef<GridApi<SpreadsheetRowData> | null>(null);
@@ -20,8 +43,35 @@ export function BulkRecordOwnershipManagerPage() {
 	const [rowData, setRowData] = useState<SpreadsheetRowData[]>([]);
 	const [fieldMetadata, setFieldMetadataState] = useState<FieldMetadata[]>([]);
 	const [selectedRows, setSelectedRows] = useState<SpreadsheetRowData[]>([]);
-	const [targetOwner, setTargetOwner] = useState("");
+
+	// The owner search box's live text and its resolved selection — staging a
+	// change always uses the resolved AssigneeOption (a real User/Group Id),
+	// never the raw typed text, so a bogus owner can never reach Salesforce.
+	const [targetOwnerSearchTerm, setTargetOwnerSearchTerm] = useState("");
+	const [targetOwnerResults, setTargetOwnerResults] = useState<AssigneeOption[]>([]);
+	const [targetOwner, setTargetOwner] = useState<AssigneeOption | null>(null);
+
+	// proposedOwners is keyed by `${objectApiName}:${recordId}` -> the proposed
+	// owner's real Id. proposedOwnerNames mirrors it with the display name, for
+	// the grid column and Distribution Preview to render without re-resolving.
 	const [proposedOwners, setProposedOwners] = useState<Map<string, string>>(new Map());
+	const [proposedOwnerNames, setProposedOwnerNames] = useState<Map<string, string>>(new Map());
+
+	const [confirmOpen, setConfirmOpen] = useState(false);
+	const [applying, setApplying] = useState(false);
+	const [applyResultMessage, setApplyResultMessage] = useState<string | null>(null);
+
+	// Repository instances, kept from load time and reused for applying —
+	// never re-fetched via the factory at apply time (mirrors
+	// CustomerOnboardingTrackerPage's accountRepository/taskRepository
+	// pattern), since in mock mode re-calling getCaseRepository() with a
+	// fresh/empty parents list would construct a brand new repository
+	// instance instead of reusing this one.
+	const [accountRepository, setAccountRepository] = useState<RecordRepository | null>(null);
+	const [opportunityRepository, setOpportunityRepository] = useState<RecordRepository | null>(null);
+	const [caseRepository, setCaseRepository] = useState<RecordRepository | null>(null);
+
+	const mockMode = isMockModeActive();
 
 	// Load all three record types on mount
 	useEffect(() => {
@@ -35,6 +85,7 @@ export function BulkRecordOwnershipManagerPage() {
 
 				// Load Accounts
 				const accountRepo = getAccountRepository();
+				setAccountRepository(accountRepo);
 				const accountsPage = await accountRepo.loadPage({
 					fields: ["Name", "Industry", "Type", "Phone", "Website", "OwnerId", "Owner.Name"],
 					first: 50,
@@ -45,6 +96,7 @@ export function BulkRecordOwnershipManagerPage() {
 
 				// Load Opportunities
 				const opportunityRepo = getOpportunityRepository();
+				setOpportunityRepository(opportunityRepo);
 				const opportunitiesPage = await opportunityRepo.loadPage({
 					fields: ["Name", "Account.Name", "StageName", "Amount", "CloseDate", "Probability", "NextStep", "OwnerId", "Owner.Name"],
 					first: 50,
@@ -59,6 +111,7 @@ export function BulkRecordOwnershipManagerPage() {
 					name: r.fields["Name"]?.value as string,
 				}));
 				const caseRepo = getCaseRepository(accountIds);
+				setCaseRepository(caseRepo);
 				const casesPage = await caseRepo.loadPage({
 					fields: ["CaseNumber", "Subject", "Account.Name", "Status", "Priority", "Origin", "OwnerId", "Owner.Name"],
 					first: 50,
@@ -89,6 +142,32 @@ export function BulkRecordOwnershipManagerPage() {
 		loadData();
 	}, []);
 
+	// Search for a target owner (User or Group) as the user types — the same
+	// debounce-free "search on every keystroke" pattern FinancialSpreadListPage
+	// uses for its subject search, since dataset sizes here are small enough
+	// that a debounce isn't needed.
+	useEffect(() => {
+		let cancelled = false;
+		if (targetOwnerSearchTerm.trim() === "") {
+			setTargetOwnerResults([]);
+			return;
+		}
+		const run = async () => {
+			const results = mockMode ? searchMockAssignees(targetOwnerSearchTerm) : await searchAssignees(targetOwnerSearchTerm);
+			if (!cancelled) setTargetOwnerResults(results);
+		};
+		void run();
+		return () => {
+			cancelled = true;
+		};
+	}, [targetOwnerSearchTerm, mockMode]);
+
+	const handleSelectTargetOwner = useCallback((option: AssigneeOption) => {
+		setTargetOwner(option);
+		setTargetOwnerResults([]);
+		setTargetOwnerSearchTerm(option.name);
+	}, []);
+
 	// Handle grid selection changes
 	const handleSelectionChanged = useCallback((selected: SpreadsheetRowData[]) => {
 		setSelectedRows(selected);
@@ -101,20 +180,96 @@ export function BulkRecordOwnershipManagerPage() {
 
 	// Stage ownership change for selected rows
 	const handleStageOwnershipChange = useCallback(() => {
-		if (!targetOwner.trim()) {
+		if (!targetOwner) {
 			return;
 		}
 
 		const newProposed = new Map(proposedOwners);
+		const newProposedNames = new Map(proposedOwnerNames);
 		for (const row of selectedRows) {
 			const key = `${row.objectApiName}:${row.recordId}`;
-			newProposed.set(key, targetOwner);
+			newProposed.set(key, targetOwner.id);
+			newProposedNames.set(key, targetOwner.name);
 		}
 		setProposedOwners(newProposed);
+		setProposedOwnerNames(newProposedNames);
+		setApplyResultMessage(null);
 
 		// Force grid refresh to pick up the new proposed owner values
 		gridApiRef.current?.refreshCells({ force: true });
-	}, [selectedRows, targetOwner, proposedOwners]);
+	}, [selectedRows, targetOwner, proposedOwners, proposedOwnerNames]);
+
+	// Write every staged ownership change to Salesforce for real, grouped by
+	// object type since each object's RecordChange[] has to go through its
+	// own repository's updateRecords — mirrors CustomerOnboardingTrackerPage's
+	// multi-repository handleSave.
+	const handleApplyOwnershipChanges = useCallback(async () => {
+		if (proposedOwners.size === 0 || !accountRepository || !opportunityRepository || !caseRepository) return;
+
+		setApplying(true);
+		setApplyResultMessage(null);
+
+		const changesByObject = groupProposedOwnersByObject(proposedOwners);
+
+		const repositoriesByObject: Record<string, RecordRepository> = {
+			Account: accountRepository,
+			Opportunity: opportunityRepository,
+			Case: caseRepository,
+		};
+
+		const results = await Promise.all(
+			Object.entries(changesByObject)
+				.filter(([, changes]) => changes.length > 0)
+				.map(async ([objectApiName, changes]) => ({
+					objectApiName,
+					result: await repositoriesByObject[objectApiName].updateRecords(changes),
+				})),
+		);
+
+		let totalSuccesses = 0;
+		let totalFailures = 0;
+		const succeededKeys = new Set<string>();
+
+		for (const { objectApiName, result } of results) {
+			totalSuccesses += result.successes.length;
+			totalFailures += result.failures.length;
+
+			if (result.successes.length > 0) {
+				useDraftStore.getState().markSaved(result.successes, result.refreshedRecords);
+				for (const key of result.successes) {
+					succeededKeys.add(`${key.objectApiName}:${key.recordId}`);
+				}
+			}
+			for (const failure of result.failures) {
+				useDraftStore.getState().setRowStatus({ objectApiName, recordId: failure.recordId }, { status: "error", message: failure.message });
+			}
+		}
+
+		// Clear staging only for the rows that actually succeeded — a failed
+		// row stays staged with its proposed owner still shown, so the user
+		// can see what failed and retry.
+		if (succeededKeys.size > 0) {
+			setProposedOwners((prev) => {
+				const next = new Map(prev);
+				for (const key of succeededKeys) next.delete(key);
+				return next;
+			});
+			setProposedOwnerNames((prev) => {
+				const next = new Map(prev);
+				for (const key of succeededKeys) next.delete(key);
+				return next;
+			});
+		}
+
+		setApplyResultMessage(
+			totalFailures === 0
+				? `Applied ${totalSuccesses} ownership change${totalSuccesses === 1 ? "" : "s"}.`
+				: `Applied ${totalSuccesses} change${totalSuccesses === 1 ? "" : "s"}; ${totalFailures} failed.`,
+		);
+		setApplying(false);
+		setConfirmOpen(false);
+		gridApiRef.current?.refreshCells({ force: true });
+	}, [proposedOwners, accountRepository, opportunityRepository, caseRepository]);
 
 	// Compute owner distribution
 	const distribution = useMemo(() => {
@@ -138,13 +293,13 @@ export function BulkRecordOwnershipManagerPage() {
 			beforeMap.set(currentOwner, (beforeMap.get(currentOwner) || 0) + 1);
 
 			const key = `${row.objectApiName}:${row.recordId}`;
-			const proposedOwner = proposedOwners.get(key);
-			const finalOwner = proposedOwner || currentOwner;
+			const proposedOwnerName = proposedOwnerNames.get(key);
+			const finalOwner = proposedOwnerName || currentOwner;
 			afterMap.set(finalOwner, (afterMap.get(finalOwner) || 0) + 1);
 		}
 
 		return { before: beforeMap, after: afterMap };
-	}, [rowData, proposedOwners]);
+	}, [rowData, proposedOwnerNames]);
 
 	// Build column options with Proposed Owner column
 	const columnOptions: BuildColumnDefsOptions = useMemo(
@@ -161,12 +316,12 @@ export function BulkRecordOwnershipManagerPage() {
 					valueGetter: (params) => {
 						if (!params.data) return "";
 						const key = `${params.data.objectApiName}:${params.data.recordId}`;
-						return proposedOwners.get(key) || "";
+						return proposedOwnerNames.get(key) || "";
 					},
 				},
 			],
 		}),
-		[proposedOwners],
+		[proposedOwnerNames],
 	);
 
 	if (error) {
@@ -189,37 +344,60 @@ export function BulkRecordOwnershipManagerPage() {
 				{/* Warning banner */}
 				<div className="mb-4 p-4 bg-yellow-50 border-l-4 border-yellow-400">
 					<p className="text-sm text-yellow-800">
-						<strong>Important:</strong> Ownership changes staged here are for planning and review only. No Salesforce
-						records are modified. Executing a real ownership change — which can trigger sharing rule cascades — requires an
-						approved service or process outside this tool.
+						<strong>Important:</strong> Staging an ownership change here is safe to explore — nothing is written until
+						you click "Apply Ownership Changes." That action writes the staged owner to Salesforce immediately for every
+						staged record, including any sharing rule cascades this org triggers on a real ownership change.
 					</p>
 				</div>
 
 				{/* Toolbar */}
 				<div className="flex gap-2 items-end mb-4">
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-gray-700 mb-1">Target Owner ID/Name</label>
+					<div className="flex-1 relative">
+						<label className="block text-sm font-medium text-gray-700 mb-1">Target Owner</label>
 						<input
 							type="text"
-							value={targetOwner}
-							onChange={(e) => setTargetOwner(e.target.value)}
-							placeholder="Enter owner ID or name"
+							value={targetOwnerSearchTerm}
+							onChange={(e) => {
+								setTargetOwnerSearchTerm(e.target.value);
+								setTargetOwner(null);
+							}}
+							placeholder="Search for a user or queue…"
 							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
 						/>
+						{targetOwnerResults.length > 0 && (
+							<ul className="absolute z-10 mt-1 w-full divide-y rounded-md border bg-white shadow-md">
+								{targetOwnerResults.map((option) => (
+									<li key={option.id}>
+										<button
+											type="button"
+											className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
+											onClick={() => handleSelectTargetOwner(option)}
+										>
+											{option.name}
+											<span className="ml-2 text-xs text-gray-500">{option.isQueue ? "Queue" : option.kind}</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						)}
 					</div>
 					<button
 						onClick={handleStageOwnershipChange}
-						disabled={selectedRows.length === 0 || !targetOwner.trim() || loading}
+						disabled={selectedRows.length === 0 || !targetOwner || loading}
 						className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
 					>
 						Stage Ownership Change for Selected
 					</button>
+					<Button onClick={() => setConfirmOpen(true)} disabled={proposedOwners.size === 0 || applying} variant="destructive">
+						Apply Ownership Changes ({proposedOwners.size})
+					</Button>
 				</div>
 
 				<p className="text-sm text-gray-600">
 					{selectedRows.length > 0
 						? `${selectedRows.length} record${selectedRows.length !== 1 ? "s" : ""} selected`
 						: "Select rows to stage an ownership change"}
+					{applyResultMessage && <span className="ml-3 font-medium text-gray-900">{applyResultMessage}</span>}
 				</p>
 			</div>
 
@@ -272,6 +450,27 @@ export function BulkRecordOwnershipManagerPage() {
 					</div>
 				</div>
 			</div>
+
+			<Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Apply ownership changes</DialogTitle>
+						<DialogDescription>
+							This writes a new owner to {proposedOwners.size} record{proposedOwners.size === 1 ? "" : "s"} in
+							Salesforce right now. This can trigger sharing rule cascades in this org. This cannot be undone from
+							here.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={applying}>
+							Cancel
+						</Button>
+						<Button variant="destructive" onClick={() => void handleApplyOwnershipChanges()} disabled={applying}>
+							{applying ? "Applying…" : "Apply Ownership Changes"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }

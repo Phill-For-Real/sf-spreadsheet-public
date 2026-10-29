@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import type { DuplicateCandidateSet } from "../../data/duplicateRecordService";
 import type { LoadedRecord } from "../../types/record";
 
@@ -19,6 +21,12 @@ interface DuplicateComparisonCardProps {
 	records: (LoadedRecord | undefined)[];
 	preferences: Record<string, string>;
 	onPreferenceChange: (fieldName: string, recordId: string) => void;
+	/** Which candidate's recordId survives — Salesforce has no inherent master/survivor concept on a DuplicateRecordSet, so this is always a user choice. Null until chosen. */
+	survivorRecordId: string | null;
+	onSurvivorChange: (recordId: string) => void;
+	onApply: () => void;
+	applying: boolean;
+	applyResultMessage: string | null;
 }
 
 export default function DuplicateComparisonCard({
@@ -26,6 +34,11 @@ export default function DuplicateComparisonCard({
 	records,
 	preferences,
 	onPreferenceChange,
+	survivorRecordId,
+	onSurvivorChange,
+	onApply,
+	applying,
+	applyResultMessage,
 }: DuplicateComparisonCardProps) {
 	const validRecords = records.filter((r): r is LoadedRecord => r !== undefined);
 
@@ -38,6 +51,10 @@ export default function DuplicateComparisonCard({
 			});
 		});
 	}, [validRecords]);
+
+	const hasPreferences = Object.keys(preferences).length > 0;
+	const canApply = survivorRecordId !== null && hasPreferences && !applying;
+	const [confirmOpen, setConfirmOpen] = useState(false);
 
 	if (validRecords.length === 0) {
 		return (
@@ -64,13 +81,27 @@ export default function DuplicateComparisonCard({
 						<thead>
 							<tr className="border-b bg-gray-50">
 								<th className="text-left px-4 py-3 font-semibold text-gray-700">Field</th>
-								{validRecords.map((record, idx) => (
-									<th key={`record-${idx}`} className="text-left px-4 py-3 font-semibold text-gray-700">
-										Record {idx + 1}
-										<br />
-										<span className="font-normal text-xs text-gray-500">{record.key.recordId}</span>
-									</th>
-								))}
+								{validRecords.map((record, idx) => {
+									const isSurvivor = survivorRecordId === record.key.recordId;
+									return (
+										<th key={`record-${idx}`} className="text-left px-4 py-3 font-semibold text-gray-700">
+											<label className="flex items-center gap-2 cursor-pointer">
+												<input
+													type="radio"
+													name={`survivor-${candidateSet.setId}`}
+													checked={isSurvivor}
+													onChange={() => onSurvivorChange(record.key.recordId)}
+												/>
+												<span>
+													Record {idx + 1}
+													{isSurvivor && <span className="ml-1 text-xs font-normal text-green-700">(survivor)</span>}
+												</span>
+											</label>
+											<br />
+											<span className="font-normal text-xs text-gray-500">{record.key.recordId}</span>
+										</th>
+									);
+								})}
 								<th className="text-left px-4 py-3 font-semibold text-gray-700">Preferred</th>
 							</tr>
 						</thead>
@@ -121,7 +152,50 @@ export default function DuplicateComparisonCard({
 				{fieldsWithValues.length === 0 && (
 					<p className="text-gray-500 text-sm text-center py-6">No comparable fields with values found in these records.</p>
 				)}
+
+				<div className="mt-4 flex items-center justify-between border-t pt-4">
+					<p className="text-sm text-gray-600">
+						{survivorRecordId === null
+							? "Choose which record survives, then pick preferred values for it."
+							: !hasPreferences
+								? "Pick at least one preferred value to apply."
+								: "Ready to apply the preferred values to the surviving record."}
+						{applyResultMessage && <span className="ml-2 font-medium text-gray-900">{applyResultMessage}</span>}
+					</p>
+					<Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={!canApply}>
+						{applying ? "Applying…" : "Apply Preferred Values"}
+					</Button>
+				</div>
 			</CardContent>
+
+			<Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Apply preferred values</DialogTitle>
+						<DialogDescription>
+							This writes the {Object.keys(preferences).length} selected field value
+							{Object.keys(preferences).length === 1 ? "" : "s"} to the surviving record in Salesforce right now. The
+							other record is not deleted or merged — completing the actual merge still requires a person to finish
+							separately. This cannot be undone from here.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={applying}>
+							Cancel
+						</Button>
+						<Button
+							variant="destructive"
+							onClick={() => {
+								onApply();
+								setConfirmOpen(false);
+							}}
+							disabled={applying}
+						>
+							{applying ? "Applying…" : "Apply Preferred Values"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</Card>
 	);
 }

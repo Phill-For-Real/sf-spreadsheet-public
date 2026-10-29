@@ -5,16 +5,17 @@ const CATEGORY_KEY = "data-governance-platform-administration";
 
 /**
  * Use case definition for the Duplicate Record Resolution Workbench.
- * This tool lets users review duplicate candidates side-by-side,
- * compare field values, and select preferred values for staging.
- * No merge is executed by this tool — that requires a separate operation.
+ * This tool lets users review duplicate candidates side-by-side, compare
+ * field values, choose which record survives, and apply preferred values
+ * to that real surviving record. The two records are never merged/deleted
+ * here — that step still requires a person to finish separately.
  */
 export const DUPLICATE_RECORD_RESOLUTION_WORKBENCH_USE_CASES: UseCaseDefinition[] = [
 	{
 		key: "duplicate-record-resolution-workbench",
 		label: "Duplicate Record Resolution Workbench",
 		description:
-			"Review duplicate candidates and compare field values side by side. Final record merging requires a separately validated server operation — this tool stages and recommends, it never executes a merge.",
+			"Review duplicate candidates and compare field values side by side. Choose which record survives and apply preferred values to it directly. Merging and deleting the duplicate still requires a person to finish separately.",
 		icon: GitCompare,
 		categoryKey: CATEGORY_KEY,
 		path: "/duplicate-record-resolution-workbench",
