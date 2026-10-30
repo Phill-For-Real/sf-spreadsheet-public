@@ -14,6 +14,10 @@ import ContractRenewalReviewPage from "./features/contractRenewalReview/Contract
 import SubscriptionUsageValidationPage from "./features/subscriptionUsageValidation/SubscriptionUsageValidationPage";
 import DuplicateRecordResolutionWorkbenchPage from "./features/duplicateRecordResolutionWorkbench/DuplicateRecordResolutionWorkbenchPage";
 import { BulkRecordOwnershipManagerPage } from "./features/bulkRecordOwnershipManager/BulkRecordOwnershipManagerPage";
+import SetupAuditTrailExplorerPage from "./features/setupAuditTrailExplorer/SetupAuditTrailExplorerPage";
+import ExecutionArchitectureNavigatorPage from "./features/executionArchitectureNavigator/ExecutionArchitectureNavigatorPage";
+import AsyncApexCommandCenterPage from "./features/asyncApexCommandCenter/AsyncApexCommandCenterPage";
+import EventMonitoringConsolePage from "./features/eventMonitoringConsole/EventMonitoringConsolePage";
 
 export const routes: RouteObject[] = [
   {
@@ -73,6 +77,22 @@ export const routes: RouteObject[] = [
       {
         path: "bulk-record-ownership-manager",
         element: <BulkRecordOwnershipManagerPage />,
+      },
+      {
+        path: "setup-audit-trail-explorer",
+        element: <SetupAuditTrailExplorerPage />,
+      },
+      {
+        path: "execution-architecture-navigator",
+        element: <ExecutionArchitectureNavigatorPage />,
+      },
+      {
+        path: "async-apex-command-center",
+        element: <AsyncApexCommandCenterPage />,
+      },
+      {
+        path: "event-monitoring-console",
+        element: <EventMonitoringConsolePage />,
       },
       {
         path: '*',

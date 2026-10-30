@@ -10,6 +10,10 @@ import { CONTRACT_RENEWAL_REVIEW_USE_CASES } from "./contractRenewalReviewUseCas
 import { SUBSCRIPTION_USAGE_VALIDATION_USE_CASES } from "./subscriptionUsageValidationUseCases";
 import { DUPLICATE_RECORD_RESOLUTION_WORKBENCH_USE_CASES } from "./duplicateRecordResolutionWorkbenchUseCases";
 import { BULK_RECORD_OWNERSHIP_MANAGER_USE_CASES } from "./bulkRecordOwnershipManagerUseCases";
+import { SETUP_AUDIT_TRAIL_EXPLORER_USE_CASES } from "./setupAuditTrailExplorerUseCases";
+import { EXECUTION_ARCHITECTURE_NAVIGATOR_USE_CASES } from "./executionArchitectureNavigatorUseCases";
+import { ASYNC_APEX_COMMAND_CENTER_USE_CASES } from "./asyncApexCommandCenterUseCases";
+import { EVENT_MONITORING_CONSOLE_USE_CASES } from "./eventMonitoringConsoleUseCases";
 
 /**
  * Every use case across every app, flattened into one list for the Home
@@ -30,4 +34,8 @@ export const ALL_USE_CASES: UseCaseDefinition[] = [
 	...SUBSCRIPTION_USAGE_VALIDATION_USE_CASES,
 	...DUPLICATE_RECORD_RESOLUTION_WORKBENCH_USE_CASES,
 	...BULK_RECORD_OWNERSHIP_MANAGER_USE_CASES,
+	...SETUP_AUDIT_TRAIL_EXPLORER_USE_CASES,
+	...EXECUTION_ARCHITECTURE_NAVIGATOR_USE_CASES,
+	...ASYNC_APEX_COMMAND_CENTER_USE_CASES,
+	...EVENT_MONITORING_CONSOLE_USE_CASES,
 ];
