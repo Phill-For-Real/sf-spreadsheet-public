@@ -13,6 +13,25 @@
         <enabled>true</enabled>
         <name>ApiEnabled</name>
     </userPermissions>
+    <!--
+        ViewSetup/ViewEventLogFiles back the 4 new admin/governance use
+        cases (Setup Audit Trail Explorer, Event Monitoring Console) —
+        appropriate here since the real end user of this permission set is
+        the org's own System Administrator (confirmed via
+        PermissionSetAssignment), not a general business user.
+    -->
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ViewRoles</name>
+    </userPermissions>
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ViewSetup</name>
+    </userPermissions>
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ViewEventLogFiles</name>
+    </userPermissions>
 
     <classAccesses>
         <apexClass>FinancialLineItemRestService</apexClass>
@@ -20,6 +39,27 @@
     </classAccesses>
     <classAccesses>
         <apexClass>SpreadConsolidationService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <!-- Apex REST services for the 4 new admin/governance use cases. -->
+    <classAccesses>
+        <apexClass>SetupAuditTrailService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>ExecutionArchitectureService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>AsyncJobService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>EventMonitoringService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DuplicateMergeService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
 
@@ -89,11 +129,18 @@
         <modifyAllRecords>false</modifyAllRecords>
     </objectPermissions>
     <objectPermissions>
+        <!--
+            allowDelete is true (unlike every other object above) because
+            Database.merge() performs a delete on the losing record(s) as
+            part of the merge — used by the Duplicate Consolidation
+            extension's "Merge and Delete Duplicate" action. No other
+            action on this permission set deletes an Account.
+        -->
         <object>Account</object>
         <allowRead>true</allowRead>
         <allowCreate>false</allowCreate>
         <allowEdit>true</allowEdit>
-        <allowDelete>false</allowDelete>
+        <allowDelete>true</allowDelete>
         <viewAllRecords>false</viewAllRecords>
         <modifyAllRecords>false</modifyAllRecords>
     </objectPermissions>
@@ -275,6 +322,70 @@
         <object>DuplicateRecordItem</object>
         <allowRead>true</allowRead>
         <allowCreate>true</allowCreate>
+        <allowEdit>false</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+
+    <!--
+        Read-only grants for the 4 new admin/governance use cases (Setup
+        Audit Trail Explorer, Execution Architecture Navigator, Async Apex
+        Command Center, Event Monitoring Console). All data access for
+        these goes through the new Apex REST services above, not GraphQL —
+        these objectPermissions entries exist for the services' own SOQL
+        (CRUD/FLS is still enforced inside `with sharing` Apex) rather than
+        for a frontend GraphQL path.
+    -->
+    <objectPermissions>
+        <object>SetupAuditTrail</object>
+        <allowRead>true</allowRead>
+        <allowCreate>false</allowCreate>
+        <allowEdit>false</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>AsyncApexJob</object>
+        <allowRead>true</allowRead>
+        <allowCreate>false</allowCreate>
+        <allowEdit>false</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>CronTrigger</object>
+        <allowRead>true</allowRead>
+        <allowCreate>false</allowCreate>
+        <allowEdit>false</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>CronJobDetail</object>
+        <allowRead>true</allowRead>
+        <allowCreate>false</allowCreate>
+        <allowEdit>false</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>ApexTrigger</object>
+        <allowRead>true</allowRead>
+        <allowCreate>false</allowCreate>
+        <allowEdit>false</allowEdit>
+        <allowDelete>false</allowDelete>
+        <viewAllRecords>false</viewAllRecords>
+        <modifyAllRecords>false</modifyAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>EventLogFile</object>
+        <allowRead>true</allowRead>
+        <allowCreate>false</allowCreate>
         <allowEdit>false</allowEdit>
         <allowDelete>false</allowDelete>
         <viewAllRecords>false</viewAllRecords>
