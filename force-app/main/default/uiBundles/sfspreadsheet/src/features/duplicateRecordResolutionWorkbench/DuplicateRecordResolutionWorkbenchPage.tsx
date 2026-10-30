@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Loader, CheckCircle2, AlertTriangle } from "lucide-react";
 import { fetchDuplicateCandidateSets, type DuplicateCandidateSet } from "../../data/duplicateRecordService";
+import { mergeDuplicateRecords } from "../../data/duplicateMergeService";
 import { getAccountRepository } from "../../data/repositories/createAccountRepository";
 import type { LoadedRecord } from "../../types/record";
 import DuplicateComparisonCard from "./DuplicateComparisonCard";
@@ -45,6 +46,9 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 	const [survivorBySetId, setSurvivorBySetId] = useState<Map<string, string>>(new Map());
 	const [applyingSetId, setApplyingSetId] = useState<string | null>(null);
 	const [applyResultBySetId, setApplyResultBySetId] = useState<Map<string, string>>(new Map());
+	const [mergingSetId, setMergingSetId] = useState<string | null>(null);
+	const [mergeResultBySetId, setMergeResultBySetId] = useState<Map<string, string>>(new Map());
+	const [mergedSetIds, setMergedSetIds] = useState<Set<string>>(new Set());
 
 	useEffect(() => {
 		const load = async () => {
@@ -163,6 +167,35 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 		}
 	};
 
+	// Merges the duplicate record into the survivor, permanently deleting it and reparenting related lists.
+	const handleMerge = async (setId: string) => {
+		const survivorId = survivorBySetId.get(setId);
+		const candidateSet = state.candidateSets.find((s) => s.setId === setId);
+		if (!survivorId || !candidateSet) return;
+
+		// Find the other candidate's recordId (the one that isn't the survivor)
+		const duplicateId = candidateSet.itemRecordIds.find((id) => id !== survivorId);
+		if (!duplicateId) return;
+
+		setMergingSetId(setId);
+		try {
+			const result = await mergeDuplicateRecords(survivorId, [duplicateId]);
+
+			if (!result.success) {
+				setMergeResultBySetId((prev) => new Map(prev).set(setId, `Failed: ${result.message}`));
+				return;
+			}
+
+			// Mark the set as merged so the UI shows the success state
+			setMergedSetIds((prev) => new Set(prev).add(setId));
+			setMergeResultBySetId((prev) => new Map(prev).set(setId, "Merged and deleted. The duplicate record has been permanently removed."));
+		} catch (err) {
+			setMergeResultBySetId((prev) => new Map(prev).set(setId, `Failed: ${err instanceof Error ? err.message : "Unknown error"}`));
+		} finally {
+			setMergingSetId(null);
+		}
+	};
+
 	if (state.loading) {
 		return (
 			<div className="flex items-center justify-center h-screen">
@@ -188,11 +221,11 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 				<div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r flex items-start gap-3">
 					<AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
 					<div className="flex-1">
-						<h3 className="font-semibold text-yellow-900 mb-1">Applies field values only — never merges records</h3>
+						<h3 className="font-semibold text-yellow-900 mb-1">Irreversible merge action available</h3>
 						<p className="text-sm text-yellow-800">
-							Choosing a survivor and preferred values, then clicking "Apply Preferred Values," writes those values to
-							the real surviving record in Salesforce immediately. The two records are never merged or deleted here —
-							completing the actual merge still requires a person to finish that step separately.
+							You can apply preferred field values to the surviving record without merging, or perform a complete merge
+							that permanently deletes the duplicate record and reparents all its related lists. The merge action is
+							irreversible and cannot be undone.
 						</p>
 					</div>
 				</div>
@@ -237,6 +270,10 @@ export default function DuplicateRecordResolutionWorkbenchPage() {
 						onApply={() => void handleApply(set.setId)}
 						applying={applyingSetId === set.setId}
 						applyResultMessage={applyResultBySetId.get(set.setId) ?? null}
+						onMerge={() => void handleMerge(set.setId)}
+						merging={mergingSetId === set.setId}
+						mergeResultMessage={mergeResultBySetId.get(set.setId) ?? null}
+						merged={mergedSetIds.has(set.setId)}
 					/>
 				))}
 			</div>
