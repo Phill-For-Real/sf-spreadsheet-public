@@ -205,8 +205,8 @@ export default function DuplicateComparisonCard({
 						<DialogDescription>
 							This writes the {Object.keys(preferences).length} selected field value
 							{Object.keys(preferences).length === 1 ? "" : "s"} to the surviving record in Salesforce right now. The
-							other record is not deleted or merged — completing the actual merge still requires a person to finish
-							separately. This cannot be undone from here.
+							other record is not deleted or merged by this action — use "Merge and Delete Duplicate" separately to do
+							that. This cannot be undone from here.
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
