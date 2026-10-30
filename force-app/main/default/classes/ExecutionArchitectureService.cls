@@ -11,9 +11,24 @@
  * unnecessary — ApexTrigger is a standard queryable object from Apex's own
  * perspective, confirmed live against this org (`sf data query` returned
  * 214 real rows with no Tooling API involved). FlowDefinitionView is
- * likewise a plain queryable object confirmed live
- * (TriggerType = 'RecordAfterSave', TriggerObjectOrEventLabel = 'Opportunity'
- * on a real row) — no Tooling API, no callout, for either.
+ * likewise a plain queryable object confirmed live — no Tooling API, no
+ * callout, for either.
+ *
+ * TriggerObjectOrEventId is usually the object's real API name already
+ * (confirmed live, e.g. "Opportunity", "WorkOrder" — matching
+ * ApexTrigger.TableEnumOrId's namespace exactly), but for some
+ * managed-package objects it's instead an opaque EntityDefinition
+ * DurableId (e.g. "01Iak00000FatA5" for et4ae5__SendDefinition__c) that
+ * must be resolved via EntityDefinition to get a usable API name.
+ * EntityDefinition.DurableId round-trips both forms uniformly — querying
+ * it with every distinct TriggerObjectOrEventId value (whether already an
+ * API name or an opaque Id) returns the right QualifiedApiName either
+ * way, confirmed live. TriggerObjectOrEventLabel is the human-readable
+ * label ("Work Order" for API name "WorkOrder") and must NOT be used as
+ * objectApiName — it would silently break object-name matching between
+ * triggers and flows in the frontend's risk matrix. EntityDefinition, like
+ * ApexTrigger and FlowDefinitionView, is plain-SOQL queryable from Apex
+ * with no callout (confirmed live, 0 callouts used).
  *
  * DTO member names are camelCase per this app's Apex REST convention (see
  * FinancialLineItemRestService's header comment for why).
@@ -58,16 +73,35 @@ global with sharing class ExecutionArchitectureService {
         }
 
         if (Schema.sObjectType.FlowDefinitionView.isAccessible()) {
-            for (FlowDefinitionView flow : [
-                SELECT Id, ApiName, TriggerType, TriggerObjectOrEventLabel, ProcessType, IsActive
+            List<FlowDefinitionView> flows = [
+                SELECT Id, ApiName, TriggerType, TriggerObjectOrEventId, ProcessType, IsActive
                 FROM FlowDefinitionView
-                WHERE TriggerType != null AND TriggerObjectOrEventLabel != null AND IsActive = true
-            ]) {
+                WHERE TriggerType != null AND TriggerObjectOrEventId != null AND IsActive = true
+            ];
+
+            Set<String> triggerObjectIds = new Set<String>();
+            for (FlowDefinitionView flow : flows) {
+                triggerObjectIds.add(flow.TriggerObjectOrEventId);
+            }
+            Map<String, String> apiNameByDurableId = new Map<String, String>();
+            if (!triggerObjectIds.isEmpty() && Schema.sObjectType.EntityDefinition.isAccessible()) {
+                for (EntityDefinition def : [
+                    SELECT DurableId, QualifiedApiName
+                    FROM EntityDefinition
+                    WHERE DurableId IN :triggerObjectIds
+                ]) {
+                    apiNameByDurableId.put(def.DurableId, def.QualifiedApiName);
+                }
+            }
+
+            for (FlowDefinitionView flow : flows) {
                 AutomationDTO dto = new AutomationDTO();
                 dto.id = flow.Id;
                 dto.automationType = 'Flow';
                 dto.name = flow.ApiName;
-                dto.objectApiName = flow.TriggerObjectOrEventLabel;
+                dto.objectApiName = apiNameByDurableId.containsKey(flow.TriggerObjectOrEventId)
+                    ? apiNameByDurableId.get(flow.TriggerObjectOrEventId)
+                    : flow.TriggerObjectOrEventId;
                 dto.executionContext = contextForFlowTriggerType(flow.TriggerType);
                 dto.status = flow.IsActive ? 'Active' : 'Inactive';
                 rows.add(dto);
