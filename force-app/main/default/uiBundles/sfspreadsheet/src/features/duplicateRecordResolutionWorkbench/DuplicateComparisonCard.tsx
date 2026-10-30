@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
@@ -27,6 +28,10 @@ interface DuplicateComparisonCardProps {
 	onApply: () => void;
 	applying: boolean;
 	applyResultMessage: string | null;
+	onMerge?: () => void;
+	merging?: boolean;
+	mergeResultMessage?: string | null;
+	merged?: boolean;
 }
 
 export default function DuplicateComparisonCard({
@@ -39,6 +44,10 @@ export default function DuplicateComparisonCard({
 	onApply,
 	applying,
 	applyResultMessage,
+	onMerge,
+	merging = false,
+	mergeResultMessage = null,
+	merged = false,
 }: DuplicateComparisonCardProps) {
 	const validRecords = records.filter((r): r is LoadedRecord => r !== undefined);
 
@@ -53,8 +62,10 @@ export default function DuplicateComparisonCard({
 	}, [validRecords]);
 
 	const hasPreferences = Object.keys(preferences).length > 0;
-	const canApply = survivorRecordId !== null && hasPreferences && !applying;
+	const canApply = survivorRecordId !== null && hasPreferences && !applying && !merged;
+	const canMerge = survivorRecordId !== null && !merging && !merged;
 	const [confirmOpen, setConfirmOpen] = useState(false);
+	const [mergeConfirmOpen, setMergeConfirmOpen] = useState(false);
 
 	if (validRecords.length === 0) {
 		return (
@@ -153,19 +164,38 @@ export default function DuplicateComparisonCard({
 					<p className="text-gray-500 text-sm text-center py-6">No comparable fields with values found in these records.</p>
 				)}
 
-				<div className="mt-4 flex items-center justify-between border-t pt-4">
-					<p className="text-sm text-gray-600">
-						{survivorRecordId === null
-							? "Choose which record survives, then pick preferred values for it."
-							: !hasPreferences
-								? "Pick at least one preferred value to apply."
-								: "Ready to apply the preferred values to the surviving record."}
-						{applyResultMessage && <span className="ml-2 font-medium text-gray-900">{applyResultMessage}</span>}
-					</p>
-					<Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={!canApply}>
-						{applying ? "Applying…" : "Apply Preferred Values"}
-					</Button>
-				</div>
+				{/* Merged Success State */}
+				{merged && (
+					<div className="mt-4 flex items-center justify-center border-t pt-4">
+						<div className="flex items-center gap-2 text-green-700 bg-green-50 px-4 py-3 rounded-lg">
+							<CheckCircle2 className="w-5 h-5 flex-shrink-0" />
+							<span className="font-medium">Merged and deleted. The duplicate record has been permanently removed.</span>
+						</div>
+					</div>
+				)}
+
+				{/* Action Buttons */}
+				{!merged && (
+					<div className="mt-4 flex items-center justify-between border-t pt-4">
+						<p className="text-sm text-gray-600">
+							{survivorRecordId === null
+								? "Choose which record survives, then pick preferred values for it or merge the duplicate."
+								: !hasPreferences
+									? "Pick at least one preferred value to apply, or merge the duplicate."
+									: "Ready to apply the preferred values to the surviving record."}
+							{applyResultMessage && <span className="ml-2 font-medium text-gray-900">{applyResultMessage}</span>}
+							{mergeResultMessage && <span className="ml-2 font-medium text-gray-900">{mergeResultMessage}</span>}
+						</p>
+						<div className="flex items-center gap-2">
+							<Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={!canApply}>
+								{applying ? "Applying…" : "Apply Preferred Values"}
+							</Button>
+							<Button variant="destructive" onClick={() => setMergeConfirmOpen(true)} disabled={!canMerge || !onMerge}>
+								{merging ? "Merging…" : "Merge and Delete Duplicate"}
+							</Button>
+						</div>
+					</div>
+				)}
 			</CardContent>
 
 			<Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -192,6 +222,32 @@ export default function DuplicateComparisonCard({
 							disabled={applying}
 						>
 							{applying ? "Applying…" : "Apply Preferred Values"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog open={mergeConfirmOpen} onOpenChange={setMergeConfirmOpen}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Merge and delete duplicate</DialogTitle>
+						<DialogDescription>
+							This will permanently delete the non-surviving record and reparent all of its related records to the survivor. This is irreversible and cannot be undone.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setMergeConfirmOpen(false)} disabled={merging}>
+							Cancel
+						</Button>
+						<Button
+							variant="destructive"
+							onClick={() => {
+								onMerge?.();
+								setMergeConfirmOpen(false);
+							}}
+							disabled={merging}
+						>
+							{merging ? "Merging…" : "Merge and Delete Duplicate"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>
