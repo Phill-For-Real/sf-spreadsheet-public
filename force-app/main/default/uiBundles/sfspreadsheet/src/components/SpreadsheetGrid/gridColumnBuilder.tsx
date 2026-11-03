@@ -30,11 +30,33 @@ function formatPercent(value: unknown): string {
 	return `${value}%`;
 }
 
-function formatDate(value: unknown): string {
-	if (!value || typeof value !== "string") return "";
+/**
+ * Converts a draft-store date value (always a plain `YYYY-MM-DD` ISO
+ * string, per `coerceValueForField`'s "date" case in validation.ts) into a
+ * `Date` object for AG Grid's native `agDateCellEditor`, which requires
+ * `value instanceof Date` to pre-seed its native date input — handed a
+ * string, it silently treats the cell as having no current value and opens
+ * blank (ag-grid-community's `DateCellEditorInput.getStartValue`).
+ */
+function toDateEditorValue(value: unknown): Date | null {
+	if (!value || typeof value !== "string") return null;
 	const parsed = new Date(value);
-	if (Number.isNaN(parsed.getTime())) return String(value);
-	return parsed.toLocaleDateString();
+	return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Converts the `Date` object AG Grid's native date editor commits back
+ * (`DateCellEditorInput.getDate()`) into the plain `YYYY-MM-DD` ISO string
+ * every other part of this app expects a date field's value to be
+ * (`validateFieldValue`, `buildMutation.ts`'s GraphQL serialization) —
+ * without this, the draft store would hold a raw `Date` instance that the
+ * rest of the app has no handling for.
+ */
+function fromDateEditorValue(value: unknown): string | null {
+	if (value instanceof Date) {
+		return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+	}
+	return value == null || value === "" ? null : String(value);
 }
 
 function formatDateTime(value: unknown): string {
@@ -108,14 +130,47 @@ export function buildColumnDef(metadata: FieldMetadata): ColDef<SpreadsheetRowDa
 			return { ...base, valueFormatter: (p) => formatPercent(p.value), cellEditor: "agNumberCellEditor", type: "rightAligned" };
 		case "number":
 			return { ...base, cellEditor: "agNumberCellEditor", type: "rightAligned" };
-		case "date":
-			return { ...base, valueFormatter: (p) => formatDate(p.value), cellEditor: "agDateCellEditor" };
+		case "date": {
+			// The draft store always holds dates as a plain ISO string, but
+			// AG Grid's native agDateCellEditor requires a `Date` instance to
+			// pre-seed itself and always commits a `Date` instance back — see
+			// toDateEditorValue/fromDateEditorValue above. This column's own
+			// valueGetter/valueSetter bridge that mismatch; every other
+			// column's base valueGetter/valueSetter deals in plain values
+			// (string/number/boolean) with no such bridging needed.
+			const dateValueGetter: ColDef<SpreadsheetRowData>["valueGetter"] = (params) => {
+				if (!matchesRow(params.data)) return null;
+				const cell = useDraftStore.getState().getCellValue({ objectApiName: params.data.objectApiName, recordId: params.data.recordId, fieldApiName: metadata.fieldApiName });
+				return toDateEditorValue(cell.value);
+			};
+			const dateValueSetter: ColDef<SpreadsheetRowData>["valueSetter"] = (params) => {
+				if (!matchesRow(params.data) || !isEditable) return false;
+				const key = { objectApiName: params.data.objectApiName, recordId: params.data.recordId, fieldApiName: metadata.fieldApiName };
+				useDraftStore.getState().setCellValue(key, fromDateEditorValue(params.newValue));
+				return true;
+			};
+			return {
+				...base,
+				valueGetter: dateValueGetter,
+				valueSetter: dateValueSetter,
+				valueFormatter: (p) => (p.value instanceof Date ? p.value.toLocaleDateString() : ""),
+				cellEditor: "agDateCellEditor",
+			};
+		}
 		case "datetime":
 			return { ...base, valueFormatter: (p) => formatDateTime(p.value), editable: false };
 		case "boolean":
 			return { ...base, cellEditor: "agCheckboxCellEditor", cellRenderer: "agCheckboxCellRenderer" };
 		case "picklist": {
-			const options = metadata.picklistValues?.filter((o) => o.active).map((o) => o.value) ?? [];
+			// `o.active !== false` (not `o.active`): the UI API's
+			// picklist-values-by-record-type endpoint returns `active: null`
+			// for every value on some record types (confirmed live against
+			// this org's Master record type, for both Opportunity.StageName
+			// and Case.Status) — treating a missing/null flag as "inactive"
+			// silently dropped every option, leaving the picklist editor with
+			// no values to show at all. A value genuinely marked inactive
+			// (`active: false`) is still excluded.
+			const options = metadata.picklistValues?.filter((o) => o.active !== false).map((o) => o.value) ?? [];
 			return { ...base, cellEditor: "agSelectCellEditor", cellEditorParams: { values: options } };
 		}
 		case "textarea":

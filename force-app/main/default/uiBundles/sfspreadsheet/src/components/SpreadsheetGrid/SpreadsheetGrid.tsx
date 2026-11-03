@@ -17,6 +17,8 @@ export interface SpreadsheetGridProps {
 	columnOptions?: BuildColumnDefsOptions;
 	onSelectionChanged?: (selectedRows: SpreadsheetRowData[]) => void;
 	onGridReady?: (api: GridApi<SpreadsheetRowData>) => void;
+	/** Set false to hide the row-selection checkbox column for a use case with no bulk action to gate on it. Defaults to true. */
+	rowSelectionEnabled?: boolean;
 }
 
 /**
@@ -27,14 +29,25 @@ export interface SpreadsheetGridProps {
  * it's shared unchanged across every use case built on this foundation.
  *
  * Uses AG Grid Community's native multi-row checkbox selection for every
- * "select rows, apply one bulk action" signature feature. Cell-range
+ * "select rows, apply one bulk action" signature feature — pass
+ * `rowSelectionEnabled={false}` for a use case with no such action (e.g.
+ * Forecast Adjustment Studio, whose bulk editing already happens by typing
+ * into cells directly, not by selecting rows first). Cell-range
  * selection and clipboard paste (Enterprise-only features the deleted flat
  * grid once hand-rolled) are intentionally not reintroduced here — no
  * current use case needs pasting a block of cells, and adding that
  * complexity back with zero demand isn't worth it; a future use case that
  * genuinely needs it is a scoped follow-up, not foundation work.
  */
-export function SpreadsheetGrid({ rowData, fieldMetadata, loading, columnOptions, onSelectionChanged, onGridReady }: SpreadsheetGridProps) {
+export function SpreadsheetGrid({
+	rowData,
+	fieldMetadata,
+	loading,
+	columnOptions,
+	onSelectionChanged,
+	onGridReady,
+	rowSelectionEnabled = true,
+}: SpreadsheetGridProps) {
 	const gridApiRef = useRef<GridApi<SpreadsheetRowData> | null>(null);
 	const [gridApi, setGridApi] = useState<GridApi<SpreadsheetRowData> | null>(null);
 
@@ -88,7 +101,7 @@ export function SpreadsheetGrid({ rowData, fieldMetadata, loading, columnOptions
 				rowData={rowData}
 				columnDefs={columnDefs}
 				getRowId={(params) => `${params.data.objectApiName}:${params.data.recordId}`}
-				rowSelection={{ mode: "multiRow", checkboxes: true, headerCheckbox: true }}
+				rowSelection={rowSelectionEnabled ? { mode: "multiRow", checkboxes: true, headerCheckbox: true } : undefined}
 				onGridReady={handleGridReady}
 				onSelectionChanged={handleSelectionChanged}
 				loading={loading}

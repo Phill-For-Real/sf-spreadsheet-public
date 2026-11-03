@@ -85,7 +85,12 @@ export function validateFieldValue(metadata: FieldMetadata, rawValue: unknown): 
 			const match = options.find((opt) => opt.value === stringValue);
 			if (!match) {
 				errors.push(`${metadata.label} must be one of the available picklist values.`);
-			} else if (!match.active) {
+			} else if (match.active === false) {
+				// Not `!match.active`: the UI API's picklist-values-by-record-type
+				// endpoint returns `active: null` (not `true`) for every value on
+				// some record types (confirmed live for Opportunity.StageName and
+				// Case.Status) — treating a missing/null flag as inactive would
+				// reject a value the dropdown itself just offered as valid.
 				errors.push(`${metadata.label} value "${match.label}" is inactive.`);
 			}
 			break;

@@ -216,7 +216,7 @@ export function ForecastAdjustmentStudioPage() {
 					</div>
 				) : (
 					<div className="flex-1 overflow-hidden">
-						<SpreadsheetGrid rowData={rowData} fieldMetadata={fieldMetadata} loading={false} />
+						<SpreadsheetGrid rowData={rowData} fieldMetadata={fieldMetadata} loading={false} rowSelectionEnabled={false} />
 					</div>
 				)}
 			</div>
