@@ -13,7 +13,6 @@ import {
 	type MatrixExecutionContext,
 } from "../../utils/executionArchitectureMatrix";
 import { getExecutionArchitecture, type ExecutionArchitectureRecord } from "../../data/executionArchitectureService";
-import "ag-grid-community/styles/ag-grid.css";
 
 // Ensure modules are registered once
 let registered = false;
