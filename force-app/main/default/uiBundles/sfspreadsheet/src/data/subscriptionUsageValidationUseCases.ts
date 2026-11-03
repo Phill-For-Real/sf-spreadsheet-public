@@ -10,7 +10,7 @@ export const SUBSCRIPTION_USAGE_VALIDATION_USE_CASES: UseCaseDefinition[] = [
 		key: "subscription-usage-validation",
 		label: "Subscription Usage Validation",
 		description:
-			"Review usage quantities, billing periods, and suspected usage anomalies before a billing process. Variance calculations and duplicate detection.",
+			"Review usage quantities, billing periods, and suspected usage anomalies before a billing process, with variance and duplicate detection.",
 		icon: Gauge,
 		categoryKey: "finance-commercial-operations",
 		path: "/subscription-usage-validation",

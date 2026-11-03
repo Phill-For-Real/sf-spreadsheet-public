@@ -15,7 +15,7 @@ export const DUPLICATE_RECORD_RESOLUTION_WORKBENCH_USE_CASES: UseCaseDefinition[
 		key: "duplicate-record-resolution-workbench",
 		label: "Duplicate Record Resolution Workbench",
 		description:
-			"Review duplicate candidates and compare field values side by side. Choose which record survives, apply preferred values to it directly, and perform an irreversible merge to permanently delete the duplicate and reparent its related records.",
+			"Review duplicate candidates side by side, choose which record survives, and perform an irreversible merge to permanently delete the duplicate.",
 		icon: GitCompare,
 		categoryKey: CATEGORY_KEY,
 		path: "/duplicate-record-resolution-workbench",

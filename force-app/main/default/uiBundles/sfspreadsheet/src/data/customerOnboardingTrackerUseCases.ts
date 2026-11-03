@@ -12,7 +12,7 @@ export const CUSTOMER_ONBOARDING_TRACKER_USE_CASES: UseCaseDefinition[] = [
 		key: "customer-onboarding-tracker",
 		label: "Customer Onboarding Tracker",
 		description:
-			"Track customer onboarding milestones across many Accounts. Edit task owners, planned dates, and completion status.",
+			"Track customer onboarding milestones across many Accounts, editing task owners, planned dates, and completion status.",
 		icon: CheckCircle2,
 		categoryKey: CATEGORY_KEY,
 		path: "/customer-onboarding-tracker",

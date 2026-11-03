@@ -12,7 +12,7 @@ export const CUSTOMER_HEALTH_RISK_REGISTER_USE_CASES: UseCaseDefinition[] = [
 	{
 		key: "customer-health-risk-register",
 		label: "Customer Health Risk Register",
-		description: "Review Account health, risks, proposed actions, and intervention owners. Bulk risk classification and calculated health trends.",
+		description: "Review Account health, risks, proposed actions, and intervention owners, with bulk risk classification and calculated health trends.",
 		icon: HeartPulse,
 		categoryKey: CATEGORY_KEY,
 		path: "/customer-health-risk-register",

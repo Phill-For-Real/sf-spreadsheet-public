@@ -13,7 +13,7 @@ export const BULK_RECORD_OWNERSHIP_MANAGER_USE_CASES: UseCaseDefinition[] = [
 	{
 		key: "bulk-record-ownership-manager",
 		label: "Bulk Record Ownership Manager",
-		description: "Stage and preview reassignment of record ownership across Accounts, Opportunities, and Cases, then apply the change directly to Salesforce. Search for a real user or queue, see a before/after distribution, and confirm before anything is written.",
+		description: "Stage and preview reassignment of record ownership across Accounts, Opportunities, and Cases, then apply the change directly to Salesforce.",
 		icon: UserCog,
 		categoryKey: CATEGORY_KEY,
 		path: "/bulk-record-ownership-manager",

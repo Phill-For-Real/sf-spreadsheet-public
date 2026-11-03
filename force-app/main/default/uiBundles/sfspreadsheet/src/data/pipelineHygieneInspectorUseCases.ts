@@ -8,7 +8,7 @@ export const PIPELINE_HYGIENE_INSPECTOR_USE_CASES: UseCaseDefinition[] = [
 		key: "pipeline-hygiene-inspector",
 		label: "Pipeline Hygiene Inspector",
 		description:
-			"Find stale Opportunities, missing next steps, outdated close dates, and incomplete fields across your pipeline. Apply bulk corrections and see rule failures directly in the grid.",
+			"Find stale Opportunities, missing next steps, and incomplete fields across your pipeline, then apply bulk corrections directly in the grid.",
 		icon: ShieldAlert,
 		categoryKey: CATEGORY_KEY,
 		path: "/pipeline-hygiene-inspector",

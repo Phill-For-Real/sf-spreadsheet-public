@@ -8,7 +8,7 @@ export const EVENT_MONITORING_CONSOLE_USE_CASES: UseCaseDefinition[] = [
 		key: "event-monitoring-console",
 		label: "Event Monitoring Log & API Diagnostics Console",
 		description:
-			"Browse EventLogFile records grouped by event type and parse their raw CSV payloads into a flat, dynamically-columned grid. Highlights high-latency transactions and large report exports for security and performance review.",
+			"Browse EventLogFile records and parse their CSV payloads into a grid that highlights high-latency transactions and large report exports.",
 		icon: ScrollText,
 		categoryKey: CATEGORY_KEY,
 		path: "/event-monitoring-console",
