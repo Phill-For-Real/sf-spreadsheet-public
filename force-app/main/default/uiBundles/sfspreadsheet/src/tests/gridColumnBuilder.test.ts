@@ -16,6 +16,7 @@ const OPP_STAGE_METADATA: FieldMetadata = {
 	picklistValues: [{ value: "Qualification", label: "Qualification", active: true, defaultValue: false }],
 };
 const ACCOUNT_OWNER_METADATA: FieldMetadata = { objectApiName: "Account", fieldApiName: "Owner.Name", label: "Owner", dataType: "string", updateable: false, calculated: false, required: false };
+const CASE_OWNER_ID_METADATA: FieldMetadata = { objectApiName: "Case", fieldApiName: "OwnerId", label: "Owner", dataType: "reference", updateable: true, calculated: false, required: true, referenceToObject: "User" };
 
 function makeParams<T extends object>(data: SpreadsheetRowData | undefined, extra: T = {} as T) {
 	return { data, ...extra } as unknown as T & { data: SpreadsheetRowData | undefined };
@@ -75,6 +76,25 @@ describe("gridColumnBuilder: buildColumnDef", () => {
 		const colDef = buildColumnDef(OPP_STAGE_METADATA);
 		expect(colDef.cellEditor).toBe("agSelectCellEditor");
 		expect(colDef.cellEditorParams).toEqual({ values: ["Qualification"] });
+	});
+
+	it("formats a reference field (e.g. OwnerId) using the cell's own displayValue, not the raw Id — regression guard for Support Queue Load Balancer / Bulk Record Ownership Manager showing a raw User/Group Id", () => {
+		useDraftStore.getState().loadRecords([
+			{ key: { objectApiName: "Case", recordId: "500MOCK1" }, fields: { OwnerId: { value: "005MOCK000000011AAA", displayValue: "Dana Whitfield" } } },
+		]);
+		const colDef = buildColumnDef(CASE_OWNER_ID_METADATA);
+		const row: SpreadsheetRowData = { objectApiName: "Case", recordId: "500MOCK1" };
+
+		const valueFormatter = colDef.valueFormatter as (params: { data: SpreadsheetRowData | undefined; value: unknown }) => string;
+		expect(valueFormatter(makeParams(row, { value: "005MOCK000000011AAA" }))).toBe("Dana Whitfield");
+	});
+
+	it("falls back to the raw value for a reference field with no displayValue yet", () => {
+		const colDef = buildColumnDef(CASE_OWNER_ID_METADATA);
+		const row: SpreadsheetRowData = { objectApiName: "Case", recordId: "500MOCK2" };
+
+		const valueFormatter = colDef.valueFormatter as (params: { data: SpreadsheetRowData | undefined; value: unknown }) => string;
+		expect(valueFormatter(makeParams(row, { value: "005MOCK000000099AAA" }))).toBe("005MOCK000000099AAA");
 	});
 });
 

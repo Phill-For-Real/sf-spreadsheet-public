@@ -175,6 +175,25 @@ export function buildColumnDef(metadata: FieldMetadata): ColDef<SpreadsheetRowDa
 		}
 		case "textarea":
 			return { ...base, cellEditor: "agLargeTextCellEditor" };
+		case "reference": {
+			// The stored value is a related record's Id (e.g. Case.OwnerId
+			// pointing at a User or Group) — meaningless shown raw. Salesforce's
+			// UI API already resolves a reference field's own displayValue to
+			// the related record's name, polymorphic-safe (works for OwnerId's
+			// User|Group union with no relationship traversal needed) — read it
+			// from the cell directly rather than through AG Grid's
+			// valueFormatter `params.value`, which only ever receives whatever
+			// valueGetter returned (the raw Id, kept as-is so editing/dirty-
+			// tracking still compares real Ids, not display names).
+			return {
+				...base,
+				valueFormatter: (p) => {
+					if (!matchesRow(p.data)) return "";
+					const cell = useDraftStore.getState().getCellValue({ objectApiName: p.data.objectApiName, recordId: p.data.recordId, fieldApiName: metadata.fieldApiName });
+					return cell.displayValue ?? (p.value == null ? "" : String(p.value));
+				},
+			};
+		}
 		default:
 			return base;
 	}

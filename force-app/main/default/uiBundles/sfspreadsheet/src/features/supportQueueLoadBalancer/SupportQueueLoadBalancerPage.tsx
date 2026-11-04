@@ -135,14 +135,19 @@ export function SupportQueueLoadBalancerPage() {
 		loadCases();
 	}, []);
 
-	// Compute workload whenever drafts change
+	// Compute workload whenever drafts change. The owner display name comes
+	// from each Case's own OwnerId.displayValue — Salesforce's UI API
+	// resolves this to the real User/Group name server-side (polymorphic-safe,
+	// no relationship traversal needed), and the mock repository sets the
+	// same displayValue convention (see caseToLoadedRecord) — so this works
+	// in both modes without a separate, hardcoded assignee-name lookup.
 	useEffect(() => {
 		if (rowData.length === 0) {
 			setWorkload([]);
 			return;
 		}
 
-		const assigneeMap = new Map(CASE_ASSIGNEES.map((a) => [a.id, a.name]));
+		const assigneeMap = new Map<string, string>();
 		const caseData = rowData.map((row) => {
 			const ownerCell = useDraftStore.getState().getCellValue({
 				objectApiName: "Case",
@@ -154,9 +159,11 @@ export function SupportQueueLoadBalancerPage() {
 				recordId: row.recordId,
 				fieldApiName: "Priority",
 			});
+			const ownerId = String(ownerCell.value || "");
+			if (ownerId && ownerCell.displayValue) assigneeMap.set(ownerId, ownerCell.displayValue);
 			return {
 				recordId: row.recordId,
-				ownerId: String(ownerCell.value || ""),
+				ownerId,
 				priority: String(priorityCell.value || ""),
 			};
 		});
@@ -188,12 +195,26 @@ export function SupportQueueLoadBalancerPage() {
 							rowData={rowData}
 							fieldMetadata={fieldMetadata}
 							loading={loading}
+							rowSelectionEnabled={false}
 							columnOptions={{
 								overridesByField: {
 									OwnerId: {
 										cellEditor: "agSelectCellEditor",
 										cellEditorParams: { values: assigneeOptions },
-										valueFormatter: (p) => assigneeMap.get(String(p.value)) ?? String(p.value),
+										// Must override valueFormatter here, not rely on the
+										// generic "reference" one in gridColumnBuilder.tsx:
+										// agSelectCellEditor calls a column's valueFormatter
+										// per OPTION while building its dropdown list, with no
+										// row (`params.data` is undefined) to read a displayValue
+										// from — the generic formatter returns "" in that case,
+										// which AG Grid treats as a resolved (blank) label,
+										// leaving every option in the list empty. This override
+										// looks the id up in the fixed mock assignee list
+										// instead, which needs no row context; outside the
+										// editor (plain cell display) it still renders correctly
+										// via the generic reference-column fallback, since this
+										// valueFormatter only replaces it where provided.
+										valueFormatter: (p) => assigneeMap.get(String(p.value)) ?? String(p.value ?? ""),
 									},
 								},
 							}}

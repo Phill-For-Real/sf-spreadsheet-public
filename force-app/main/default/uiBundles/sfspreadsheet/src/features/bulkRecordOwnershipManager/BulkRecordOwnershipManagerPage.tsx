@@ -289,7 +289,13 @@ export function BulkRecordOwnershipManagerPage() {
 				fieldApiName: "Owner.Name",
 			});
 
-			const currentOwner = (ownerNameValue.displayValue || ownerIdValue.value || "Unassigned") as string;
+			// Prefer OwnerId's own displayValue (Salesforce resolves it to the
+			// real User/Group name server-side, polymorphic-safe) over the
+			// dotted "Owner.Name" relationship field: Case's repository never
+			// fetches "Owner.Name" at all (only OwnerId with its displayValue),
+			// so relying on "Owner.Name" first silently fell back to the raw Id
+			// for every Case row.
+			const currentOwner = (ownerIdValue.displayValue || ownerNameValue.displayValue || ownerIdValue.value || "Unassigned") as string;
 			beforeMap.set(currentOwner, (beforeMap.get(currentOwner) || 0) + 1);
 
 			const key = `${row.objectApiName}:${row.recordId}`;
