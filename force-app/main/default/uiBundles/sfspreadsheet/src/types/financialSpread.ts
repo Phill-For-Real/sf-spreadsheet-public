@@ -93,6 +93,20 @@ export interface NewDetailItemInput {
 	detail3?: string | null;
 }
 
+/**
+ * The fields that can change on an already-existing FinancialDetailItem —
+ * the shape `updateDetailItem` accepts. Deliberately excludes `detailType`
+ * and `targetLineItemCode`: both are set once at creation (which summary
+ * row a detail item feeds) and are never edited by this app's UI.
+ */
+export interface UpdateDetailItemInput {
+	itemName?: string;
+	amount?: number;
+	detail1?: string | null;
+	detail2?: string | null;
+	detail3?: string | null;
+}
+
 export type SpreadStatus = "Draft" | "In Review" | "Finalized";
 
 export interface SpreadSummary {
@@ -293,6 +307,8 @@ export interface FinancialSpreadRepository {
 	getDetailItemsForPeriods(periodIds: string[]): Promise<FinancialDetailItem[]>;
 	/** Creates one itemized detail row under a period. */
 	createDetailItem(periodId: string, input: NewDetailItemInput): Promise<FinancialDetailItem>;
+	/** Updates one or more fields of an already-existing itemized detail row. */
+	updateDetailItem(detailItemId: string, input: UpdateDetailItemInput): Promise<FinancialDetailItem>;
 	/** Permanently deletes one itemized detail row — does not affect the period or any other detail row. Callers should re-derive the target summary line item's aggregated value afterward (it's computed live, not stored). */
 	deleteDetailItem(detailItemId: string): Promise<void>;
 }

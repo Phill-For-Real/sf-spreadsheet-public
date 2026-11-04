@@ -40,7 +40,6 @@ import type {
 	FinancialDetailItem,
 	LineItemTemplateRow,
 	LinkedAsset,
-	NewDetailItemInput,
 	Period,
 	PeriodType,
 	Scenario,
@@ -279,22 +278,42 @@ export default function FinancialStatementWorkbench() {
 		return byPeriod;
 	}, [detailItems]);
 
-	/** Adds one itemized detail row (Rent Roll tenant or HNW holding), then reloads so the aggregate summary row (and every grid cell reading from draftStore) reflects the new total immediately. */
-	const handleAddDetailItem = useCallback(
-		async (periodId: string, input: NewDetailItemInput) => {
-			await repository.createDetailItem(periodId, input);
-			await loadAll();
-		},
-		[repository, loadAll],
-	);
+	/**
+	 * Upserts every detail item DetailItemList's own autosave just saved —
+	 * both a brand-new row's Create and an existing row's Update — into
+	 * local state by `detailItemId`. No reload needed; DetailItemList
+	 * already performed the save itself. Updates must flow through here
+	 * too, not just Creates: DetailItemList re-seeds its draftStore baseline
+	 * from this `items` prop whenever it changes, so a stale (pre-save)
+	 * amount left in this state would eventually overwrite the real,
+	 * already-saved value back in the draft store.
+	 */
+	const handleDetailItemsSaved = useCallback((saved: FinancialDetailItem[]) => {
+		setDetailItems((prev) => {
+			const byId = new Map(prev.map((item) => [item.detailItemId, item]));
+			for (const item of saved) {
+				byId.set(item.detailItemId, item);
+			}
+			return Array.from(byId.values());
+		});
+	}, []);
 
-	/** Deletes one itemized detail row, then reloads — same rationale as handleAddDetailItem. */
+	/**
+	 * Permanently deletes one itemized detail row and splices it out of
+	 * local state — no reload, matching handleDetailItemsSaved. Must also
+	 * discard any pending draft on that record: a user could delete a row
+	 * that still has an unsaved edit in flight (e.g. typed a new Amount 300ms
+	 * ago, autosave's 800ms debounce hasn't fired yet), and without this the
+	 * next autosave tick would attempt an Update against an id that no
+	 * longer exists.
+	 */
 	const handleDeleteDetailItem = useCallback(
 		async (detailItemId: string) => {
 			await repository.deleteDetailItem(detailItemId);
-			await loadAll();
+			useDraftStore.getState().discardRecord({ objectApiName: "Financial_Detail_Item__c", recordId: detailItemId });
+			setDetailItems((prev) => prev.filter((item) => item.detailItemId !== detailItemId));
 		},
-		[repository, loadAll],
+		[repository],
 	);
 
 	const handleBack = useCallback(() => {
@@ -611,7 +630,7 @@ export default function FinancialStatementWorkbench() {
 											detailType="Rent_Roll_Tenant"
 											targetLineItemCode="REV_GPR"
 											items={detailItemsByPeriod[period.periodId] ?? []}
-											onAdd={handleAddDetailItem}
+											onItemsSaved={handleDetailItemsSaved}
 											onDelete={handleDeleteDetailItem}
 										/>
 									</div>
@@ -630,7 +649,7 @@ export default function FinancialStatementWorkbench() {
 												detailType="HNW_Holding"
 												targetLineItemCode="PFS_REAL_ESTATE"
 												items={itemsForPeriod.filter((item) => item.targetLineItemCode === "PFS_REAL_ESTATE")}
-												onAdd={handleAddDetailItem}
+												onItemsSaved={handleDetailItemsSaved}
 												onDelete={handleDeleteDetailItem}
 											/>
 											<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Investment Holdings</div>
@@ -639,7 +658,7 @@ export default function FinancialStatementWorkbench() {
 												detailType="HNW_Holding"
 												targetLineItemCode="PFS_INVESTMENTS"
 												items={itemsForPeriod.filter((item) => item.targetLineItemCode === "PFS_INVESTMENTS")}
-												onAdd={handleAddDetailItem}
+												onItemsSaved={handleDetailItemsSaved}
 												onDelete={handleDeleteDetailItem}
 											/>
 										</div>

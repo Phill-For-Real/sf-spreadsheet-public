@@ -1,4 +1,4 @@
-import type { AssumptionsInput, FinancialAssumptions, FinancialDetailItem, NewDetailItemInput, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary, LinkedAsset } from "../types/financialSpread";
+import type { AssumptionsInput, FinancialAssumptions, FinancialDetailItem, NewDetailItemInput, Period, PeriodType, Scenario, SpreadStatus, SpreadSummary, LinkedAsset, UpdateDetailItemInput } from "../types/financialSpread";
 import type { MockAccount, MockAsset } from "./mockDataGenerator";
 
 /**
@@ -452,6 +452,28 @@ export class MockFinancialDataStore {
 		};
 		this.detailItems.push(item);
 		return item;
+	}
+
+	/** Updates one or more fields of an already-existing detail item. Throws if the id doesn't exist — mirrors a real org rejecting an Update against a deleted/unknown record, rather than silently no-op'ing. */
+	updateDetailItem(detailItemId: string, input: UpdateDetailItemInput): MockDetailItemRecord {
+		const index = this.detailItems.findIndex((d) => d.detailItemId === detailItemId);
+		if (index === -1) throw new Error(`Detail item ${detailItemId} not found.`);
+
+		const existing = this.detailItems[index];
+		const updated: MockDetailItemRecord = {
+			...existing,
+			itemName: input.itemName ?? existing.itemName,
+			amount: input.amount ?? existing.amount,
+			detail1: input.detail1 !== undefined ? input.detail1 : existing.detail1,
+			detail2: input.detail2 !== undefined ? input.detail2 : existing.detail2,
+			detail3: input.detail3 !== undefined ? input.detail3 : existing.detail3,
+		};
+		this.detailItems[index] = updated;
+
+		const period = this.periods.find((p) => p.periodId === existing.periodId);
+		if (period) this.touchSpread(period.spreadId);
+
+		return updated;
 	}
 
 	/** Permanently removes one detail item — does not cascade to anything else (a detail item has no children of its own). */

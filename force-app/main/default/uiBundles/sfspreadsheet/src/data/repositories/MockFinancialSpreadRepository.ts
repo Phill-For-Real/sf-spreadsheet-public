@@ -18,6 +18,7 @@ import type {
 	SpreadSummary,
 	SubjectDetails,
 	SubjectRef,
+	UpdateDetailItemInput,
 } from "../../types/financialSpread";
 import { getMockApplicableStatementTypes, getMockLineItemTemplate } from "../../mocks/mockLineItemTemplates";
 import { MockFinancialDataStore, generateMockContacts, generateMockLocations, type MockContact, type MockLocation } from "../../mocks/mockFinancialData";
@@ -277,6 +278,11 @@ export class MockFinancialSpreadRepository implements FinancialSpreadRepository 
 	async createDetailItem(periodId: string, input: NewDetailItemInput): Promise<FinancialDetailItem> {
 		await delay(SIMULATED_LATENCY_MS);
 		return this.store.createDetailItem(periodId, input);
+	}
+
+	async updateDetailItem(detailItemId: string, input: UpdateDetailItemInput): Promise<FinancialDetailItem> {
+		await delay(SIMULATED_LATENCY_MS);
+		return this.store.updateDetailItem(detailItemId, input);
 	}
 
 	async deleteDetailItem(detailItemId: string): Promise<void> {

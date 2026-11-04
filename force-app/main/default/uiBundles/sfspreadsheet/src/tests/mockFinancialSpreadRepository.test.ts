@@ -577,6 +577,49 @@ describe("MockFinancialSpreadRepository: itemized detail items (Rent Roll tenant
 		expect(items[0].detailItemId).toBe(keep.detailItemId);
 	});
 
+	it("updateDetailItem changes only the given fields, leaving everything else untouched", async () => {
+		const { repo, period } = await createTestPeriod();
+		const created = await repo.createDetailItem(period.periodId, {
+			detailType: "Rent_Roll_Tenant",
+			targetLineItemCode: "REV_GPR",
+			itemName: "Acme Retail LLC",
+			amount: 120_000,
+			detail1: "Suite 100",
+			detail2: "5,000 sq ft",
+			detail3: "2028-12-31",
+		});
+
+		const updated = await repo.updateDetailItem(created.detailItemId, { amount: 150_000 });
+
+		expect(updated.detailItemId).toBe(created.detailItemId);
+		expect(updated.amount).toBe(150_000);
+		expect(updated.itemName).toBe("Acme Retail LLC");
+		expect(updated.detail1).toBe("Suite 100");
+		expect(updated.detail2).toBe("5,000 sq ft");
+		expect(updated.detail3).toBe("2028-12-31");
+		expect(updated.detailType).toBe("Rent_Roll_Tenant");
+		expect(updated.targetLineItemCode).toBe("REV_GPR");
+
+		const [reloaded] = await repo.getDetailItemsForPeriods([period.periodId]);
+		expect(reloaded.amount).toBe(150_000);
+	});
+
+	it("updateDetailItem can update multiple fields in one call", async () => {
+		const { repo, period } = await createTestPeriod();
+		const created = await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Old Name", amount: 100_000 });
+
+		const updated = await repo.updateDetailItem(created.detailItemId, { itemName: "New Name", amount: 110_000, detail1: "Suite 200" });
+
+		expect(updated.itemName).toBe("New Name");
+		expect(updated.amount).toBe(110_000);
+		expect(updated.detail1).toBe("Suite 200");
+	});
+
+	it("updateDetailItem throws for an unknown detailItemId rather than silently no-op'ing", async () => {
+		const { repo } = await createTestPeriod();
+		await expect(repo.updateDetailItem("a3ZMOCK00000000AAA", { amount: 1 })).rejects.toThrow();
+	});
+
 	it("deletePeriod cascades to its detail items (master-detail), mirroring the existing line-value cascade", async () => {
 		const { repo, period } = await createTestPeriod();
 		await repo.createDetailItem(period.periodId, { detailType: "Rent_Roll_Tenant", targetLineItemCode: "REV_GPR", itemName: "Cascades Away", amount: 100_000 });

@@ -45,6 +45,7 @@ interface DraftStoreState {
 	canRedo: () => boolean;
 	discardAll: () => void;
 	discardRecord: (key: RecordKey) => void;
+	discardRecordHistory: (key: RecordKey) => void;
 	markSaved: (successes: RecordKey[], refreshedRecords: LoadedRecord[]) => void;
 	setRowStatus: (key: RecordKey, status: RowSaveStatus) => void;
 	clearRowStatuses: () => void;
@@ -239,6 +240,38 @@ export const useDraftStore = create<DraftStoreState>((set, get) => ({
 				if (draftKey.startsWith(prefix)) drafts.delete(draftKey);
 			}
 			return { drafts };
+		}),
+
+	/**
+	 * Drops only the given record's own entries from the undo/redo stacks,
+	 * rather than wiping either stack entirely (contrast `markSaved`, which
+	 * clears both stacks wholesale on any successful save — the right call
+	 * for the financial-grid/flat-grid save coordinators, where a committed
+	 * write is a deliberate, page-wide "Save Changes" boundary). This exists
+	 * for a narrower case: a record whose identity was only ever a
+	 * client-generated placeholder (e.g. a not-yet-created detail item's
+	 * synthetic row id) and is about to be retired/replaced — any undo/redo
+	 * history still pointing at that now-dead id would otherwise sit on the
+	 * stack as a silent no-op (nothing renders that id's row anymore, so
+	 * undoing it has no visible effect), without actually undoing anything
+	 * the user would recognize. A command that touched this record AND
+	 * another (e.g. a multi-cell paste) has only its matching entries
+	 * stripped, not the whole command — the other record's entries must
+	 * still undo/redo normally.
+	 */
+	discardRecordHistory: (key) =>
+		set((state) => {
+			const prefix = `${recordKeyToString(key)}:`;
+			const matchesKey = (edit: FieldEdit) => fieldKeyToString(edit.key).startsWith(prefix);
+			const stripCommand = (command: EditCommand): EditCommand | null => {
+				const before = command.before.filter((edit) => !matchesKey(edit));
+				const after = command.after.filter((edit) => !matchesKey(edit));
+				if (before.length === 0 && after.length === 0) return null;
+				return { ...command, before, after };
+			};
+			const undoStack = state.undoStack.map(stripCommand).filter((c): c is EditCommand => c !== null);
+			const redoStack = state.redoStack.map(stripCommand).filter((c): c is EditCommand => c !== null);
+			return { undoStack, redoStack };
 		}),
 
 	/**

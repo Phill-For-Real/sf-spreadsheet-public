@@ -134,4 +134,70 @@ describe("draftStore", () => {
 
 		expect(useDraftStore.getState().canUndo()).toBe(false);
 	});
+
+	describe("discardRecordHistory", () => {
+		const OTHER_RECORD_KEY = { objectApiName: "Opportunity", recordId: "006000000000002" };
+
+		it("drops only the given record's own undo/redo entries, leaving an unrelated record's history intact", () => {
+			const key = { objectApiName: "Opportunity", recordId: RECORD.key.recordId, fieldApiName: "Amount" };
+			const otherKey = { ...OTHER_RECORD_KEY, fieldApiName: "Amount" };
+
+			useDraftStore.getState().setCellValue(key, 5000);
+			useDraftStore.getState().setCellValue(otherKey, 9000);
+			expect(useDraftStore.getState().canUndo()).toBe(true);
+
+			useDraftStore.getState().discardRecordHistory(RECORD.key);
+
+			// The target record's command is gone — undoing now reaches past it
+			// straight to the unrelated record's command instead of restoring
+			// the target record's prior value.
+			useDraftStore.getState().undo();
+			expect(useDraftStore.getState().getCellValue(otherKey).isDirty).toBe(false);
+			expect(useDraftStore.getState().getCellValue(key).value).toBe(5000);
+			expect(useDraftStore.getState().canUndo()).toBe(false);
+		});
+
+		it("strips only the matching entries from a command that touched two different records, leaving the other entry undoable", () => {
+			const key = { objectApiName: "Opportunity", recordId: RECORD.key.recordId, fieldApiName: "Amount" };
+			const otherKey = { ...OTHER_RECORD_KEY, fieldApiName: "Amount" };
+
+			// Simulate one multi-cell command touching both records at once —
+			// setCellValue only ever makes single-field commands, so build the
+			// mixed command directly via applyCommand, mirroring how a paste
+			// across multiple rows would produce one command with many entries.
+			useDraftStore.getState().applyCommand({
+				id: "mixed-command",
+				label: "Paste",
+				before: [
+					{ key, value: 1000 },
+					{ key: otherKey, value: null },
+				],
+				after: [
+					{ key, value: 5000 },
+					{ key: otherKey, value: 9000 },
+				],
+			});
+
+			useDraftStore.getState().discardRecordHistory(RECORD.key);
+
+			// The command survives (the other record's entry is still on it),
+			// but undoing it now only restores the other record — the target
+			// record's draft is untouched by the undo.
+			useDraftStore.getState().undo();
+			expect(useDraftStore.getState().getCellValue(otherKey).isDirty).toBe(false);
+			expect(useDraftStore.getState().getCellValue(key).value).toBe(5000);
+			expect(useDraftStore.getState().canUndo()).toBe(false);
+		});
+
+		it("clears a redo entry for the given record too, not just the undo stack", () => {
+			const key = { objectApiName: "Opportunity", recordId: RECORD.key.recordId, fieldApiName: "Amount" };
+			useDraftStore.getState().setCellValue(key, 5000);
+			useDraftStore.getState().undo();
+			expect(useDraftStore.getState().canRedo()).toBe(true);
+
+			useDraftStore.getState().discardRecordHistory(RECORD.key);
+
+			expect(useDraftStore.getState().canRedo()).toBe(false);
+		});
+	});
 });

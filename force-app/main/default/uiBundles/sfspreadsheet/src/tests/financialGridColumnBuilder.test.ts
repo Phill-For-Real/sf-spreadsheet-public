@@ -15,6 +15,7 @@ import {
 	type TemplatesByStatementType,
 } from "../components/FinancialStatementGrid/financialGridColumnBuilder";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
+import { DETAIL_ITEM_OBJECT } from "../editing/detailItemSaveCoordinator";
 import {
 	BALANCE_SHEET_TEMPLATE,
 	BORROWING_BASE_CERTIFICATE_TEMPLATE,
@@ -995,6 +996,17 @@ describe("financialGridColumnBuilder: buildPeriodColumn with valueScale", () => 
 });
 
 describe("financialGridColumnBuilder: evaluateRowForPeriod with isDetailAggregated rows (itemized Rent Roll / HNW detail)", () => {
+	beforeEach(() => {
+		useDraftStore.setState({
+			records: new Map(),
+			fieldMetadata: new Map(),
+			drafts: new Map(),
+			rowStatus: new Map(),
+			undoStack: [],
+			redoStack: [],
+		});
+	});
+
 	function makeDetailItem(targetLineItemCode: string, amount: number, periodId = PERIOD.periodId): FinancialDetailItem {
 		return { detailItemId: `d-${targetLineItemCode}-${amount}`, periodId, detailType: "Rent_Roll_Tenant", targetLineItemCode, itemName: "Test Tenant", amount, detail1: null, detail2: null, detail3: null };
 	}
@@ -1044,5 +1056,28 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with isDetailAggregat
 		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
 		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE);
 		expect(result).toBe(0);
+	});
+
+	it("a live (unsaved) draft on a detail item's Amount__c wins over its loaded amount — same draft-over-baseline precedence as every ordinary cell", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const tenantA = makeDetailItem("REV_GPR", 960_000);
+		const tenantB = makeDetailItem("REV_GPR", 720_000);
+		const detailItemsByPeriod = { [PERIOD.periodId]: [tenantA, tenantB] };
+
+		useDraftStore.getState().setCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: tenantA.detailItemId, fieldApiName: "Amount__c" }, 1_100_000);
+
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		// tenantA's live draft (1,100,000) replaces its loaded amount (960,000); tenantB is unaffected.
+		expect(result).toBe(1_100_000 + 720_000);
+	});
+
+	it("an item with no draft still contributes its loaded amount — regression guard for every already-passing case above", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const detailItemsByPeriod = { [PERIOD.periodId]: [makeDetailItem("REV_GPR", 960_000), makeDetailItem("REV_GPR", 720_000)] };
+
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		expect(result).toBe(1_680_000);
 	});
 });

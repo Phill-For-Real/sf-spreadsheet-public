@@ -75658,6 +75658,17 @@ export type Financial_Detail_Item__CCreateRepresentation = {
   Target_Line_Item_Code__c?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type Financial_Detail_Item__CUpdateRepresentation = {
+  Amount__c?: InputMaybe<Scalars['Currency']['input']>;
+  CurrencyIsoCode?: InputMaybe<Scalars['Picklist']['input']>;
+  Detail_1__c?: InputMaybe<Scalars['String']['input']>;
+  Detail_2__c?: InputMaybe<Scalars['String']['input']>;
+  Detail_3__c?: InputMaybe<Scalars['String']['input']>;
+  Detail_Type__c?: InputMaybe<Scalars['Picklist']['input']>;
+  Item_Name__c?: InputMaybe<Scalars['String']['input']>;
+  Target_Line_Item_Code__c?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type Financial_Detail_Item__C_Filter = {
   Amount__c?: InputMaybe<CurrencyOperators>;
   CreatedBy?: InputMaybe<User_Filter>;
@@ -206579,6 +206590,14 @@ export type UpdateAssumptionsMutationVariables = Exact<{
 
 
 export type UpdateAssumptionsMutation = { uiapi: { Financial_Assumption__cUpdate?: { Record?: { Id: string, Financial_Spread__c?: { value?: string | null } | null, Revenue_Growth_Percent__c?: { value?: number | null } | null, COGS_Percent_Of_Revenue__c?: { value?: number | null } | null, OpEx_Growth_Percent__c?: { value?: number | null } | null } | null } | null } };
+
+export type UpdateDetailItemMutationVariables = Exact<{
+  id: Scalars['IdOrRef']['input'];
+  input: Financial_Detail_Item__CUpdateRepresentation;
+}>;
+
+
+export type UpdateDetailItemMutation = { uiapi: { Financial_Detail_Item__cUpdate?: { Record?: { Id: string, Financial_Period__c?: { value?: string | null } | null, Detail_Type__c?: { value?: string | null } | null, Target_Line_Item_Code__c?: { value?: string | null } | null, Item_Name__c?: { value?: string | null } | null, Amount__c?: { value?: number | null } | null, Detail_1__c?: { value?: string | null } | null, Detail_2__c?: { value?: string | null } | null, Detail_3__c?: { value?: string | null } | null } | null } | null } };
 
 export type GetLeadsByIdsQueryVariables = Exact<{
   ids?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;

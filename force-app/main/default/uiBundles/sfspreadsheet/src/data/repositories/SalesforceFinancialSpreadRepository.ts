@@ -18,6 +18,7 @@ import type {
 	SpreadSummary,
 	SubjectDetails,
 	SubjectRef,
+	UpdateDetailItemInput,
 } from "../../types/financialSpread";
 import { getApplicableStatementTypes, getLineItemTemplate } from "../metadata/financialLineItemService";
 import {
@@ -55,6 +56,7 @@ import GET_LOCATION_BY_ID from "../graphql/financialSpread/getLocationById.graph
 import GET_ASSET_BY_ID from "../graphql/financialSpread/getAssetById.graphql?raw";
 import GET_DETAIL_ITEMS_FOR_PERIODS from "../graphql/financialSpread/getDetailItemsForPeriods.graphql?raw";
 import CREATE_DETAIL_ITEM from "../graphql/financialSpread/createDetailItem.graphql?raw";
+import UPDATE_DETAIL_ITEM from "../graphql/financialSpread/updateDetailItem.graphql?raw";
 import DELETE_DETAIL_ITEM from "../graphql/financialSpread/deleteDetailItem.graphql?raw";
 
 /** Max line-value mutations per GraphQL request, and max concurrent in-flight batch requests — same rationale and same values as SalesforceRecordRepository's bulk update. */
@@ -678,6 +680,28 @@ export class SalesforceFinancialSpreadRepository implements FinancialSpreadRepos
 		}
 
 		return mapDetailItemNode(response.data.uiapi.Financial_Detail_Item__cCreate.Record);
+	}
+
+	async updateDetailItem(detailItemId: string, input: UpdateDetailItemInput): Promise<FinancialDetailItem> {
+		const sdk = await createDataSDK();
+
+		const mutationInput: Record<string, unknown> = {};
+		if (input.itemName !== undefined) mutationInput.Item_Name__c = input.itemName;
+		if (input.amount !== undefined) mutationInput.Amount__c = input.amount;
+		if (input.detail1 !== undefined) mutationInput.Detail_1__c = input.detail1;
+		if (input.detail2 !== undefined) mutationInput.Detail_2__c = input.detail2;
+		if (input.detail3 !== undefined) mutationInput.Detail_3__c = input.detail3;
+
+		const response = await sdk.graphql?.<{ uiapi: { Financial_Detail_Item__cUpdate: { Record: DetailItemNode } } }>(
+			UPDATE_DETAIL_ITEM,
+			{ id: detailItemId, input: mutationInput },
+		);
+		if (!response) throw new Error("Salesforce GraphQL is unavailable in this runtime surface.");
+		if (response.errors?.length) {
+			throw new Error(`Failed to update detail item: ${response.errors.map((e) => e.message).join("; ")}`);
+		}
+
+		return mapDetailItemNode(response.data.uiapi.Financial_Detail_Item__cUpdate.Record);
 	}
 
 	async deleteDetailItem(detailItemId: string): Promise<void> {

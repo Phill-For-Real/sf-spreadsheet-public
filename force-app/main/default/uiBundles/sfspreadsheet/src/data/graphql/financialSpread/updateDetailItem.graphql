@@ -1,0 +1,33 @@
+mutation UpdateDetailItem($id: IdOrRef!, $input: Financial_Detail_Item__cUpdateRepresentation!) {
+	uiapi {
+		Financial_Detail_Item__cUpdate(input: { Financial_Detail_Item__c: $input, Id: $id }) {
+			Record {
+				Id
+				Financial_Period__c {
+					value
+				}
+				Detail_Type__c {
+					value
+				}
+				Target_Line_Item_Code__c {
+					value
+				}
+				Item_Name__c {
+					value
+				}
+				Amount__c {
+					value
+				}
+				Detail_1__c {
+					value
+				}
+				Detail_2__c {
+					value
+				}
+				Detail_3__c {
+					value
+				}
+			}
+		}
+	}
+}

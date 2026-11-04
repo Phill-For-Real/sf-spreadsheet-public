@@ -3,6 +3,7 @@ import type { CustomCellRendererProps } from "ag-grid-react";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import type { FinancialDetailItem, LineItemTemplateRow, Period } from "../../types/financialSpread";
 import { useDraftStore } from "../../editing/draftStore";
+import { DETAIL_ITEM_OBJECT } from "../../editing/detailItemSaveCoordinator";
 import { evaluateFormula } from "../../editing/formulaEvaluator";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../../editing/financialSaveCoordinator";
 import { isProjectionDriven } from "../../editing/projectionEngine";
@@ -247,6 +248,15 @@ class LazySiblingValues extends Map<string, number | null> {
  * (never `null`) when there are no matching detail items, same as any other
  * calculated row with nothing entered yet — see `getRowValueForPeriod`'s own
  * "missing means 0, not blank" convention.
+ *
+ * Each item's live (unsaved) `Amount__c` draft, if any, takes precedence
+ * over its loaded `item.amount` — the same draft-over-baseline precedence
+ * `getRowValueForPeriod` already applies to every ordinary cell in this
+ * grid. Without this, editing an existing tenant's rent or an existing
+ * holding's value in `DetailItemList`'s grid would only move this
+ * aggregate total once that edit's autosave round-trip completed, instead
+ * of instantly as the user types — inconsistent with how every other
+ * number in this grid behaves pre-save.
  */
 export function evaluateRowForPeriod(
 	row: FinancialGridRowData,
@@ -259,7 +269,13 @@ export function evaluateRowForPeriod(
 ): number | null {
 	if (row.isDetailAggregated) {
 		const items = detailItemsByPeriod[period.periodId] ?? [];
-		return items.filter((item) => item.targetLineItemCode === row.code).reduce((sum, item) => sum + item.amount, 0);
+		return items
+			.filter((item) => item.targetLineItemCode === row.code)
+			.reduce((sum, item) => {
+				const cell = useDraftStore.getState().getCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: item.detailItemId, fieldApiName: "Amount__c" });
+				const amount = cell.isDirty ? Number(cell.value) || 0 : item.amount;
+				return sum + amount;
+			}, 0);
 	}
 	if (!row.formula) return null;
 	const visitKey = `${row.statementType}:${row.code}`;
