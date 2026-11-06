@@ -65,7 +65,10 @@ function DeleteCellRenderer(props: CustomCellRendererProps<SpreadsheetRowData> &
 }
 
 interface DetailItemListProps {
-	periodId: string;
+	/** The period a brand-new (not-yet-created) row saves against -- typically the latest/current period, since items from ALL periods are now shown together in one combined table. */
+	targetPeriodId: string;
+	/** Resolves a period id to its display label (e.g. "FY2026") for the read-only Year column. */
+	getPeriodLabel: (periodId: string) => string;
 	detailType: DetailType;
 	targetLineItemCode: string;
 	items: FinancialDetailItem[];
@@ -86,11 +89,14 @@ interface DetailItemListProps {
 }
 
 /**
- * Itemized add/edit/delete grid for one period's Rent Roll tenants or HNW
- * holdings — the UI counterpart to `LineItemTemplateRow.isDetailAggregated`
- * (see financialGridColumnBuilder.tsx's `evaluateRowForPeriod`): the
- * aggregate summary row (e.g. REV_GPR) is read-only in the main grid and can
- * only be changed by adding/editing/removing rows here.
+ * Itemized add/edit/delete grid for a spread's Rent Roll tenants or HNW
+ * holdings, combined across every period into one table (with a read-only
+ * "Year" column identifying which period each row belongs to) rather than
+ * one table per period — the UI counterpart to
+ * `LineItemTemplateRow.isDetailAggregated` (see financialGridColumnBuilder.tsx's
+ * `evaluateRowForPeriod`): the aggregate summary row (e.g. REV_GPR) is
+ * read-only in the main grid and can only be changed by adding/editing/
+ * removing rows here, for whichever period each row belongs to.
  *
  * Reuses `SpreadsheetGrid` directly rather than a bespoke grid component —
  * `Financial_Detail_Item__c` rows fit its `{objectApiName, recordId}` row
@@ -117,7 +123,7 @@ interface DetailItemListProps {
  * safe-to-type-into blank row id, and it's never one with a request
  * in flight against it.
  */
-export function DetailItemList({ periodId, detailType, targetLineItemCode, items, onDelete, onItemsSaved }: DetailItemListProps) {
+export function DetailItemList({ targetPeriodId, getPeriodLabel, detailType, targetLineItemCode, items, onDelete, onItemsSaved }: DetailItemListProps) {
 	const repository = useMemo(() => getFinancialSpreadRepository(), []);
 	const fieldMetadata = FIELD_METADATA_BY_DETAIL_TYPE[detailType];
 	const itemNoun = ITEM_NOUN_BY_DETAIL_TYPE[detailType];
@@ -216,7 +222,7 @@ export function DetailItemList({ periodId, detailType, targetLineItemCode, items
 			setSyntheticId(crypto.randomUUID());
 		}
 
-		const outcome = await saveDetailItemChanges(repository, periodId, plan);
+		const outcome = await saveDetailItemChanges(repository, targetPeriodId, plan);
 		const saved = [...outcome.updated, ...(outcome.created ? [outcome.created] : [])];
 		if (saved.length > 0) {
 			// Both an Update and a Create must be reported upward: the parent's
@@ -231,12 +237,23 @@ export function DetailItemList({ periodId, detailType, targetLineItemCode, items
 		}
 
 		return { successes: saved, failures: outcome.failures };
-	}, [detailType, targetLineItemCode, realItemIds, periodId, repository, onItemsSaved]);
+	}, [detailType, targetLineItemCode, realItemIds, targetPeriodId, repository, onItemsSaved]);
 
 	const { status, message } = useAutosave({ draftCount: ownedDraftCount, save });
 
 	const extraColumns: ColDef<SpreadsheetRowData>[] = useMemo(
 		() => [
+			{
+				colId: "__period",
+				headerName: "Year",
+				editable: false,
+				sortable: true,
+				filter: false,
+				resizable: false,
+				width: 90,
+				valueGetter: (params) => items.find((i) => i.detailItemId === params.data?.recordId)?.periodId ?? "",
+				valueFormatter: (params) => (params.value ? getPeriodLabel(params.value as string) : ""),
+			},
 			{
 				colId: "__delete",
 				headerName: "",
@@ -249,7 +266,7 @@ export function DetailItemList({ periodId, detailType, targetLineItemCode, items
 				cellRendererParams: { syntheticId, onDelete },
 			},
 		],
-		[syntheticId, onDelete],
+		[items, getPeriodLabel, syntheticId, onDelete],
 	);
 
 	return (

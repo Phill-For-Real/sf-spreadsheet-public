@@ -36,7 +36,7 @@ describe("DetailItemList", () => {
 		const items = [tenant("a3Z001", "Acme Retail LLC", 120_000)];
 
 		render(
-			<DetailItemList periodId="period-1" detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
+			<DetailItemList targetPeriodId="period-1" getPeriodLabel={() => "FY2026"} detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
 		);
 
 		expect(screen.getByText(/Tenants \(1\)/)).toBeInTheDocument();
@@ -46,7 +46,7 @@ describe("DetailItemList", () => {
 	it("renders without crashing for HNW_Holding with no items yet", () => {
 		resetStore();
 
-		render(<DetailItemList periodId="period-1" detailType="HNW_Holding" targetLineItemCode="PFS_REAL_ESTATE" items={[]} onDelete={vi.fn()} onItemsSaved={vi.fn()} />);
+		render(<DetailItemList targetPeriodId="period-1" getPeriodLabel={() => "FY2026"} detailType="HNW_Holding" targetLineItemCode="PFS_REAL_ESTATE" items={[]} onDelete={vi.fn()} onItemsSaved={vi.fn()} />);
 
 		expect(screen.getByText(/Holdings \(0\)/)).toBeInTheDocument();
 	});
@@ -56,7 +56,7 @@ describe("DetailItemList", () => {
 		const items = [tenant("a3Z001", "Tenant A", 100_000), tenant("a3Z002", "Tenant B", 200_000)];
 
 		render(
-			<DetailItemList periodId="period-1" detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
+			<DetailItemList targetPeriodId="period-1" getPeriodLabel={() => "FY2026"} detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
 		);
 
 		expect(screen.getByText(/Total: \$300,000/)).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("DetailItemList", () => {
 		const items = [tenant("a3Z001", "Acme Retail LLC", 120_000)];
 
 		render(
-			<DetailItemList periodId="period-1" detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
+			<DetailItemList targetPeriodId="period-1" getPeriodLabel={() => "FY2026"} detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
 		);
 
 		const nameCell = useDraftStore.getState().getCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: "a3Z001", fieldApiName: "Item_Name__c" });
@@ -81,7 +81,7 @@ describe("DetailItemList", () => {
 		const items = [tenant("a3Z001", "Acme Retail LLC", 120_000)];
 
 		const { rerender } = render(
-			<DetailItemList periodId="period-1" detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
+			<DetailItemList targetPeriodId="period-1" getPeriodLabel={() => "FY2026"} detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={items} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
 		);
 
 		// Simulate what saveDetailItemChanges' applySuccessfulUpdate does on a
@@ -102,7 +102,7 @@ describe("DetailItemList", () => {
 		// underlying data actually changed. This must NOT re-seed the stale
 		// 120_000 back over the already-advanced 175_000.
 		rerender(
-			<DetailItemList periodId="period-1" detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={[...items]} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
+			<DetailItemList targetPeriodId="period-1" getPeriodLabel={() => "FY2026"} detailType="Rent_Roll_Tenant" targetLineItemCode="REV_GPR" items={[...items]} onDelete={vi.fn()} onItemsSaved={vi.fn()} />,
 		);
 
 		const amountCell = useDraftStore.getState().getCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: "a3Z001", fieldApiName: "Amount__c" });

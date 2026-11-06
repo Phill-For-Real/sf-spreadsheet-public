@@ -65,6 +65,26 @@ function buildFieldMetadataForTemplates(templates: LineItemTemplateRow[]): Field
 }
 
 /**
+ * KeyRatios has 7 rows total but only a subset applies to any given
+ * category: DSCR/CURRENT_RATIO/DEBT_TO_EQUITY reference IS./BS. codes
+ * (Business only); CRE_DSCR/DEBT_YIELD/CAP_RATE/OER reference CRENOI. codes
+ * (CRE_NOI only). Without this filter every row renders for every category,
+ * most of them resolving to a nonsensical 0.00x/0.0% since their
+ * cross-statement references are never loaded for that category.
+ */
+const KEY_RATIOS_CODES_BY_CATEGORY: Record<string, string[]> = {
+	Business: ["DSCR", "CURRENT_RATIO", "DEBT_TO_EQUITY"],
+	CRE_NOI: ["CRE_DSCR", "DEBT_YIELD", "CAP_RATE", "OER"],
+};
+
+function filterKeyRatiosRowsByCategory(rows: LineItemTemplateRow[], category: string): LineItemTemplateRow[] {
+	const allowedCodes = KEY_RATIOS_CODES_BY_CATEGORY[category];
+	if (!allowedCodes) return rows;
+	const allowedSet = new Set(allowedCodes);
+	return rows.filter((row) => allowedSet.has(row.code));
+}
+
+/**
  * Loads one Financial_Spread__c's periods, line values, and the statement
  * templates applicable to its subject (via Spread_Subject_Mapping__mdt —
  * never hardcoded), then renders one FinancialStatementGrid per applicable
@@ -85,6 +105,7 @@ export default function FinancialStatementWorkbench() {
 	const [detailItems, setDetailItems] = useState<FinancialDetailItem[]>([]);
 	const [periods, setPeriods] = useState<Period[]>([]);
 	const [templatesByStatementType, setTemplatesByStatementType] = useState<Record<string, LineItemTemplateRow[]>>({});
+	const [renderableStatementTypes, setRenderableStatementTypes] = useState<string[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [newPeriodOpen, setNewPeriodOpen] = useState(false);
@@ -221,9 +242,29 @@ export default function FinancialStatementWorkbench() {
 				setLinkedAsset(asset);
 
 				const applicableStatementTypes = narrowStatementTypesByCategory(statementTypes, subjectObjectApiName, spread.statementCategory);
+				setRenderableStatementTypes(applicableStatementTypes);
+
+				// BalanceSheet's row DEFINITIONS must be fetched for CRE_NOI spreads
+				// even though no Balance Sheet grid renders for a Location subject --
+				// the CRE-specific Key Ratios (CRE_DSCR, DEBT_YIELD, CAP_RATE)
+				// cross-reference BS.LT_DEBT/BS.FIXED_ASSETS, and
+				// resolveCrossStatement in financialGridColumnBuilder.tsx can only
+				// resolve those references if BalanceSheet's template rows are
+				// present in templatesByStatementType -- it does not matter whether
+				// a value exists in the database if the row definition was never
+				// fetched into this map. This statement type is intentionally
+				// excluded from renderableStatementTypes above, so no Balance Sheet
+				// grid appears on screen for a CRE_NOI spread.
+				const crossStatementDependenciesByCategory: Record<string, string[]> = {
+					CRE_NOI: ["BalanceSheet"],
+				};
+				const extraStatementTypes = crossStatementDependenciesByCategory[spread.statementCategory] ?? [];
+				const statementTypesToFetch = [...new Set([...applicableStatementTypes, ...extraStatementTypes])];
+
 				const templates: Record<string, LineItemTemplateRow[]> = {};
-				for (const statementType of applicableStatementTypes) {
-					templates[statementType] = await repository.getLineItemTemplate(statementType);
+				for (const statementType of statementTypesToFetch) {
+					const rows = await repository.getLineItemTemplate(statementType);
+					templates[statementType] = statementType === "KeyRatios" ? filterKeyRatiosRowsByCategory(rows, spread.statementCategory) : rows;
 				}
 				setTemplatesByStatementType(templates);
 
@@ -277,6 +318,17 @@ export default function FinancialStatementWorkbench() {
 		}
 		return byPeriod;
 	}, [detailItems]);
+
+	/** The latest (highest-sequence) period in the currently-selected scenario -- where a brand-new detail-item row (holding/tenant) saves by default, since DetailItemList now shows all periods' items together in one combined table rather than one table per period. */
+	const latestPeriodId = useMemo(() => {
+		if (filteredPeriods.length === 0) return "";
+		return filteredPeriods.reduce((latest, p) => (p.sequence > latest.sequence ? p : latest)).periodId;
+	}, [filteredPeriods]);
+
+	const getPeriodLabel = useCallback(
+		(periodId: string) => filteredPeriods.find((p) => p.periodId === periodId)?.label ?? "",
+		[filteredPeriods],
+	);
 
 	/**
 	 * Upserts every detail item DetailItemList's own autosave just saved —
@@ -605,69 +657,67 @@ export default function FinancialStatementWorkbench() {
 			)}
 
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
-				{Object.entries(templatesByStatementType).map(([statementType, templateRows]) => (
-					<div key={statementType} className="space-y-3">
-						<FinancialStatementGrid
-							statementType={statementType}
-							templateRows={templateRows}
-							periods={filteredPeriods}
-							loading={loading}
-							templatesByStatementType={templatesByStatementType}
-							readOnly={isConsolidatedParent}
-							isVerticalAnalysis={isVerticalAnalysis}
-							isVariance={isVariance}
-							valueScale={valueScale}
-							onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
-							detailItemsByPeriod={detailItemsByPeriod}
-						/>
-						{!isConsolidatedParent && statementType === "CRE_NOI_Statement" && (
-							<div className="space-y-3 px-1">
-								{filteredPeriods.map((period) => (
-									<div key={period.periodId}>
-										<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Rent Roll</div>
+				{renderableStatementTypes.map((statementType) => {
+					const templateRows = templatesByStatementType[statementType];
+					if (!templateRows) return null;
+					return (
+						<div key={statementType} className="space-y-3">
+							<FinancialStatementGrid
+								statementType={statementType}
+								templateRows={templateRows}
+								periods={filteredPeriods}
+								loading={loading}
+								templatesByStatementType={templatesByStatementType}
+								readOnly={isConsolidatedParent}
+								isVerticalAnalysis={isVerticalAnalysis}
+								isVariance={isVariance}
+								valueScale={valueScale}
+								onDeletePeriod={isConsolidatedParent ? undefined : handleDeletePeriod}
+								detailItemsByPeriod={detailItemsByPeriod}
+							/>
+							{!isConsolidatedParent && statementType === "CRE_NOI_Statement" && (
+								<div className="space-y-3 px-1">
+									<div className="pb-1 text-xs font-medium text-gray-600">Rent Roll</div>
+									<DetailItemList
+										targetPeriodId={latestPeriodId}
+										getPeriodLabel={getPeriodLabel}
+										detailType="Rent_Roll_Tenant"
+										targetLineItemCode="REV_GPR"
+										items={detailItems.filter((item) => item.targetLineItemCode === "REV_GPR")}
+										onItemsSaved={handleDetailItemsSaved}
+										onDelete={handleDeleteDetailItem}
+									/>
+								</div>
+							)}
+							{!isConsolidatedParent && statementType === "PersonalFinancialStatement" && (
+								<div className="space-y-3 px-1">
+									<div className="space-y-2">
+										<div className="pb-1 text-xs font-medium text-gray-600">Real Estate Holdings</div>
 										<DetailItemList
-											periodId={period.periodId}
-											detailType="Rent_Roll_Tenant"
-											targetLineItemCode="REV_GPR"
-											items={detailItemsByPeriod[period.periodId] ?? []}
+											targetPeriodId={latestPeriodId}
+											getPeriodLabel={getPeriodLabel}
+											detailType="HNW_Holding"
+											targetLineItemCode="PFS_REAL_ESTATE"
+											items={detailItems.filter((item) => item.targetLineItemCode === "PFS_REAL_ESTATE")}
+											onItemsSaved={handleDetailItemsSaved}
+											onDelete={handleDeleteDetailItem}
+										/>
+										<div className="pb-1 text-xs font-medium text-gray-600">Investment Holdings</div>
+										<DetailItemList
+											targetPeriodId={latestPeriodId}
+											getPeriodLabel={getPeriodLabel}
+											detailType="HNW_Holding"
+											targetLineItemCode="PFS_INVESTMENTS"
+											items={detailItems.filter((item) => item.targetLineItemCode === "PFS_INVESTMENTS")}
 											onItemsSaved={handleDetailItemsSaved}
 											onDelete={handleDeleteDetailItem}
 										/>
 									</div>
-								))}
-							</div>
-						)}
-						{!isConsolidatedParent && statementType === "PersonalFinancialStatement" && (
-							<div className="space-y-3 px-1">
-								{filteredPeriods.map((period) => {
-									const itemsForPeriod = detailItemsByPeriod[period.periodId] ?? [];
-									return (
-										<div key={period.periodId} className="space-y-2">
-											<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Real Estate Holdings</div>
-											<DetailItemList
-												periodId={period.periodId}
-												detailType="HNW_Holding"
-												targetLineItemCode="PFS_REAL_ESTATE"
-												items={itemsForPeriod.filter((item) => item.targetLineItemCode === "PFS_REAL_ESTATE")}
-												onItemsSaved={handleDetailItemsSaved}
-												onDelete={handleDeleteDetailItem}
-											/>
-											<div className="pb-1 text-xs font-medium text-gray-600">{period.label} — Investment Holdings</div>
-											<DetailItemList
-												periodId={period.periodId}
-												detailType="HNW_Holding"
-												targetLineItemCode="PFS_INVESTMENTS"
-												items={itemsForPeriod.filter((item) => item.targetLineItemCode === "PFS_INVESTMENTS")}
-												onItemsSaved={handleDetailItemsSaved}
-												onDelete={handleDeleteDetailItem}
-											/>
-										</div>
-									);
-								})}
-							</div>
-						)}
-					</div>
-				))}
+								</div>
+							)}
+						</div>
+					);
+				})}
 			</div>
 
 			<StatusBar

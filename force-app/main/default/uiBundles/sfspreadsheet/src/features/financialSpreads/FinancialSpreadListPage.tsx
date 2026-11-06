@@ -30,6 +30,15 @@ type SubjectKind = "Account" | "Contact" | "Location";
 /** Category options for each subject kind. */
 type SpreadCategory = "Business" | "Guarantor" | "Leveraged_Buyout" | "Asset_Based_Lending" | "CRE_NOI" | "CRE_Construction_Drawdown";
 
+const CATEGORY_DISPLAY_LABEL: Record<SpreadCategory, string> = {
+	Business: "Business",
+	Guarantor: "Guarantor",
+	Leveraged_Buyout: "Leveraged Buyout",
+	Asset_Based_Lending: "Asset-Based Lending",
+	CRE_NOI: "CRE Rent Roll / NOI",
+	CRE_Construction_Drawdown: "CRE Construction Drawdown",
+};
+
 /** Which categories are valid for each subject kind, and in what order they're offered — also doubles as validation for a category arriving via a deep-link query param. */
 const CATEGORIES_BY_SUBJECT_KIND: Record<SubjectKind, SpreadCategory[]> = {
 	Account: ["Business", "Leveraged_Buyout", "Asset_Based_Lending"],
@@ -292,6 +301,12 @@ export default function FinancialSpreadListPage() {
 			{mockMode && <MockModeBanner />}
 			<div className="mx-auto w-full max-w-3xl px-4 py-6">
 				<h1 className="mb-4 text-xl font-semibold text-gray-900">Financial Spreading</h1>
+				{categoryFromDeepLink && (
+					<div className="mb-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-800">
+						Starting a new <strong>{CATEGORY_DISPLAY_LABEL[categoryFromDeepLink]}</strong> spread — search below for the{" "}
+						{subjectKind === "Account" ? "business" : subjectKind === "Contact" ? "guarantor" : "property"}.
+					</div>
+				)}
 
 				<Card>
 					<CardHeader>

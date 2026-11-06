@@ -1,6 +1,24 @@
 import type { DetailType, FinancialAssumptions, FinancialDetailItem, Period, LineValue, PeriodType, Scenario, SpreadStatus, SpreadSummary } from "../../types/financialSpread";
 import { subjectFromSpreadFields } from "../financialSpread/subjectFieldResolver";
 
+/**
+ * Salesforce's UI API GraphQL response HTML-entity-encodes special
+ * characters (confirmed: a Text field containing a literal "&" comes back
+ * as "&amp;" in the GraphQL response's own `value`, not just `displayValue`)
+ * even for plain Text fields with no rich-text formatting involved. None of
+ * this app's rendering ever double-escapes (React's JSX text interpolation
+ * is already safe), so without this decode step the raw entity text renders
+ * literally on screen instead of the character it represents.
+ */
+function decodeHtmlEntities(value: string): string {
+	return value
+		.replace(/&amp;/g, "&")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'");
+}
+
 interface GraphQLFieldValue<T = unknown> {
 	value?: T | null;
 }
@@ -24,7 +42,7 @@ export function mapSpreadNode(node: SpreadNode): SpreadSummary {
 		relatedOpportunityId: node.Related_Opportunity__c?.value ?? undefined,
 		statementCategory: node.Statement_Category__c?.value ?? "",
 		status: (node.Status__c?.value as SpreadStatus | undefined) ?? "Draft",
-		label: node.Spread_Label__c?.value ?? "",
+		label: node.Spread_Label__c?.value ? decodeHtmlEntities(node.Spread_Label__c.value) : "",
 		parentSpreadId: node.Parent_Spread__c?.value ?? undefined,
 		isConsolidated: node.Is_Consolidated__c?.value ?? false,
 	};
@@ -44,7 +62,7 @@ export function mapPeriodNode(node: PeriodNode): Period {
 	return {
 		periodId: node.Id,
 		spreadId: node.Financial_Spread__c?.value ?? "",
-		label: node.Period_Label__c?.value ?? "",
+		label: node.Period_Label__c?.value ? decodeHtmlEntities(node.Period_Label__c.value) : "",
 		endDate: node.Period_End_Date__c?.value ?? "",
 		periodType: (node.Period_Type__c?.value as PeriodType | undefined) ?? "Historical",
 		sequence: node.Sequence__c?.value ?? 0,
@@ -104,10 +122,10 @@ export function mapDetailItemNode(node: DetailItemNode): FinancialDetailItem {
 		periodId: node.Financial_Period__c?.value ?? "",
 		detailType: (node.Detail_Type__c?.value as DetailType | undefined) ?? "Rent_Roll_Tenant",
 		targetLineItemCode: node.Target_Line_Item_Code__c?.value ?? "",
-		itemName: node.Item_Name__c?.value ?? "",
+		itemName: node.Item_Name__c?.value ? decodeHtmlEntities(node.Item_Name__c.value) : "",
 		amount: node.Amount__c?.value ?? 0,
-		detail1: node.Detail_1__c?.value ?? null,
-		detail2: node.Detail_2__c?.value ?? null,
-		detail3: node.Detail_3__c?.value ?? null,
+		detail1: node.Detail_1__c?.value ? decodeHtmlEntities(node.Detail_1__c.value) : null,
+		detail2: node.Detail_2__c?.value ? decodeHtmlEntities(node.Detail_2__c.value) : null,
+		detail3: node.Detail_3__c?.value ? decodeHtmlEntities(node.Detail_3__c.value) : null,
 	};
 }
