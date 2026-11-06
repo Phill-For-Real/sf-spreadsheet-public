@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ReportType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <baseObject>Financial_Spread__c</baseObject>
+    <category>other</category>
+    <deployed>true</deployed>
+    <description>CRE_NOI-category Financial Spreads (CRE NOI Statement, Key Ratios) with every period and line value. Line_Item_Code__c/Value__c is a generic code/value pair -- filter to specific codes (e.g. NOI, CAP_RATE, DEBT_YIELD, CRE_DSCR, OER, NCF) to see a given figure across spreads. REV_GPR is NOT in the line values (it's detail-aggregated from the Tenants section) -- use "Financial Spread: CRE Rent Roll Tenants" for itemized tenant rent.</description>
+    <join>
+        <outerJoin>false</outerJoin>
+        <relationship>Financial_Periods__r</relationship>
+        <join>
+            <outerJoin>false</outerJoin>
+            <relationship>Financial_Line_Values__r</relationship>
+        </join>
+    </join>
+    <label>Financial Spread: CRE NOI Ratios and Values</label>
+    <sections>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <field>Spread_Label__c</field>
+            <table>Financial_Spread__c</table>
+        </columns>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <field>Status__c</field>
+            <table>Financial_Spread__c</table>
+        </columns>
+        <columns>
+            <checkedByDefault>false</checkedByDefault>
+            <field>Location__c</field>
+            <table>Financial_Spread__c</table>
+        </columns>
+        <columns>
+            <checkedByDefault>false</checkedByDefault>
+            <field>CreatedDate</field>
+            <table>Financial_Spread__c</table>
+        </columns>
+        <masterLabel>Financial Spreads</masterLabel>
+    </sections>
+    <sections>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <field>Period_Label__c</field>
+            <table>Financial_Spread__c.Financial_Periods__r</table>
+        </columns>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <field>Period_End_Date__c</field>
+            <table>Financial_Spread__c.Financial_Periods__r</table>
+        </columns>
+        <columns>
+            <checkedByDefault>false</checkedByDefault>
+            <field>Period_Type__c</field>
+            <table>Financial_Spread__c.Financial_Periods__r</table>
+        </columns>
+        <columns>
+            <checkedByDefault>false</checkedByDefault>
+            <field>Scenario__c</field>
+            <table>Financial_Spread__c.Financial_Periods__r</table>
+        </columns>
+        <masterLabel>Periods</masterLabel>
+    </sections>
+    <sections>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <field>Line_Item_Code__c</field>
+            <table>Financial_Spread__c.Financial_Periods__r.Financial_Line_Values__r</table>
+        </columns>
+        <columns>
+            <checkedByDefault>true</checkedByDefault>
+            <field>Value__c</field>
+            <table>Financial_Spread__c.Financial_Periods__r.Financial_Line_Values__r</table>
+        </columns>
+        <masterLabel>Line Values</masterLabel>
+    </sections>
+</ReportType>
