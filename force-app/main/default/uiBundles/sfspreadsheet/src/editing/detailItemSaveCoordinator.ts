@@ -38,6 +38,8 @@ export interface DetailItemSavePlan {
 	updates: DetailItemUpdatePlanEntry[];
 	/** Present only when the synthetic row's required fields are all filled in — see `isReadyToCreate`. */
 	create: DetailItemCreatePlanEntry | null;
+	/** The already-real sibling id the synthetic row's Item_Name__c collides with, if any — see `findDuplicateSiblingName`. When present, `create` is withheld even if `isReadyToCreate` would otherwise allow it, mirroring `financialSaveCoordinator.ts`'s `blockedCells` pattern for a different kind of pre-submit block. */
+	duplicateOfSiblingId: string | null;
 }
 
 /** Reads one field's current (draft-over-baseline) value for a detail item row. */
@@ -62,6 +64,32 @@ function isReadyToCreate(syntheticId: string): boolean {
 	}
 	const amount = Number(getFieldValue(syntheticId, "Amount__c"));
 	return !Number.isNaN(amount);
+}
+
+/**
+ * `Financial_Detail_Item__c` has no server-side uniqueness constraint on
+ * (Item_Name__c, Target_Line_Item_Code__c, Financial_Period__c) — confirmed,
+ * schema-inventory.md SC-012 — so nothing stops a duplicate tenant/holding
+ * row today. Client-side pre-submit guard: compares the synthetic row's own
+ * Item_Name__c (case-insensitive, trimmed) against every already-loaded
+ * sibling for the same target code — exactly the design
+ * docs/financial-spreading/concurrency-contract.md §8 specifies for this
+ * same gap (that design was written against this exact function; this is
+ * its first concrete implementation, not a second parallel mechanism).
+ * Returns the colliding sibling's id, or null if there is no collision.
+ */
+function findDuplicateSiblingName(syntheticId: string, realItemIds: readonly string[]): string | null {
+	const candidateName = getFieldValue(syntheticId, "Item_Name__c");
+	if (typeof candidateName !== "string") return null;
+	const normalizedCandidate = candidateName.trim().toLowerCase();
+	if (normalizedCandidate === "") return null;
+
+	for (const siblingId of realItemIds) {
+		const siblingName = getFieldValue(siblingId, "Item_Name__c");
+		if (typeof siblingName !== "string") continue;
+		if (siblingName.trim().toLowerCase() === normalizedCandidate) return siblingId;
+	}
+	return null;
 }
 
 /**
@@ -111,8 +139,10 @@ export function buildDetailItemSavePlan(
 		updates.push({ detailItemId, input });
 	}
 
+	const duplicateOfSiblingId = findDuplicateSiblingName(syntheticId, realItemIds);
+
 	let create: DetailItemCreatePlanEntry | null = null;
-	if (isReadyToCreate(syntheticId)) {
+	if (isReadyToCreate(syntheticId) && !duplicateOfSiblingId) {
 		create = {
 			syntheticId,
 			input: {
@@ -127,7 +157,7 @@ export function buildDetailItemSavePlan(
 		};
 	}
 
-	return { updates, create };
+	return { updates, create, duplicateOfSiblingId };
 }
 
 function nullableString(value: unknown): string | null {

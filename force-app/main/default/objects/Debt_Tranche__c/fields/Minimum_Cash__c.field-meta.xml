@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Minimum_Cash__c</fullName>
+    <description>NF-077. The spread-level minimum operating cash floor every tranche's sweep calculation must respect, stored once by convention on the Revolver row (or the lowest-priority tranche, if there is no Revolver) rather than duplicated per tranche. See docs/financial-spreading/lbo-loan-schedule-contract.md SS2 for why this is an imperfect-but-least-bad convention within this object's own scope.</description>
+    <label>Minimum Cash</label>
+    <type>Currency</type>
+    <precision>18</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

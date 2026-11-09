@@ -496,36 +496,38 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 		});
 	});
 
-	it("evaluates Debt-to-Equity (BS.TOTAL_LIABILITIES / BS.EQUITY) — a ratio referencing a CALCULATED subtotal (Total Liabilities) in another statement, not a plain line item", () => {
-		seedCell("AP", 120_000);
+	it("evaluates Debt-to-Equity (BS.LT_DEBT + BS.SHORT_TERM_DEBT + BS.CURRENT_LT_DEBT / BS.EQUITY) — a debt-only numerator (FS-01 fix), not Total Liabilities (which would also include trade payables/accruals)", () => {
 		seedCell("LT_DEBT", 230_000);
+		seedCell("SHORT_TERM_DEBT", 50_000);
+		seedCell("CURRENT_LT_DEBT", 70_000);
 		seedCell("EQUITY", 175_000);
 
 		const row = findRow("DEBT_TO_EQUITY", KEY_RATIOS_TEMPLATE);
 		const result = evaluateRowForPeriod(row, PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
 
-		// Total Liabilities = AP + LT_DEBT = 120,000 + 230,000 = 350,000
+		// Interest-bearing debt = LT_DEBT + SHORT_TERM_DEBT + CURRENT_LT_DEBT = 230,000 + 50,000 + 70,000 = 350,000
 		// Debt-to-Equity = 350,000 / 175,000 = 2
 		expect(result).toBe(2);
 	});
 
-	it("evaluates DSCR, mixing an Income Statement TOTAL (calculated) and a Balance Sheet plain line item across two different source statements", () => {
+	it("evaluates DSCR, mixing an Income Statement TOTAL (calculated) and a Balance Sheet Subtotal (period Debt Service) across two different source statements", () => {
 		seedCell("NET_REVENUE", 1_250_000);
 		seedCell("COGS", 700_000);
 		seedCell("OPEX", 320_000);
 		seedCell("DandA", 45_000);
-		seedCell("LT_DEBT", 230_000);
+		seedCell("CASH_INTEREST", 130_000);
+		seedCell("SCHEDULED_PRINCIPAL", 100_000);
 
 		const row = findRow("DSCR", KEY_RATIOS_TEMPLATE);
 		const result = evaluateRowForPeriod(row, PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
 
 		// Net Income = (1,250,000 - 700,000) - 320,000 - 45,000 = 185,000
+		// Debt Service = CASH_INTEREST + SCHEDULED_PRINCIPAL = 130,000 + 100,000 = 230,000
 		// DSCR = (185,000 + 45,000) / 230,000 = 1
 		expect(result).toBe(1);
 	});
 
 	it("returns null for Debt-to-Equity when Equity is zero, rather than NaN/Infinity (safe division)", () => {
-		seedCell("AP", 120_000);
 		seedCell("LT_DEBT", 230_000);
 		seedCell("EQUITY", 0);
 
@@ -535,20 +537,20 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 		expect(result).toBeNull();
 	});
 
-	it("resolves correctly across statements without a visiting-set leak — a prior cross-statement lookup of BS.TOTAL_LIABILITIES must not block a later, legitimate lookup of the same code (regression for the same class of bug as the Net Worth test above, now across statement boundaries)", () => {
+	it("resolves correctly across statements without a visiting-set leak — a prior cross-statement lookup of BS.LT_DEBT must not block a later, legitimate lookup of the same code (regression for the same class of bug as the Net Worth test above, now across statement boundaries)", () => {
 		seedCell("AP", 120_000);
 		seedCell("LT_DEBT", 230_000);
 		seedCell("EQUITY", 175_000);
 
-		// Evaluate Debt-to-Equity (resolves BS.TOTAL_LIABILITIES once) ...
+		// Evaluate Debt-to-Equity (resolves BS.LT_DEBT once, among other debt codes) ...
 		const debtToEquity = evaluateRowForPeriod(findRow("DEBT_TO_EQUITY", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES);
 		// ... then evaluate the Balance Sheet's own Total Liabilities + Equity total directly — a fresh
 		// evaluation call (fresh `visiting` set, matching how the grid invokes evaluateRowForPeriod per
-		// cell), which must still resolve TOTAL_LIABILITIES correctly rather than treating it as "visited".
+		// cell), which must still resolve LT_DEBT correctly rather than treating it as "visited".
 		const totalLiabEquity = evaluateRowForPeriod(findRow("TOTAL_LIAB_EQUITY", BALANCE_SHEET_TEMPLATE), PERIOD, BALANCE_SHEET_TEMPLATE, undefined, TEMPLATES);
 
-		expect(debtToEquity).toBe(2);
-		expect(totalLiabEquity).toBe(525_000); // (120,000 + 230,000) + 175,000
+		expect(debtToEquity).toBeCloseTo(230_000 / 175_000, 5);
+		expect(totalLiabEquity).toBe(525_000); // (120,000 + 230,000) + 175,000 — AP + LT_DEBT (only current liabilities seeded here) + Equity
 	});
 
 	it("treats an unrecognized statement prefix as an unresolvable (0-valued) reference rather than throwing", () => {
@@ -596,25 +598,32 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 		};
 	}
 
-	it("resolves CRE_DSCR/DEBT_YIELD (CRENOI.NOI / BS.LT_DEBT) through the real resolveCrossStatement wiring (regression: CRENOI was missing from STATEMENT_PREFIXES, so these rows could never resolve their CRE-side operand in a real org, not just in a test's own hand-rolled resolver)", () => {
+	it("resolves CRE_DSCR/DEBT_YIELD (CRENOI.NOI / CRENOI.PROPERTY_DEBT_SVC / CRENOI.SECURED_DEBT_BAL) through the real resolveCrossStatement wiring (FS-10 fix: no longer depends on BS.LT_DEBT, a Business-only field a Location subject never populates — see docs/financial-spreading/cre-noi-contract.md)", () => {
 		const detailItemsByPeriod = seedCreNoiInputs();
-		seedCell("LT_DEBT", 2_000_000);
+		// CRE_DSCR's denominator is the explicit, CRE-local PROPERTY_DEBT_SVC row, not BS.LT_DEBT.
+		// DEBT_YIELD's denominator is the explicit, CRE-local SECURED_DEBT_BAL row, not BS.LT_DEBT.
+		// Both are plain editable LineItem codes on CRE_NOI_Statement, resolved the
+		// same way every other same-statement sibling code is (seedCell keys purely
+		// by code, with no statement-type dimension — matching how the draft store
+		// itself is keyed).
+		seedCell("PROPERTY_DEBT_SVC", 2_000_000);
+		seedCell("SECURED_DEBT_BAL", 2_000_000);
 
 		const creDscr = evaluateRowForPeriod(findRow("CRE_DSCR", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES, [], detailItemsByPeriod);
 		const debtYield = evaluateRowForPeriod(findRow("DEBT_YIELD", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES, [], detailItemsByPeriod);
 
-		// NOI 840,000 / LT_DEBT 2,000,000 = 0.42
+		// NOI 840,000 / 2,000,000 = 0.42
 		expect(creDscr).toBeCloseTo(0.42, 2);
 		expect(debtYield).toBeCloseTo(0.42, 2);
 	});
 
-	it("resolves CAP_RATE (CRENOI.NOI / BS.FIXED_ASSETS) through the real resolveCrossStatement wiring", () => {
+	it("resolves CAP_RATE (CRENOI.NOI / CRENOI.PROPERTY_VALUE) through the real resolveCrossStatement wiring (FS-10 fix: no longer depends on BS.FIXED_ASSETS)", () => {
 		const detailItemsByPeriod = seedCreNoiInputs();
-		seedCell("FIXED_ASSETS", 15_000_000);
+		seedCell("PROPERTY_VALUE", 15_000_000);
 
 		const capRate = evaluateRowForPeriod(findRow("CAP_RATE", KEY_RATIOS_TEMPLATE), PERIOD, KEY_RATIOS_TEMPLATE, undefined, TEMPLATES, [], detailItemsByPeriod);
 
-		// NOI 840,000 / FIXED_ASSETS 15,000,000 = 0.056
+		// NOI 840,000 / PROPERTY_VALUE 15,000,000 = 0.056
 		expect(capRate).toBeCloseTo(0.056, 3);
 	});
 
@@ -650,7 +659,7 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with cross-statement 
 		expect(result).toBe(50_000);
 	});
 
-	it("still resolves a bare PREV_PERIOD(CODE) (no prefix) against this statement's own rows at the prior period — the composed-prefix fix must not regress the existing unprefixed usage (e.g. CRE_Construction_Drawdown's CUMUL_DRAW roll-forward)", () => {
+	it("still resolves a bare PREV_PERIOD(CODE) (no prefix) against this statement's own rows at the prior period — the composed-prefix fix must not regress the existing unprefixed roll-forward mechanism, exercised here with a hand-built fixture (CRE_Construction_Drawdown's live CUMUL_DRAW row no longer uses this shape as of the FS-16 fix — see constructionDrawdown.test.ts — but the underlying PREV_PERIOD(CODE) capability this test checks is still real engine behavior, used elsewhere)", () => {
 		seedCellForPeriod(PRIOR_PERIOD, "NET_DRAW", 603_000);
 		seedCellForPeriod(PERIOD, "NET_DRAW", 123_300);
 
@@ -1079,5 +1088,60 @@ describe("financialGridColumnBuilder: evaluateRowForPeriod with isDetailAggregat
 		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
 
 		expect(result).toBe(1_680_000);
+	});
+
+	// FS-22 fix (A10): a Vacant unit must contribute its MARKET rent (gross
+	// potential income), never its stale/meaningless Amount__c — see
+	// docs/financial-spreading/cre-noi-contract.md section 2.
+	it("a Vacant unit contributes marketRent, not amount, to REV_GPR", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const occupied = makeDetailItem("REV_GPR", 960_000);
+		const vacant: FinancialDetailItem = { ...makeDetailItem("REV_GPR", 500_000), occupancyStatus: "Vacant", marketRent: 720_000 };
+		const detailItemsByPeriod = { [PERIOD.periodId]: [occupied, vacant] };
+
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		// occupied's amount (960,000) + vacant's marketRent (720,000), NOT vacant's amount (500,000)
+		expect(result).toBe(960_000 + 720_000);
+	});
+
+	it("a Vacant unit with no marketRent set contributes 0, not its stale amount", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const vacant: FinancialDetailItem = { ...makeDetailItem("REV_GPR", 500_000), occupancyStatus: "Vacant", marketRent: null };
+		const detailItemsByPeriod = { [PERIOD.periodId]: [vacant] };
+
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		expect(result).toBe(0);
+	});
+
+	it("a live draft on a Vacant unit's Market_Rent__c wins over its loaded marketRent — same draft-over-baseline precedence, now field-aware", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const vacant: FinancialDetailItem = { ...makeDetailItem("REV_GPR", 500_000), occupancyStatus: "Vacant", marketRent: 720_000 };
+		const detailItemsByPeriod = { [PERIOD.periodId]: [vacant] };
+
+		useDraftStore.getState().setCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: vacant.detailItemId, fieldApiName: "Market_Rent__c" }, 800_000);
+		// A draft on the WRONG field (Amount__c) for a Vacant row must be ignored — proves the
+		// fix reads the live draft keyed by the correct field name, not just "any draft."
+		useDraftStore.getState().setCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: vacant.detailItemId, fieldApiName: "Amount__c" }, 999_999);
+
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		expect(result).toBe(800_000);
+	});
+
+	// FL-166 fix (A10): normalise every tenant to an annual basis before summing.
+	it("annualises Monthly and Quarterly rent before summing into REV_GPR — FL-166 fix", () => {
+		const revGprRow = findRow("REV_GPR", CRE_NOI_STATEMENT_TEMPLATE);
+		const monthly: FinancialDetailItem = { ...makeDetailItem("REV_GPR", 10_000), rentFrequency: "Monthly" };
+		const quarterly: FinancialDetailItem = { ...makeDetailItem("REV_GPR", 30_000), rentFrequency: "Quarterly" };
+		const annual: FinancialDetailItem = { ...makeDetailItem("REV_GPR", 100_000), rentFrequency: "Annual" };
+		const unspecified = makeDetailItem("REV_GPR", 50_000); // no rentFrequency — defaults to Annual, same as every pre-existing row
+		const detailItemsByPeriod = { [PERIOD.periodId]: [monthly, quarterly, annual, unspecified] };
+
+		const result = evaluateRowForPeriod(revGprRow, PERIOD, CRE_NOI_STATEMENT_TEMPLATE, undefined, {}, [], detailItemsByPeriod);
+
+		// (10,000*12) + (30,000*4) + (100,000*1) + (50,000*1) = 120,000 + 120,000 + 100,000 + 50,000 = 390,000
+		expect(result).toBe(390_000);
 	});
 });

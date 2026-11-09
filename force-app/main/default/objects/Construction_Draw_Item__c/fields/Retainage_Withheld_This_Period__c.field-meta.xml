@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Retainage_Withheld_This_Period__c</fullName>
+    <description>Draw_Approved__c * (spread-level RETAIN_RATE) when Retainage_Eligible_Base__c is true for this row; zero otherwise. Feeds the spread-level RETAIN_HOLD aggregation (AggregationMethod = DetailSum) and the running Retainage_Held_Closing__c balance -- see docs/financial-spreading/construction-drawdown-contract.md SS3. Computed by application code, not a cross-object Salesforce formula field (Salesforce formula fields cannot reference a conditional sibling-object rate this way reliably across master-detail hops).</description>
+    <label>Retainage Withheld This Period</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

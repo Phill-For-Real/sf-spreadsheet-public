@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Rent_Frequency__c</fullName>
+    <label>Rent Frequency</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <description>NF-106 (A10, FS-10/FS-22). Declares whether Amount__c/Market_Rent__c is a monthly, quarterly, or already-annual figure, so REV_GPR's aggregation can normalise every tenant to the same annual basis before summing -- the direct fix for FL-166's "annual rent is not added to monthly other income without conversion" gate. Defaults to Annual, matching every existing Rent_Roll_Tenant row's implicit assumption today (none of them currently carry a monthly/quarterly figure, confirmed via the mock fixtures). Null for HNW_Holding/SponsorCashFlow rows.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Monthly</fullName>
+                <default>false</default>
+                <label>Monthly</label>
+            </value>
+            <value>
+                <fullName>Quarterly</fullName>
+                <default>false</default>
+                <label>Quarterly</label>
+            </value>
+            <value>
+                <fullName>Annual</fullName>
+                <default>true</default>
+                <label>Annual</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

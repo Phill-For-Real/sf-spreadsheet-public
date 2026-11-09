@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reference_Rate_Value__c</fullName>
+    <description>NF-070 (value half). The current reference-rate print in effect (e.g. SOFR spot), as a manually-recorded snapshot -- no live rate feed exists or is proposed, consistent with Financial_Line_Value_Evidence__c.FX_Rate_Source__c's "no live FX feed" precedent. Ignored when Reference_Rate__c = Fixed.</description>
+    <label>Reference Rate Value</label>
+    <type>Percent</type>
+    <precision>7</precision>
+    <scale>4</scale>
+    <required>false</required>
+</CustomField>

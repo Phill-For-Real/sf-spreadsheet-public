@@ -387,9 +387,10 @@ export class MockFinancialDataStore {
 		return spread;
 	}
 
-	/** Lists the most recently modified spreads across every subject, sorted descending — mock-mode counterpart to the real LastModifiedDate-ordered GraphQL query. */
-	listRecentSpreads(limit: number): MockSpreadRecord[] {
-		return [...this.spreads].sort((a, b) => b.lastModifiedAt - a.lastModifiedAt).slice(0, limit);
+	/** Lists the most recently modified spreads across every subject, sorted descending — mock-mode counterpart to the real LastModifiedDate-ordered GraphQL query. When `category` is given, restricts to spreads of that Statement_Category__c only. */
+	listRecentSpreads(limit: number, category?: string): MockSpreadRecord[] {
+		const scoped = category ? this.spreads.filter((s) => s.statementCategory === category) : this.spreads;
+		return [...scoped].sort((a, b) => b.lastModifiedAt - a.lastModifiedAt).slice(0, limit);
 	}
 
 	private touchSpread(spreadId: string): void {

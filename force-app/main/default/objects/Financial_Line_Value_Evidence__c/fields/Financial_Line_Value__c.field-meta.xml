@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Financial_Line_Value__c</fullName>
+    <label>Financial Line Value</label>
+    <type>MasterDetail</type>
+    <referenceTo>Financial_Line_Value__c</referenceTo>
+    <relationshipName>Evidence_Records</relationshipName>
+    <relationshipLabel>Evidence Records</relationshipLabel>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

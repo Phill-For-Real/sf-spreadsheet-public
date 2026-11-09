@@ -20,6 +20,8 @@ export interface FinancialSavePlan {
 	changes: LineValueChange[];
 	/** (periodId, lineItemCode) cells with a current validation error, excluded from the plan. */
 	blockedCells: { periodId: string; lineItemCode: string }[];
+	/** True for a change that is a RETRY of a Create this tab already attempted for that exact cell and never heard back from — see `financialLineValueRegistry.beginCreate`. Not yet acted on by any repository (no server-side idempotency-key support exists today — see `docs/financial-spreading/concurrency-contract.md` §2), but recorded on the plan so a future repository implementation, or a test, can tell a first attempt from a replay without re-deriving it from registry internals. */
+	retriedCreateCells: { periodId: string; lineItemCode: string }[];
 }
 
 /**
@@ -35,6 +37,7 @@ export function buildFinancialSavePlan(): FinancialSavePlan {
 	const state = useDraftStore.getState();
 	const changes: LineValueChange[] = [];
 	const blockedCells: FinancialSavePlan["blockedCells"] = [];
+	const retriedCreateCells: FinancialSavePlan["retriedCreateCells"] = [];
 
 	for (const draft of state.drafts.values()) {
 		if (draft.key.objectApiName !== FINANCIAL_LINE_VALUE_OBJECT) continue;
@@ -48,15 +51,25 @@ export function buildFinancialSavePlan(): FinancialSavePlan {
 		}
 
 		const newValue = draft.newValue === null || draft.newValue === undefined ? null : Number(draft.newValue);
+		const existingLineValueId = financialLineValueRegistry.get(periodId, lineItemCode);
+
+		if (!existingLineValueId && financialLineValueRegistry.hasPendingCreate(periodId, lineItemCode)) {
+			// A prior Create for this exact cell was started and never
+			// resolved (see `financialLineValueRegistry.beginCreate`'s header
+			// comment) — this save attempt is a retry of that same logical
+			// write, not a brand-new one.
+			retriedCreateCells.push({ periodId, lineItemCode });
+		}
+
 		changes.push({
 			periodId,
 			lineItemCode,
-			existingLineValueId: financialLineValueRegistry.get(periodId, lineItemCode),
+			existingLineValueId,
 			newValue,
 		});
 	}
 
-	return { changes, blockedCells };
+	return { changes, blockedCells, retriedCreateCells };
 }
 
 export interface FinancialSaveOutcome extends LineValueSaveResult {
@@ -78,7 +91,34 @@ export async function saveFinancialChanges(repository: FinancialSpreadRepository
 		return { successes: [], failures: [], blockedCells };
 	}
 
-	const result = await repository.saveLineValues(changes);
+	// Mark every Create (no existingLineValueId yet) as in-flight BEFORE the
+	// network call, not after — see financialLineValueRegistry.beginCreate's
+	// header comment. If this exact save attempt is interrupted (the SDK
+	// throws, the tab closes, the response is lost) the marker survives and
+	// the NEXT save attempt for the same cell is recognizable as a retry via
+	// `hasPendingCreate`, rather than looking identical to a first attempt.
+	for (const change of changes) {
+		if (!change.existingLineValueId) {
+			financialLineValueRegistry.beginCreate(change.periodId, change.lineItemCode);
+		}
+	}
+
+	let result: LineValueSaveResult;
+	try {
+		result = await repository.saveLineValues(changes);
+	} finally {
+		// Resolve every Create attempt's in-flight marker once the call
+		// settles, success or failure — a thrown/rejected call must still
+		// clear the marker (via `finally`), otherwise a cell whose Create
+		// genuinely failed outright (not merely "response lost") would be
+		// stuck forever reporting itself as "a retry," even after the user
+		// fixes the underlying problem and the save genuinely succeeds.
+		for (const change of changes) {
+			if (!change.existingLineValueId) {
+				financialLineValueRegistry.resolveCreate(change.periodId, change.lineItemCode);
+			}
+		}
+	}
 
 	for (const success of result.successes) {
 		financialLineValueRegistry.set(success.periodId, success.lineItemCode, success.lineValueId);

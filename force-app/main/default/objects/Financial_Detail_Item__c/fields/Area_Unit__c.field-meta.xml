@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Area_Unit__c</fullName>
+    <label>Area Unit</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <description>NF-100 (A10, FS-10/FS-22). Declares whether Lettable_Area__c is square feet or square metres -- required to be set whenever Lettable_Area__c is populated (not schema-enforced as a conditional-required pair; Salesforce cannot declare "required if sibling field is set" without a validation rule, which is left to whoever builds the save-path form). Null for HNW_Holding/SponsorCashFlow rows.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>SqFt</fullName>
+                <default>true</default>
+                <label>Square Feet</label>
+            </value>
+            <value>
+                <fullName>SqM</fullName>
+                <default>false</default>
+                <label>Square Metres</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

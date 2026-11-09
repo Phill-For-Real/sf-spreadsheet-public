@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reviewer__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>NF-012. The independent reviewer assigned to this spread once it enters "In Review". Must be a different User than Analyst__c -- enforced by the Reviewer_Must_Differ_From_Analyst validation rule on this object -- since an independent review by the same person who prepared the spread is not independent. Optional while Status__c = Draft (no reviewer needed yet); required for a transition into In Review (enforced at the application/approval-workflow layer per approval-lifecycle-contract.md, not by a blanket required=true here, since that would also block Draft).</description>
+    <label>Reviewer</label>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Financial Spreads (as Reviewer)</relationshipLabel>
+    <relationshipName>Financial_Spreads_As_Reviewer</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

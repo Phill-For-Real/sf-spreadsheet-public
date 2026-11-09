@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Equity_Funded__c</fullName>
+    <description>NF-124. Equity-sourced cash contributed toward this cost code, this period -- tracked the same way as a lender draw but from a different source. Feeds the funding-gap measure (construction-drawdown-contract.md SS4). The specific funding-priority rule (equity-first vs. proportional) is agreement-specific and not enforced here; this field only records what happened.</description>
+    <label>Equity Funded</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

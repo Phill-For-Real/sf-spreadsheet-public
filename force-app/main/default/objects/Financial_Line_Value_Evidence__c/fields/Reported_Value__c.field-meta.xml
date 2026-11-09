@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reported_Value__c</fullName>
+    <description>NF-029. The value exactly as the source document reported it, in the source's own currency/scale (see Input_Currency__c) -- preserved even if Financial_Line_Value__c.Value__c itself ends up different after an analyst adjustment or currency conversion. This is the "what did the source actually say" anchor.</description>
+    <label>Reported Value</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>6</scale>
+    <precision>18</precision>
+</CustomField>

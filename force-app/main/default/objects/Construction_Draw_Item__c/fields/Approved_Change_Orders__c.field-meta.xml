@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_Change_Orders__c</fullName>
+    <description>NF-114. Cumulative approved budget changes for this cost code, to date. SignConvention: SignedMovement (financial-policy.md SS4) -- a change order can reduce scope as well as add to it; do not reject a negative value.</description>
+    <label>Approved Change Orders</label>
+    <defaultValue>0</defaultValue>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

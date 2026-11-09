@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Liquidity_Adjustment_Percent__c</fullName>
+    <description>NF-064. The haircut applied to this holding's (Amount__c - Encumbered_Amount__c) net equity to reach its approved "eligible"/available-liquidity value -- e.g. 20 means a 20% haircut for a restricted or illiquid instrument (a pledged security, a non-marketable interest). 0 or blank means fully liquid/eligible at full net value. Feeds the new PFS_AVAILABLE_LIQUIDITY metric only -- see docs/financial-spreading/guarantor-cashflow-contract.md. Stores the raw percentage (20 means 20%), matching Ownership_Share__c's convention on this same object.</description>
+    <label>Liquidity Adjustment %</label>
+    <type>Percent</type>
+    <precision>5</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

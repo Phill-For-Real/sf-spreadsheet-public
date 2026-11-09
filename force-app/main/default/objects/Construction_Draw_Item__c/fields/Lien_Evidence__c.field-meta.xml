@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lien_Evidence__c</fullName>
+    <description>NF-126. Reference to required payment/claim evidence (e.g. lien waiver) under local process for this cost code, this period. Free-text reference for now -- a real attachment mechanism is deferred until A13's import-staging feature exists and defines how evidence actually gets attached, same pattern as Financial_Line_Value_Evidence__c.Source_Document__c (data-contracts-a04.md).</description>
+    <label>Lien Evidence</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

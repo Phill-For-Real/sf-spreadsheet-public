@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Facility_Commitment__c</fullName>
+    <description>NF-069. Maximum draw capacity. Meaningful only for Tranche_Type__c = Revolver; left blank for term loans and mezzanine, which have no commitment ceiling in this model.</description>
+    <label>Facility Commitment</label>
+    <type>Currency</type>
+    <precision>18</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

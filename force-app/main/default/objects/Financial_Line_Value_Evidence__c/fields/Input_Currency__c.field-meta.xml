@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Input_Currency__c</fullName>
+    <description>NF-033. The currency Reported_Value__c was originally expressed in, before any conversion to the spread's Reporting_Currency__c (Financial_Spread__c.Reporting_Currency__c, NF-015). Plain ISO-4217 text code, same rationale as Reporting_Currency__c -- this org has no live multi-currency enabled (schema-inventory.md SC-011).</description>
+    <label>Input Currency</label>
+    <length>3</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

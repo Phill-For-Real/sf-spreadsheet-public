@@ -206548,6 +206548,14 @@ export type ListRecentSpreadsQueryVariables = Exact<{
 
 export type ListRecentSpreadsQuery = { uiapi: { query: { Financial_Spread__c?: { edges?: Array<{ node?: { Id: string, Account__c?: { value?: string | null } | null, Contact__c?: { value?: string | null } | null, Location__c?: { value?: string | null } | null, Related_Opportunity__c?: { value?: string | null } | null, Statement_Category__c?: { value?: string | null } | null, Status__c?: { value?: string | null } | null, Spread_Label__c?: { value?: string | null } | null, Parent_Spread__c?: { value?: string | null } | null, Is_Consolidated__c?: { value?: boolean | null } | null } | null } | null> | null } | null } } };
 
+export type ListRecentSpreadsByCategoryQueryVariables = Exact<{
+  limit: Scalars['Int']['input'];
+  category: Scalars['String']['input'];
+}>;
+
+
+export type ListRecentSpreadsByCategoryQuery = { uiapi: { query: { Financial_Spread__c?: { edges?: Array<{ node?: { Id: string, Account__c?: { value?: string | null } | null, Contact__c?: { value?: string | null } | null, Location__c?: { value?: string | null } | null, Related_Opportunity__c?: { value?: string | null } | null, Statement_Category__c?: { value?: string | null } | null, Status__c?: { value?: string | null } | null, Spread_Label__c?: { value?: string | null } | null, Parent_Spread__c?: { value?: string | null } | null, Is_Consolidated__c?: { value?: boolean | null } | null } | null } | null> | null } | null } } };
+
 export type SearchSpreadsByAccountQueryVariables = Exact<{
   accountId: Scalars['ID']['input'];
 }>;

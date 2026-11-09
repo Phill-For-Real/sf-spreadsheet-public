@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useShallow } from "zustand/react/shallow";
-import { AlertCircle, ChevronLeft, Layers, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import { AlertCircle, ChevronLeft, Layers, MoreHorizontal, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Checkbox } from "../../components/ui/checkbox";
@@ -17,6 +17,14 @@ import {
 	DialogTitle,
 } from "../../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
 import { StatusBar } from "../../components/StatusBar/StatusBar";
 import { FinancialStatementGrid } from "../../components/FinancialStatementGrid/FinancialStatementGrid";
 import { MockModeBanner } from "../../components/layout/MockModeBanner";
@@ -28,6 +36,7 @@ import { getFinancialSpreadRepository } from "../../data/repositories/createFina
 import { useDraftStore } from "../../editing/draftStore";
 import { useAutosave } from "../../hooks/useAutosave";
 import { useProjectionRecompute } from "../../hooks/useProjectionRecompute";
+import type { ProjectionAssumptions, ProjectionAssumptionsByScenario } from "../../editing/projectionEngine";
 import { financialLineValueRegistry } from "../../editing/financialLineValueRegistry";
 import { saveFinancialChanges } from "../../editing/financialSaveCoordinator";
 import { AssumptionsPanel } from "./AssumptionsPanel";
@@ -302,7 +311,29 @@ export default function FinancialStatementWorkbench() {
 	// has those codes. Scoped to the selected scenario's own periods only
 	// (filteredPeriods, not periods) — see the comment above filteredPeriods.
 	const allTemplateRows = useMemo(() => Object.values(templatesByStatementType).flat(), [templatesByStatementType]);
-	useProjectionRecompute(filteredPeriods, allTemplateRows, assumptions);
+	// Financial_Assumption__c is one record per SPREAD today, not per
+	// scenario (see FinancialAssumptions' header comment) — so the same
+	// assumptions apply to every scenario value until a scenario-scoped
+	// record exists (see docs/financial-spreading/forecast-driver-contract.md
+	// section 1). Broadcasting the one record to every scenario key here
+	// preserves exactly today's behavior while letting projectionEngine.ts
+	// itself be genuinely scenario-aware, ready for a real per-scenario
+	// assumptions record without a second engine change later.
+	const assumptionsByScenario = useMemo((): ProjectionAssumptionsByScenario | null => {
+		if (!assumptions) return null;
+		const projectionAssumptions: ProjectionAssumptions = {
+			revenueGrowthPercent: assumptions.revenueGrowthPercent,
+			cogsPercentOfRevenue: assumptions.cogsPercentOfRevenue,
+			opexGrowthPercent: assumptions.opexGrowthPercent,
+		};
+		const scenarios: Scenario[] = ["Base", "Downside", "Stress", "Upside"];
+		const map: ProjectionAssumptionsByScenario = {};
+		for (const scenario of scenarios) {
+			map[scenario] = projectionAssumptions;
+		}
+		return map;
+	}, [assumptions]);
+	useProjectionRecompute(filteredPeriods, allTemplateRows, assumptionsByScenario);
 
 	// Get list of scenarios that have periods
 	const availableScenarios = useMemo(() => {
@@ -511,42 +542,17 @@ export default function FinancialStatementWorkbench() {
 		<div className="flex h-[calc(100vh-4rem)] flex-col">
 			{mockMode && <MockModeBanner />}
 			<header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-2">
-				<Button variant="ghost" size="sm" onClick={handleBack}>
+				<Button variant="ghost" size="sm" onClick={handleBack} className="shrink-0">
 					<ChevronLeft className="size-4" />
 					Back
 				</Button>
-				<h1 className="text-base font-semibold text-gray-900">{spread?.label ?? "Financial Spread"}</h1>
+				<h1 className="min-w-0 flex-shrink truncate text-base font-semibold text-gray-900" title={spread?.label ?? "Financial Spread"}>
+					{spread?.label ?? "Financial Spread"}
+				</h1>
 				{isConsolidatedParent && (
-					<span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Consolidated (read-only)</span>
+					<span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Consolidated (read-only)</span>
 				)}
-				<div className="ml-auto flex items-center gap-2">
-					<div className="flex items-center gap-2 pr-2">
-						<Switch id="common-size-toggle" checked={isVerticalAnalysis} onCheckedChange={setIsVerticalAnalysis} />
-						<Label htmlFor="common-size-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
-							Common-size (%) view
-						</Label>
-					</div>
-					<div className="flex items-center gap-2 pr-2">
-						<Switch id="variance-toggle" checked={isVariance} onCheckedChange={setIsVariance} />
-						<Label htmlFor="variance-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
-							Variance view
-						</Label>
-					</div>
-					<div className="flex items-center gap-2 pr-2">
-						<Label htmlFor="value-scale-select" className="text-sm font-normal text-gray-700">
-							Units:
-						</Label>
-						<Select value={valueScale} onValueChange={(v) => setValueScale(v as "actual" | "thousands" | "millions")}>
-							<SelectTrigger id="value-scale-select" className="w-32">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="actual">Actual</SelectItem>
-								<SelectItem value="thousands">Thousands (K)</SelectItem>
-								<SelectItem value="millions">Millions (M)</SelectItem>
-							</SelectContent>
-						</Select>
-					</div>
+				<div className="ml-auto flex shrink-0 items-center gap-2">
 					<div className="flex items-center gap-2 pr-2">
 						<Label htmlFor="scenario-select" className="text-sm font-normal text-gray-700">
 							Scenario:
@@ -563,33 +569,81 @@ export default function FinancialStatementWorkbench() {
 							</SelectContent>
 						</Select>
 					</div>
-					{availableScenarios.length > 1 && (
-						<Button variant="outline" size="sm" onClick={() => setShowScenarioComparison(!showScenarioComparison)}>
-							Compare
-						</Button>
-					)}
-					<Button variant="outline" size="sm" onClick={() => setNewScenarioOpen(true)} disabled={isConsolidatedParent}>
-						<Plus className="size-4" />
-						Add Scenario
-					</Button>
-					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo">
+					<Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo || isConsolidatedParent} aria-label="Undo" title="Undo">
 						<Undo2 className="size-4" />
 					</Button>
-					<Button variant="ghost" size="sm" onClick={handleRedo} disabled={!canRedo || isConsolidatedParent} aria-label="Redo">
+					<Button variant="ghost" size="sm" onClick={handleRedo} disabled={!canRedo || isConsolidatedParent} aria-label="Redo" title="Redo">
 						<Redo2 className="size-4" />
 					</Button>
-					<Button variant="outline" size="sm" onClick={() => setConsolidationOpen(true)}>
-						<Layers className="size-4" />
-						Generate Consolidation
-					</Button>
-					<Button variant="outline" size="sm" onClick={() => setNewPeriodOpen(true)} disabled={isConsolidatedParent}>
-						<Plus className="size-4" />
-						Add Period
-					</Button>
-					<Button variant="outline" size="sm" onClick={handleDiscard} disabled={modifiedRecordCount === 0 || isConsolidatedParent}>
-						<Trash2 className="size-4" />
-						Discard
-					</Button>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button variant="outline" size="sm" aria-label="More view options and actions">
+								<MoreHorizontal className="size-4" />
+								More
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end" className="w-64">
+							<DropdownMenuLabel>Display</DropdownMenuLabel>
+							<div className="flex items-center justify-between px-2 py-1.5">
+								<Label htmlFor="common-size-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
+									Common-size (%) view
+								</Label>
+								<Switch id="common-size-toggle" checked={isVerticalAnalysis} onCheckedChange={setIsVerticalAnalysis} />
+							</div>
+							<div className="flex items-center justify-between px-2 py-1.5">
+								<Label htmlFor="variance-toggle" className="cursor-pointer text-sm font-normal text-gray-700">
+									Variance view
+								</Label>
+								<Switch id="variance-toggle" checked={isVariance} onCheckedChange={setIsVariance} />
+							</div>
+							<div className="flex items-center justify-between gap-2 px-2 py-1.5">
+								<Label htmlFor="value-scale-select" className="text-sm font-normal text-gray-700">
+									Units
+								</Label>
+								<Select value={valueScale} onValueChange={(v) => setValueScale(v as "actual" | "thousands" | "millions")}>
+									<SelectTrigger id="value-scale-select" className="w-32">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="actual">Actual</SelectItem>
+										<SelectItem value="thousands">Thousands (K)</SelectItem>
+										<SelectItem value="millions">Millions (M)</SelectItem>
+									</SelectContent>
+								</Select>
+							</div>
+							{availableScenarios.length > 1 && (
+								<>
+									<DropdownMenuSeparator />
+									<DropdownMenuItem onSelect={() => setShowScenarioComparison(!showScenarioComparison)}>
+										{showScenarioComparison ? "Hide scenario comparison" : "Compare scenarios"}
+									</DropdownMenuItem>
+								</>
+							)}
+							<DropdownMenuSeparator />
+							<DropdownMenuLabel>Actions</DropdownMenuLabel>
+							<DropdownMenuItem onSelect={() => setNewScenarioOpen(true)} disabled={isConsolidatedParent}>
+								<Plus className="size-4" />
+								Add Scenario
+							</DropdownMenuItem>
+							<DropdownMenuItem onSelect={() => setNewPeriodOpen(true)} disabled={isConsolidatedParent}>
+								<Plus className="size-4" />
+								Add Period
+							</DropdownMenuItem>
+							<DropdownMenuItem onSelect={() => setConsolidationOpen(true)}>
+								<Layers className="size-4" />
+								Generate Consolidation
+							</DropdownMenuItem>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem
+								variant="destructive"
+								onSelect={handleDiscard}
+								disabled={modifiedRecordCount === 0 || isConsolidatedParent}
+							>
+								<Trash2 className="size-4" />
+								Discard unsaved changes
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
 				</div>
 			</header>
 

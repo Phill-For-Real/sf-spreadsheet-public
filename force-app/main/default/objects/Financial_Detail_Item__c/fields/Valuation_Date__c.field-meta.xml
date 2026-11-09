@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Valuation_Date__c</fullName>
+    <description>NF-062. The as-of date for this holding's Amount__c value, so a reviewer can see how stale an asset figure is. Meaningful for HNW_Holding rows (PFS_REAL_ESTATE / PFS_INVESTMENTS); not meaningful for Rent_Roll_Tenant rows, which already have their own lease-dated fields.</description>
+    <label>Valuation Date</label>
+    <type>Date</type>
+    <required>false</required>
+</CustomField>

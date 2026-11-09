@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateFormula, parseFormula } from "../editing/formulaEvaluator";
+import { evaluateFormula, evaluateFormulaWithStatus, parseFormula, type StatusedValue } from "../editing/formulaEvaluator";
 
 describe("formulaEvaluator: parseFormula", () => {
 	it("parses a simple addition", () => {
@@ -435,5 +435,166 @@ describe("formulaEvaluator: Composed PREV_PERIOD(PREFIX.CODE) syntax", () => {
 		const result = evaluateFormula("PREV_PERIOD(BS.AR) - BS.AR", new Map(), resolveCrossStatement, resolvePrevPeriod);
 		// null (no prior) - 100 = 0 - 100 = -100 (because null resolves to 0)
 		expect(result).toBe(-100_000);
+	});
+});
+
+describe("formulaEvaluator: FS-08 AT-003 — a+b+c/d grammar fixture (real package acceptance test, not hypothetical)", () => {
+	it("evaluates a+b+c/d as (a+b+c)/d = 4, NOT 302 — confirms the parser treats the WHOLE left side as one numerator chain before dividing, not conventional operator precedence (which would compute a+b+(c/d) = 302)", () => {
+		const values = new Map([
+			["a", 100],
+			["b", 200],
+			["c", 300],
+			["d", 150],
+		]);
+		// numerator = a+b+c = 600; denominator = d = 150; 600/150 = 4
+		expect(evaluateFormula("a+b+c/d", values)).toBe(4);
+		expect(evaluateFormula("a+b+c/d", values)).not.toBe(302);
+	});
+
+	it("is exactly the shape of the real, currently-deployed KeyRatios.CURRENT_RATIO formula (BS.CASH + BS.AR + BS.INVENTORY / BS.AP) — this is not a synthetic edge case, it is live production formula grammar", () => {
+		const resolveCrossStatement = (_prefix: string, code: string) => {
+			const bsValues: Record<string, number> = { CASH: 100, AR: 200, INVENTORY: 300, AP: 150 };
+			return bsValues[code] ?? null;
+		};
+		// numerator = CASH+AR+INVENTORY = 600; denominator = AP = 150; 600/150 = 4
+		expect(evaluateFormula("BS.CASH + BS.AR + BS.INVENTORY / BS.AP", new Map(), resolveCrossStatement)).toBe(4);
+	});
+});
+
+describe("formulaEvaluator: evaluateFormulaWithStatus — ValueStatus propagation (NF-026, financial-policy.md §11)", () => {
+	function statused(value: number | null, status: StatusedValue["status"] = "EnteredZero"): StatusedValue {
+		return { value, status };
+	}
+
+	it("rule 4: every input EnteredZero/normal evaluates normally, same arithmetic as evaluateFormula", () => {
+		const values = new Map([
+			["NET_REVENUE", statused(1000)],
+			["COGS", statused(400)],
+		]);
+		expect(evaluateFormulaWithStatus("NET_REVENUE - COGS", values)).toEqual(statused(600));
+	});
+
+	it("rule 2: an unresolved code is Missing, NOT a silent 0 — the reverse of evaluateFormula's own documented 'missing means 0' behavior", () => {
+		const values = new Map([["NET_REVENUE", statused(1000)]]);
+		// COGS has no map entry at all
+		expect(evaluateFormulaWithStatus("NET_REVENUE - COGS", values)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("rule 2: an explicitly Missing input propagates Missing even when other inputs are normal", () => {
+		const values = new Map<string, StatusedValue>([
+			["NET_REVENUE", statused(1000)],
+			["COGS", statused(null, "Missing")],
+		]);
+		expect(evaluateFormulaWithStatus("NET_REVENUE - COGS", values)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("rule 1: Invalid takes precedence over Missing when a formula has both kinds of problem inputs", () => {
+		const values = new Map<string, StatusedValue>([
+			["A", statused(null, "Invalid")],
+			["B", statused(null, "Missing")],
+		]);
+		expect(evaluateFormulaWithStatus("A + B", values)).toEqual({ value: null, status: "Invalid" });
+	});
+
+	it("rule 3: every input NotApplicable propagates NotApplicable", () => {
+		const values = new Map<string, StatusedValue>([
+			["CRE_DSCR", statused(null, "NotApplicable")],
+			["DEBT_YIELD", statused(null, "NotApplicable")],
+		]);
+		expect(evaluateFormulaWithStatus("CRE_DSCR + DEBT_YIELD", values)).toEqual({ value: null, status: "NotApplicable" });
+	});
+
+	it("interpretation (a): a NotApplicable input MIXED with a normal input does not block evaluation — NotApplicable contributes the additive identity (0) in a sum", () => {
+		const values = new Map<string, StatusedValue>([
+			["REVENUE", statused(1000)],
+			["NA_ADJUSTMENT", statused(null, "NotApplicable")],
+		]);
+		expect(evaluateFormulaWithStatus("REVENUE + NA_ADJUSTMENT", values)).toEqual(statused(1000));
+	});
+
+	it("interpretation (a): a NotApplicable input mixed with a normal input in a product chain contributes the multiplicative identity (1), not 0", () => {
+		const values = new Map<string, StatusedValue>([
+			["RATE", statused(5)],
+			["NA_FACTOR", statused(null, "NotApplicable")],
+		]);
+		expect(evaluateFormulaWithStatus("RATE * NA_FACTOR", values)).toEqual(statused(5));
+	});
+
+	it("rule 5: a denominator that resolves to a confirmed EnteredZero zero is Invalid, never a silent null/0/Infinity", () => {
+		const values = new Map<string, StatusedValue>([
+			["NUMERATOR", statused(100)],
+			["DENOM", statused(0)],
+		]);
+		expect(evaluateFormulaWithStatus("NUMERATOR / DENOM", values)).toEqual({ value: null, status: "Invalid" });
+	});
+
+	it("rule 2 (not rule 5): a Missing denominator is Missing, not Invalid — distinct reasons (incompleteness vs. mathematical undefinedness)", () => {
+		const values = new Map<string, StatusedValue>([
+			["NUMERATOR", statused(100)],
+			["DENOM", statused(null, "Missing")],
+		]);
+		expect(evaluateFormulaWithStatus("NUMERATOR / DENOM", values)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("computes the real CURRENT_RATIO shape (a+b+c/d) with normal inputs via the status-aware path too, same numeric result as evaluateFormula", () => {
+		const resolveCrossStatement = (_prefix: string, code: string): StatusedValue | undefined => {
+			const bsValues: Record<string, StatusedValue> = { CASH: statused(100), AR: statused(200), INVENTORY: statused(300), AP: statused(150) };
+			return bsValues[code];
+		};
+		expect(evaluateFormulaWithStatus("BS.CASH + BS.AR + BS.INVENTORY / BS.AP", new Map(), resolveCrossStatement)).toEqual(statused(4));
+	});
+
+	it("MIN()/MAX(): a Missing argument propagates Missing rather than silently resolving to 0", () => {
+		const values = new Map<string, StatusedValue>([["A", statused(100)]]);
+		// B has no entry -> Missing
+		expect(evaluateFormulaWithStatus("MIN(A, B)", values)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("MIN()/MAX(): normal arguments evaluate exactly like evaluateFormula", () => {
+		const values = new Map<string, StatusedValue>([
+			["A", statused(100)],
+			["B", statused(30)],
+		]);
+		expect(evaluateFormulaWithStatus("MIN(A, B)", values)).toEqual(statused(30));
+		expect(evaluateFormulaWithStatus("MAX(A, B)", values)).toEqual(statused(100));
+	});
+
+	it("product chain: an unresolved term is Missing, blocking the whole product (not silently treated as 0)", () => {
+		const values = new Map<string, StatusedValue>([["EXIT_EBITDA", statused(1_000_000)]]);
+		expect(evaluateFormulaWithStatus("EXIT_EBITDA * EXIT_MULTIPLE", values)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("IRR(): a missing holding period is reported as Missing, not a silent null", () => {
+		const values = new Map<string, StatusedValue>([["MOIC", statused(2.0)]]);
+		expect(evaluateFormulaWithStatus("IRR(MOIC)", values)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("IRR(): a negative multiple is Invalid (mathematically undefined under a fractional exponent), not a silent null", () => {
+		const values = new Map<string, StatusedValue>([["MOIC", statused(-1)]]);
+		expect(evaluateFormulaWithStatus("IRR(MOIC)", values, undefined, undefined, () => 5)).toEqual({ value: null, status: "Invalid" });
+	});
+
+	it("IRR(): a Missing inner expression propagates Missing rather than being evaluated", () => {
+		const values = new Map<string, StatusedValue>([["MOIC", statused(null, "Missing")]]);
+		expect(evaluateFormulaWithStatus("IRR(MOIC)", values, undefined, undefined, () => 5)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("IRR(): a normal multiple with a valid holding period computes the same real result as evaluateFormula", () => {
+		const values = new Map<string, StatusedValue>([["MOIC", statused(2.0)]]);
+		const result = evaluateFormulaWithStatus("IRR(MOIC)", values, undefined, undefined, () => 5);
+		expect(result.status).toBe("EnteredZero");
+		expect(result.value).not.toBeNull();
+		expect(result.value as number).toBeCloseTo(0.1487, 4);
+	});
+
+	it("PREV_PERIOD(): an unresolved prior-period reference is Missing, not silently 0 — reverses evaluateFormula's 'first period cumulative = current period net' convenience for this status-aware path", () => {
+		const currentValues = new Map<string, StatusedValue>([["NET_DRAW", statused(75_000)]]);
+		expect(evaluateFormulaWithStatus("PREV_PERIOD(CUMUL_DRAW) + NET_DRAW", currentValues)).toEqual({ value: null, status: "Missing" });
+	});
+
+	it("PREV_PERIOD(): a resolved prior-period value computes normally", () => {
+		const currentValues = new Map<string, StatusedValue>([["NET_DRAW", statused(50_000)]]);
+		const resolvePrevPeriod = (code: string): StatusedValue | undefined => (code === "CUMUL_DRAW" ? statused(150_000) : undefined);
+		expect(evaluateFormulaWithStatus("PREV_PERIOD(CUMUL_DRAW) + NET_DRAW", currentValues, undefined, resolvePrevPeriod)).toEqual(statused(200_000));
 	});
 });

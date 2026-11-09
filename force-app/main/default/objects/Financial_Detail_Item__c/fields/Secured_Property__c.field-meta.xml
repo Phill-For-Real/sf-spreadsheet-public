@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Secured_Property__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>FL-052 (property-link half). Meaningful only for Detail_Type__c = Mortgage_Detail rows: an optional self-lookup to the specific Detail_Type__c = HNW_Holding (real-estate) row this loan is secured against, for the same Financial_Period__c. Optional, not required -- a mortgage may be recorded before its specific collateral property is itemized, or may be secured by a property outside this PFS (e.g. a different guarantor's asset in a cross-collateralized arrangement), and this field must not force a premature or incorrect link in either case.</description>
+    <label>Secured Property</label>
+    <referenceTo>Financial_Detail_Item__c</referenceTo>
+    <relationshipLabel>Mortgages Secured By This Property</relationshipLabel>
+    <relationshipName>Secured_Mortgages</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

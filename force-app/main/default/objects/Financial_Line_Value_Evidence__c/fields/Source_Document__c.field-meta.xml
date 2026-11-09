@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_Document__c</fullName>
+    <description>NF-027. Links to the supporting document (a ContentDocumentLink/ContentVersion attached to this record, or a reference to one, depending on how A13's eventual import-staging feature attaches evidence -- this field intentionally stays a plain optional Lookup-free text reference for now rather than guessing A13's not-yet-built attachment mechanism; revisit once A13 exists).</description>
+    <label>Source Document Reference</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

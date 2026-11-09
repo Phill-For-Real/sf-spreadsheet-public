@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Engine_Version__c</fullName>
+    <description>Frozen identifier of the formula-engine version that performed the recomputation backing this decision -- satisfies FS-12's "recompute and store an immutable snapshot with template and engine versions." The exact identifier SHAPE is A03's call (see docs/financial-spreading/formula-engine-contract.md once published); this field is Text so it can hold whatever shape A03 defines without a future schema change. Populated by the approval-submission code path, never typed by hand.</description>
+    <label>Engine Version (frozen)</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

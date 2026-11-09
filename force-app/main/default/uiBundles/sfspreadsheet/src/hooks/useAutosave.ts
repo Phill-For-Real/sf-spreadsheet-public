@@ -91,6 +91,22 @@ export function useAutosave({ draftCount, save, delayMs = DEFAULT_DELAY_MS }: Us
 					setMessage(`${outcome.failures.length} change${outcome.failures.length === 1 ? "" : "s"} failed to save`);
 				}
 			})
+			.catch(() => {
+				// `save()` is documented (`UseAutosaveOptions.save`) to resolve
+				// with an AutosaveOutcome, but a thrown/rejected call (a network
+				// drop, an unexpected SDK exception) was previously swallowed by
+				// this `.then()`-only chain: `isSavingRef` would never reset,
+				// permanently wedging every later cell edit's autosave in
+				// "saving" forever (FS-26's "visible pending/saved/failed/
+				// conflict states" requirement — a stuck spinner is none of
+				// those, it is a silent hang). The user's draft is untouched
+				// either way (this hook never clears drafts itself; the save
+				// plan's own caller does that only after a confirmed success),
+				// so the safe, honest signal here is the same "error" state a
+				// reported per-cell failure gets, not a crash and not silence.
+				setStatus("error");
+				setMessage("Save failed unexpectedly. Your changes are preserved — try again.");
+			})
 			.finally(() => {
 				isSavingRef.current = false;
 			});

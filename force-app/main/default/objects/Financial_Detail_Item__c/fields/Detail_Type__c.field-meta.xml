@@ -4,7 +4,7 @@
     <label>Detail Type</label>
     <type>Picklist</type>
     <required>true</required>
-    <description>Which generic "shape" this detail row uses — drives which of Detail_1__c/Detail_2__c/Detail_3__c the UI labels and renders, and which summary line item (via Target_Line_Item_Code__c) it aggregates into. Rent_Roll_Tenant: a CRE NOI Statement tenant row (name/suite/sq ft/lease end), summing into REV_GPR. HNW_Holding: a Personal Financial Statement holding row (description/sub-type/location/acquired), summing into PFS_REAL_ESTATE or PFS_INVESTMENTS depending on Target_Line_Item_Code__c.</description>
+    <description>Which generic "shape" this detail row uses -- drives which of Detail_1__c/Detail_2__c/Detail_3__c the UI labels, and which summary line item it aggregates into via Target_Line_Item_Code__c. Rent_Roll_Tenant: CRE tenant row, sums into REV_GPR. HNW_Holding: PFS holding row, sums into PFS_REAL_ESTATE/PFS_INVESTMENTS. SponsorCashFlow: dated LBO sponsor cash flow, uses Detail_Date__c/Amount__c. Mortgage_Detail: PFS loan row, sums Amount__c (annual payment) into PFS_DEBT_SERVICE; uses Outstanding_Balance__c/Maturity_Date__c/Secured_Property__c/Ownership_Share__c. Guarantee_Detail: contingent-guarantee row, sums into PFS_CONTINGENT_EXPOSURE; uses Guaranteed_Exposure__c to prevent double-counting (FS-21/AT-026). See lbo-returns-contract.md and guarantor-cashflow-contract.md.</description>
     <valueSet>
         <restricted>true</restricted>
         <valueSetDefinition>
@@ -18,6 +18,21 @@
                 <fullName>HNW_Holding</fullName>
                 <default>false</default>
                 <label>HNW Holding</label>
+            </value>
+            <value>
+                <fullName>SponsorCashFlow</fullName>
+                <default>false</default>
+                <label>Sponsor Cash Flow</label>
+            </value>
+            <value>
+                <fullName>Mortgage_Detail</fullName>
+                <default>false</default>
+                <label>Mortgage Detail</label>
+            </value>
+            <value>
+                <fullName>Guarantee_Detail</fullName>
+                <default>false</default>
+                <label>Guarantee Detail</label>
             </value>
         </valueSetDefinition>
     </valueSet>

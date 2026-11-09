@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reviewer_Must_Differ_From_Analyst</fullName>
+    <active>true</active>
+    <description>FS-25/FS-24. An independent review by the same person who prepared the spread is not independent. Only fires once both Analyst__c and Reviewer__c are populated -- a spread with only Analyst__c set (still in early Draft) does not trip this rule.</description>
+    <errorConditionFormula>AND(
+    NOT(ISBLANK(Analyst__c)),
+    NOT(ISBLANK(Reviewer__c)),
+    Analyst__c = Reviewer__c
+)</errorConditionFormula>
+    <errorMessage>Reviewer must be a different user than Analyst. An independent review cannot be performed by the same person who prepared the spread.</errorMessage>
+</ValidationRule>

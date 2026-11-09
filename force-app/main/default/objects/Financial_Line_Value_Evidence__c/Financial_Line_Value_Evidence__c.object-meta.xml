@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Financial Line Value Evidence</label>
+    <pluralLabel>Financial Line Value Evidences</pluralLabel>
+    <description>NF-027 through NF-034: source/adjustment evidence for a Financial_Line_Value__c. A child object, not 8 more columns, since this is one evidence record per value, and most values have none. At most one per Financial_Line_Value__c, enforced at the application layer only. See data-contracts-a04.md.</description>
+    <nameField>
+        <label>Evidence Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>FLVE-{000000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <deploymentStatus>InDevelopment</deploymentStatus>
+    <enableReports>true</enableReports>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

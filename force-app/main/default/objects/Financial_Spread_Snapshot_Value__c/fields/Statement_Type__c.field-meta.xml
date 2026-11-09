@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Statement_Type__c</fullName>
+    <description>Same 12-value domain as Financial_Line_Item__mdt.Statement_Type__c and the new Financial_Line_Value__c.Statement_Type__c (DEC-001). Required here for the same reason DEC-001 required it on Financial_Line_Value__c -- without it, a snapshot of INV_RAW could not tell which of the two colliding ABL statements it was frozen from.</description>
+    <label>Statement Type</label>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>IncomeStatement</fullName><default>false</default><label>Income Statement</label></value>
+            <value><fullName>BalanceSheet</fullName><default>false</default><label>Balance Sheet</label></value>
+            <value><fullName>CashFlowStatement</fullName><default>false</default><label>Cash Flow Statement</label></value>
+            <value><fullName>KeyRatios</fullName><default>false</default><label>Key Ratios</label></value>
+            <value><fullName>PersonalFinancialStatement</fullName><default>false</default><label>Personal Financial Statement</label></value>
+            <value><fullName>LBO_CashFlow</fullName><default>false</default><label>LBO Cash Flow</label></value>
+            <value><fullName>LBO_DebtSchedule</fullName><default>false</default><label>LBO Debt Schedule</label></value>
+            <value><fullName>LBO_ReturnsWaterfall</fullName><default>false</default><label>LBO Returns Waterfall</label></value>
+            <value><fullName>BorrowingBaseCertificate</fullName><default>false</default><label>Borrowing Base Certificate</label></value>
+            <value><fullName>ABL_NOLV_Waterfall</fullName><default>false</default><label>ABL NOLV Waterfall</label></value>
+            <value><fullName>CRE_NOI_Statement</fullName><default>false</default><label>CRE NOI Statement</label></value>
+            <value><fullName>CRE_Construction_Drawdown</fullName><default>false</default><label>CRE Construction Drawdown</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

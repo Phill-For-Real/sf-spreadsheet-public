@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Payment_Date__c</fullName>
+    <description>NF-120. The date Draw_Paid__c actually moved -- places the real disbursement in the correct period for CUMUL_DRAW's cumulative-to-date aggregation. Required whenever Draw_Paid__c is non-zero (Payment_Date_Required_If_Paid validation rule).</description>
+    <label>Payment Date</label>
+    <required>false</required>
+    <type>Date</type>
+</CustomField>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Repayment_Priority__c</fullName>
+    <description>NF-076. Lower number is paid first by the cash sweep -- src/editing/lboDebtSchedule.ts's allocateSweep() sorts ascending by this field. Ties between two tranches of the same spread are a template-authoring error the application does not currently validate against (flagged for a future pre-submission check, not enforced at the schema level).</description>
+    <label>Repayment Priority</label>
+    <type>Number</type>
+    <precision>2</precision>
+    <scale>0</scale>
+    <required>true</required>
+</CustomField>

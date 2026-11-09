@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approver_Required_On_Create</fullName>
+    <active>true</active>
+    <description>FS-12/FS-25. Approver__c cannot be schema-required (Lookup to User only allows SetNull, which Salesforce disallows pairing with required=true), so mandatory-on-create is enforced here instead.</description>
+    <errorConditionFormula>AND(ISNEW(), ISBLANK(Approver__c))</errorConditionFormula>
+    <errorMessage>An approval decision record must identify the approver.</errorMessage>
+</ValidationRule>

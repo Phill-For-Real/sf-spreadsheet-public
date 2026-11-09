@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_Location__c</fullName>
+    <description>NF-028. Free-text page/sheet/cell/record reference within Source_Document__c (e.g. "p.14, Note 7" or "Tab 'BS', cell D22").</description>
+    <label>Source Location</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

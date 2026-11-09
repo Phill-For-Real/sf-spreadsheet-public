@@ -10,5 +10,5 @@
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
     <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
-    <values><field>Formula__c</field><value xsi:type="xsd:string">BS.TOTAL_LIABILITIES / BS.EQUITY</value></values>
+    <values><field>Formula__c</field><value xsi:type="xsd:string">BS.LT_DEBT + BS.SHORT_TERM_DEBT + BS.CURRENT_LT_DEBT / BS.EQUITY</value></values>
 </CustomMetadata>

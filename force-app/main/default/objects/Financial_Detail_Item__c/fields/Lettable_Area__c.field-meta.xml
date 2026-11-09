@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lettable_Area__c</fullName>
+    <label>Lettable Area</label>
+    <type>Number</type>
+    <precision>12</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <description>NF-099 (A10, FS-10/FS-22). This unit's lettable area, as a real number -- not embedded in free text like the old Detail_2__c convention ("12,000 sq ft" as one string, which can't be summed or compared). Always paired with Area_Unit__c; per financial-policy.md section 1's own flagged dependency, a bare area number without its unit is meaningless. Null for HNW_Holding/SponsorCashFlow rows.</description>
+</CustomField>

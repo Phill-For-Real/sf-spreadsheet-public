@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Work_Certified__c</fullName>
+    <description>NF-116. Independent certification of work completed for this cost code, this period -- distinct from what has been requested, approved, or paid. Feeds budget-variance calculation (construction-drawdown-contract.md SS4).</description>
+    <label>Work Certified</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

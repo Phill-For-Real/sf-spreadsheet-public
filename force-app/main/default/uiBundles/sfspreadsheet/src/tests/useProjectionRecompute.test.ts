@@ -4,7 +4,7 @@ import { useDraftStore } from "../editing/draftStore";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
 import { useProjectionRecompute } from "../hooks/useProjectionRecompute";
 import { INCOME_STATEMENT_TEMPLATE } from "../mocks/mockLineItemTemplates";
-import type { ProjectionAssumptions } from "../editing/projectionEngine";
+import type { ProjectionAssumptions, ProjectionAssumptionsByScenario } from "../editing/projectionEngine";
 import type { Period } from "../types/financialSpread";
 
 const FY2024: Period = { periodId: "p-2024", spreadId: "spread-1", label: "FY2024", endDate: "2024-12-31", periodType: "Historical", sequence: 1, scenario: "Base" as const };
@@ -13,6 +13,11 @@ const FY2026: Period = { periodId: "p-2026", spreadId: "spread-1", label: "FY202
 
 function getCell(periodId: string, code: string) {
 	return useDraftStore.getState().getCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: periodId, fieldApiName: code });
+}
+
+/** Every fixture period in this file is scenario "Base" — this wraps a plain ProjectionAssumptions under that one key, matching the real A12/NF-038 scenario-scoped call shape without changing any existing fixture/expectation below. */
+function forBase(assumptions: ProjectionAssumptions): ProjectionAssumptionsByScenario {
+	return { Base: assumptions };
 }
 
 /**
@@ -39,7 +44,7 @@ describe("useProjectionRecompute", () => {
 	it("populates Revenue/COGS/OpEx for a Projected period as ordinary drafts, written via setCellValue (the same path a manual edit uses)", () => {
 		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
 
-		renderHook(() => useProjectionRecompute([FY2024, FY2025], INCOME_STATEMENT_TEMPLATE, assumptions));
+		renderHook(() => useProjectionRecompute([FY2024, FY2025], INCOME_STATEMENT_TEMPLATE, forBase(assumptions)));
 
 		const revenueCell = getCell(FY2025.periodId, "NET_REVENUE");
 		expect(revenueCell.value).toBeCloseTo(1_480_000 * 1.1, 2);
@@ -54,9 +59,10 @@ describe("useProjectionRecompute", () => {
 
 	it("recomputes live when the assumption changes — changing 5% to 7% updates the projected cell without any other state change", () => {
 		const assumptionsAt5: ProjectionAssumptions = { revenueGrowthPercent: 5, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
-		const { rerender } = renderHook(({ assumptions }) => useProjectionRecompute([FY2024, FY2025], INCOME_STATEMENT_TEMPLATE, assumptions), {
-			initialProps: { assumptions: assumptionsAt5 },
-		});
+		const { rerender } = renderHook(
+			({ assumptions }) => useProjectionRecompute([FY2024, FY2025], INCOME_STATEMENT_TEMPLATE, forBase(assumptions)),
+			{ initialProps: { assumptions: assumptionsAt5 } },
+		);
 
 		expect(getCell(FY2025.periodId, "NET_REVENUE").value).toBeCloseTo(1_480_000 * 1.05, 2);
 
@@ -68,7 +74,7 @@ describe("useProjectionRecompute", () => {
 
 	it("chains correctly across two consecutive Projected periods", () => {
 		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
-		renderHook(() => useProjectionRecompute([FY2024, FY2025, FY2026], INCOME_STATEMENT_TEMPLATE, assumptions));
+		renderHook(() => useProjectionRecompute([FY2024, FY2025, FY2026], INCOME_STATEMENT_TEMPLATE, forBase(assumptions)));
 
 		const fy2025Revenue = getCell(FY2025.periodId, "NET_REVENUE").value as number;
 		const fy2026Revenue = getCell(FY2026.periodId, "NET_REVENUE").value as number;
@@ -80,7 +86,7 @@ describe("useProjectionRecompute", () => {
 
 	it("does nothing when no period is Projected — no drafts are created", () => {
 		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
-		renderHook(() => useProjectionRecompute([FY2024], INCOME_STATEMENT_TEMPLATE, assumptions));
+		renderHook(() => useProjectionRecompute([FY2024], INCOME_STATEMENT_TEMPLATE, forBase(assumptions)));
 
 		expect(useDraftStore.getState().draftCount()).toBe(0);
 	});
@@ -89,7 +95,7 @@ describe("useProjectionRecompute", () => {
 		const assumptions: ProjectionAssumptions = { revenueGrowthPercent: 10, cogsPercentOfRevenue: 60, opexGrowthPercent: 5 };
 		const balanceSheetTemplate = [{ statementType: "BalanceSheet", code: "CASH", label: "Cash", sortOrder: 10, indentLevel: 1, rowType: "LineItem" as const, isCalculated: false, isEditable: true, formula: null }];
 
-		renderHook(() => useProjectionRecompute([FY2024, FY2025], balanceSheetTemplate, assumptions));
+		renderHook(() => useProjectionRecompute([FY2024, FY2025], balanceSheetTemplate, forBase(assumptions)));
 
 		expect(useDraftStore.getState().draftCount()).toBe(0);
 	});

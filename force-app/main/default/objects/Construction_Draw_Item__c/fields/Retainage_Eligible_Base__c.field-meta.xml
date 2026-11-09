@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Retainage_Eligible_Base__c</fullName>
+    <description>NF-121. Whether this cost code's draw amounts are subject to retainage withholding under the governing agreement. Default-by-category recommendation (hard costs true, soft costs and reserves false) is an engineering-reasonable convention, not a verified clause from any specific loan agreement -- see docs/financial-spreading/construction-drawdown-contract.md SS3. An administrator must override per cost code if the actual agreement differs.</description>
+    <label>Retainage Eligible Base</label>
+    <defaultValue>false</defaultValue>
+    <type>Checkbox</type>
+</CustomField>

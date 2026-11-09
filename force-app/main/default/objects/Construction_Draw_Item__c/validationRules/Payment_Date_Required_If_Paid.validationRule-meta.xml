@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Payment_Date_Required_If_Paid</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+    NOT(ISBLANK(Draw_Paid__c)),
+    Draw_Paid__c &lt;&gt; 0,
+    ISBLANK(Payment_Date__c)
+)</errorConditionFormula>
+    <errorMessage>A payment date is required whenever a non-zero paid amount is recorded. CUMUL_DRAW's cumulative-to-date aggregation depends on knowing which period a real disbursement falls in (FS-16).</errorMessage>
+</ValidationRule>

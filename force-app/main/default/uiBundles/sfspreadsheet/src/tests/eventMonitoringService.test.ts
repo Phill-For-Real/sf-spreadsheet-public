@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getEventLogs, getEventLogPayload } from "../data/eventMonitoringService";
+import { getEventLogs, getEventLogPayload, EventLogNotFoundError } from "../data/eventMonitoringService";
 
 // Mock the @salesforce/sdk-data module
 vi.mock("@salesforce/sdk-data", () => ({
@@ -108,12 +108,57 @@ describe("eventMonitoringService", () => {
 			const mockFetch = vi.fn().mockResolvedValue({
 				ok: false,
 				status: 500,
+				json: () => Promise.reject(new Error("no body")),
 			});
 
 			const mockSdk = { fetch: mockFetch };
 			(createDataSDK as any).mockResolvedValue(mockSdk);
 
 			await expect(getEventLogPayload("0AT1")).rejects.toThrow("Event Monitoring log request failed: 500");
+		});
+
+		it("should surface the server's own error message when the response body has one", async () => {
+			const mockFetch = vi.fn().mockResolvedValue({
+				ok: false,
+				status: 502,
+				json: () => Promise.resolve({ error: "Could not retrieve this log's content: 502" }),
+			});
+
+			const mockSdk = { fetch: mockFetch };
+			(createDataSDK as any).mockResolvedValue(mockSdk);
+
+			await expect(getEventLogPayload("0AT1")).rejects.toThrow("Could not retrieve this log's content: 502");
+		});
+
+		it("should throw EventLogNotFoundError (not a generic Error) on a 404, so the UI can show a calm message instead of an error alert", async () => {
+			const mockFetch = vi.fn().mockResolvedValue({
+				ok: false,
+				status: 404,
+				json: () =>
+					Promise.resolve({
+						error: "No EventLogFile found for id 0AT1. It may have rotated out of retention since the log list was loaded — refresh the list and try again.",
+					}),
+			});
+
+			const mockSdk = { fetch: mockFetch };
+			(createDataSDK as any).mockResolvedValue(mockSdk);
+
+			await expect(getEventLogPayload("0AT1")).rejects.toBeInstanceOf(EventLogNotFoundError);
+			await expect(getEventLogPayload("0AT1")).rejects.toThrow("rotated out of retention");
+		});
+
+		it("should throw EventLogNotFoundError with a sensible default message on a 404 with no parseable body", async () => {
+			const mockFetch = vi.fn().mockResolvedValue({
+				ok: false,
+				status: 404,
+				json: () => Promise.reject(new Error("no body")),
+			});
+
+			const mockSdk = { fetch: mockFetch };
+			(createDataSDK as any).mockResolvedValue(mockSdk);
+
+			await expect(getEventLogPayload("0AT1")).rejects.toBeInstanceOf(EventLogNotFoundError);
+			await expect(getEventLogPayload("0AT1")).rejects.toThrow("no longer available");
 		});
 
 		it("should throw an error when there is no response", async () => {

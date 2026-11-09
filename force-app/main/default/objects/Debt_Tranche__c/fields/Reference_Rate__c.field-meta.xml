@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reference_Rate__c</fullName>
+    <description>NF-070 (rate-type half). "Fixed" means the all-in rate is Interest_Margin__c alone, ignoring Reference_Rate_Value__c entirely.</description>
+    <label>Reference Rate</label>
+    <type>Picklist</type>
+    <required>true</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>SOFR</fullName><default>true</default><label>SOFR</label></value>
+            <value><fullName>Fixed</fullName><default>false</default><label>Fixed</label></value>
+            <value><fullName>Prime</fullName><default>false</default><label>Prime</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

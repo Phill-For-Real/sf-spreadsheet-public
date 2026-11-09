@@ -50,6 +50,15 @@ function defaultCategoryForKind(kind: SubjectKind): SpreadCategory {
 	return CATEGORIES_BY_SUBJECT_KIND[kind][0];
 }
 
+/** Parses and validates a Home-tile deep link's `?objectApiName=&category=` pair, or returns null if absent/invalid. Shared by the initial-render state (so the very first "Recent spreads" fetch is already correctly scoped, with no unscoped flash) and the deep-link effect below (which also needs the subject kind for other state). */
+function parseCategoryFromDeepLink(searchParams: URLSearchParams): SpreadCategory | null {
+	const objectApiName = searchParams.get("objectApiName");
+	const category = searchParams.get("category");
+	if (!objectApiName || !isKnownSubjectObject(objectApiName) || !category) return null;
+	const kind = objectApiName as SubjectKind;
+	return (CATEGORIES_BY_SUBJECT_KIND[kind] as string[]).includes(category) ? (category as SpreadCategory) : null;
+}
+
 /**
  * Entry point for financial spreading: search for the subject being
  * underwritten (an Account for a business spread, a Contact for a
@@ -93,7 +102,7 @@ export default function FinancialSpreadListPage() {
 	// the category survives from "which use case did they click" through to the
 	// subject-search step, where handleSelectSubject would otherwise reset it to the
 	// generic per-kind default.
-	const [categoryFromDeepLink, setCategoryFromDeepLink] = useState<SpreadCategory | null>(null);
+	const [categoryFromDeepLink, setCategoryFromDeepLink] = useState<SpreadCategory | null>(() => parseCategoryFromDeepLink(searchParams));
 
 	const [recentSpreads, setRecentSpreads] = useState<SpreadSummary[]>([]);
 	const [recentLoading, setRecentLoading] = useState(true);
@@ -174,11 +183,16 @@ export default function FinancialSpreadListPage() {
 		};
 	}, [searchParams, repository, loadSpreadsForSubject]);
 
+	// Scoped to the Home-tile-deep-linked category when one is present, so
+	// e.g. clicking the "Business" tile shows recent Business spreads only —
+	// not a mix of every category in the org. Falls back to unscoped (every
+	// category) when this page is reached generically, with no specific use
+	// case in mind, since there's nothing to scope to in that case.
 	useEffect(() => {
 		let cancelled = false;
 		setRecentLoading(true);
 		void repository
-			.listRecentSpreads(10)
+			.listRecentSpreads(10, categoryFromDeepLink ?? undefined)
 			.then((result) => {
 				if (!cancelled) setRecentSpreads(result);
 			})
@@ -188,7 +202,7 @@ export default function FinancialSpreadListPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [repository]);
+	}, [repository, categoryFromDeepLink]);
 
 	useEffect(() => {
 		let cancelled = false;

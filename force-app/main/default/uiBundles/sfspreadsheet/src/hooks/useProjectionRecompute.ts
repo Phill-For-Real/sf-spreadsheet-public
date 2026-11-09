@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useDraftStore } from "../editing/draftStore";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../editing/financialSaveCoordinator";
-import { computeAllProjectedValues, type ProjectionAssumptions } from "../editing/projectionEngine";
+import { computeAllProjectedValues, type ProjectionAssumptionsByScenario } from "../editing/projectionEngine";
 import type { LineItemTemplateRow, Period } from "../types/financialSpread";
 
 /**
@@ -36,7 +36,11 @@ import type { LineItemTemplateRow, Period } from "../types/financialSpread";
  * second pass computes the identical numbers and writes nothing, so the
  * effect settles after one extra render instead of looping forever.
  */
-export function useProjectionRecompute(periods: Period[], templateRows: LineItemTemplateRow[], assumptions: ProjectionAssumptions | null): void {
+export function useProjectionRecompute(
+	periods: Period[],
+	templateRows: LineItemTemplateRow[],
+	assumptionsByScenario: ProjectionAssumptionsByScenario | null,
+): void {
 	const drafts = useDraftStore((s) => s.drafts);
 
 	useEffect(() => {
@@ -53,7 +57,7 @@ export function useProjectionRecompute(periods: Period[], templateRows: LineItem
 			return Number.isNaN(num) ? null : num;
 		};
 
-		const projectedValues = computeAllProjectedValues(periods, driverCodesPresent, assumptions, getActualValue);
+		const projectedValues = computeAllProjectedValues(periods, driverCodesPresent, assumptionsByScenario, getActualValue);
 
 		for (const projected of projectedValues) {
 			const current = getActualValue(projected.periodId, projected.lineItemCode);
@@ -63,5 +67,5 @@ export function useProjectionRecompute(periods: Period[], templateRows: LineItem
 				projected.value,
 			);
 		}
-	}, [periods, templateRows, assumptions, drafts]);
+	}, [periods, templateRows, assumptionsByScenario, drafts]);
 }

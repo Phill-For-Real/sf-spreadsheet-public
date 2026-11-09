@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Market_Rent__c</fullName>
+    <label>Market Rent</label>
+    <type>Currency</type>
+    <precision>18</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <description>NF-105 (A10, FS-10/FS-22). The estimated market rent for this unit -- the figure a Vacant row contributes to REV_GPR's gross-POTENTIAL-rent aggregation (an occupied row contributes its actual Amount__c/contract rent instead; see cre-noi-contract.md section 2). Without this field, a vacant unit contributed nothing to gross potential rent, understating a property's true income potential and creating the VAC_CREDIT double-deduction risk documented in cre-noi-contract.md section 3. Null for HNW_Holding/SponsorCashFlow rows, and for an Occupied unit (its Amount__c already is the relevant figure).</description>
+</CustomField>

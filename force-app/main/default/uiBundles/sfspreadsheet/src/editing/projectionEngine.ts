@@ -1,4 +1,4 @@
-import type { Period } from "../types/financialSpread";
+import type { Period, Scenario } from "../types/financialSpread";
 
 /**
  * Pure calculation engine for "Projected" period auto-population — the
@@ -59,6 +59,28 @@ export interface ProjectionAssumptions {
 	opexGrowthPercent: number | null;
 }
 
+/**
+ * Per-scenario assumption sets (A12/NF-038 fix). `Financial_Assumption__c`
+ * is one-per-spread today (see FinancialAssumptions' own header comment in
+ * types/financialSpread.ts), so every scenario on a spread currently shares
+ * identical growth assumptions — this map is the shape a future
+ * scenario-scoped `Financial_Assumption__c` (not yet deployed; see
+ * docs/financial-spreading/forecast-driver-contract.md section 1) would
+ * populate. A scenario with no entry resolves to `null` (nothing entered
+ * for THAT scenario), never silently falling back to another scenario's
+ * assumptions — a Stress case with no assumptions of its own must render
+ * its Projected periods as incomplete, not borrow Base's numbers.
+ */
+export type ProjectionAssumptionsByScenario = Partial<Record<Scenario, ProjectionAssumptions>>;
+
+function resolveAssumptionsForScenario(
+	scenario: Scenario,
+	assumptionsByScenario: ProjectionAssumptionsByScenario | null,
+): ProjectionAssumptions | null {
+	if (!assumptionsByScenario) return null;
+	return assumptionsByScenario[scenario] ?? null;
+}
+
 /** Rounds to currency precision (cents), matching Financial_Line_Value__c.Value__c's Currency(18,2) scale, so recompute results compare/stabilize cleanly rather than drifting on floating-point noise. */
 export function roundCurrency(value: number): number {
 	return Math.round(value * 100) / 100;
@@ -88,18 +110,19 @@ function findPreviousPeriod(period: Period, periodsSortedBySequence: Period[]): 
 export function computeProjectedRevenue(
 	period: Period,
 	periodsSortedBySequence: Period[],
-	assumptions: ProjectionAssumptions | null,
+	assumptionsByScenario: ProjectionAssumptionsByScenario | null,
 	getActualRevenue: (periodId: string) => number | null,
 ): number | null {
 	if (period.periodType !== "Projected") {
 		return getActualRevenue(period.periodId);
 	}
+	const assumptions = resolveAssumptionsForScenario(period.scenario, assumptionsByScenario);
 	if (!assumptions || assumptions.revenueGrowthPercent === null) return null;
 
 	const previous = findPreviousPeriod(period, periodsSortedBySequence);
 	if (!previous) return null;
 
-	const previousRevenue = computeProjectedRevenue(previous, periodsSortedBySequence, assumptions, getActualRevenue);
+	const previousRevenue = computeProjectedRevenue(previous, periodsSortedBySequence, assumptionsByScenario, getActualRevenue);
 	if (previousRevenue === null) return null;
 
 	return previousRevenue * (1 + assumptions.revenueGrowthPercent / 100);
@@ -114,18 +137,19 @@ export function computeProjectedRevenue(
 export function computeProjectedOpex(
 	period: Period,
 	periodsSortedBySequence: Period[],
-	assumptions: ProjectionAssumptions | null,
+	assumptionsByScenario: ProjectionAssumptionsByScenario | null,
 	getActualOpex: (periodId: string) => number | null,
 ): number | null {
 	if (period.periodType !== "Projected") {
 		return getActualOpex(period.periodId);
 	}
+	const assumptions = resolveAssumptionsForScenario(period.scenario, assumptionsByScenario);
 	if (!assumptions || assumptions.opexGrowthPercent === null) return null;
 
 	const previous = findPreviousPeriod(period, periodsSortedBySequence);
 	if (!previous) return null;
 
-	const previousOpex = computeProjectedOpex(previous, periodsSortedBySequence, assumptions, getActualOpex);
+	const previousOpex = computeProjectedOpex(previous, periodsSortedBySequence, assumptionsByScenario, getActualOpex);
 	if (previousOpex === null) return null;
 
 	return previousOpex * (1 + assumptions.opexGrowthPercent / 100);
@@ -143,13 +167,14 @@ export function computeProjectedOpex(
 export function computeProjectedCogs(
 	period: Period,
 	periodsSortedBySequence: Period[],
-	assumptions: ProjectionAssumptions | null,
+	assumptionsByScenario: ProjectionAssumptionsByScenario | null,
 	getActualRevenue: (periodId: string) => number | null,
 ): number | null {
 	if (period.periodType !== "Projected") return null;
+	const assumptions = resolveAssumptionsForScenario(period.scenario, assumptionsByScenario);
 	if (!assumptions || assumptions.cogsPercentOfRevenue === null) return null;
 
-	const revenue = computeProjectedRevenue(period, periodsSortedBySequence, assumptions, getActualRevenue);
+	const revenue = computeProjectedRevenue(period, periodsSortedBySequence, assumptionsByScenario, getActualRevenue);
 	if (revenue === null) return null;
 
 	return revenue * (assumptions.cogsPercentOfRevenue / 100);
@@ -181,7 +206,7 @@ export interface ProjectedValue {
 export function computeAllProjectedValues(
 	periods: Period[],
 	driverCodesPresent: ReadonlySet<string>,
-	assumptions: ProjectionAssumptions | null,
+	assumptionsByScenario: ProjectionAssumptionsByScenario | null,
 	getActualValue: (periodId: string, lineItemCode: string) => number | null,
 ): ProjectedValue[] {
 	const sorted = [...periods].sort((a, b) => a.sequence - b.sequence);
@@ -194,15 +219,15 @@ export function computeAllProjectedValues(
 		if (period.periodType !== "Projected") continue;
 
 		if (driverCodesPresent.has(REVENUE_CODE)) {
-			const value = computeProjectedRevenue(period, sorted, assumptions, getActualRevenue);
+			const value = computeProjectedRevenue(period, sorted, assumptionsByScenario, getActualRevenue);
 			results.push({ periodId: period.periodId, lineItemCode: REVENUE_CODE, value: value === null ? null : roundCurrency(value) });
 		}
 		if (driverCodesPresent.has(COGS_CODE)) {
-			const value = computeProjectedCogs(period, sorted, assumptions, getActualRevenue);
+			const value = computeProjectedCogs(period, sorted, assumptionsByScenario, getActualRevenue);
 			results.push({ periodId: period.periodId, lineItemCode: COGS_CODE, value: value === null ? null : roundCurrency(value) });
 		}
 		if (driverCodesPresent.has(OPEX_CODE)) {
-			const value = computeProjectedOpex(period, sorted, assumptions, getActualOpex);
+			const value = computeProjectedOpex(period, sorted, assumptionsByScenario, getActualOpex);
 			results.push({ periodId: period.periodId, lineItemCode: OPEX_CODE, value: value === null ? null : roundCurrency(value) });
 		}
 	}

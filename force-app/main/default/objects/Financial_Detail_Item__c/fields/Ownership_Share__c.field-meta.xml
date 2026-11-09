@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Ownership_Share__c</fullName>
+    <description>NF-061. This guarantor's ownership/liability share of this specific holding or loan (e.g. 50 for a 50% joint interest), used to allocate joint assets and liabilities under the declared allocation method -- see docs/financial-spreading/guarantor-cashflow-contract.md and decisions/DEC-004-joint-liability-allocation.md. Meaningful for HNW_Holding rows (ownership share of the asset) and Mortgage_Detail rows (liability share of the loan, pending DEC-004's resolution of whether that share is proportional or joint-and-several). Null/blank is treated as 100% (sole ownership/liability), the same default every existing holding/mortgage row implicitly has today. Stores the raw percentage (50 means 50%), matching the existing native-Percent convention already used by Financial_Assumption__c.Revenue_Growth_Percent__c -- not Financial_Line_Value__c's separate decimal-fraction convention, which applies only to that generic numeric container field.</description>
+    <label>Ownership Share</label>
+    <type>Percent</type>
+    <precision>5</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

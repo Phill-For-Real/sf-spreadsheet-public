@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_Spread_Self_Lock</fullName>
+    <active>true</active>
+    <description>AT-040. Locks every field once Status__c = Approved, except a transition to Superseded/Archived or an Override_Approved_Spread_Lock holder. Child objects carry a matching Approved_Spread_Lock rule. See approval-lifecycle-contract.md.</description>
+    <errorConditionFormula>AND(
+    PRIORVALUE(Status__c) = &quot;Approved&quot;,
+    NOT(ISPICKVAL(Status__c, &quot;Superseded&quot;)),
+    NOT(ISPICKVAL(Status__c, &quot;Archived&quot;)),
+    NOT($Permission.Override_Approved_Spread_Lock)
+)</errorConditionFormula>
+    <errorMessage>This spread is Approved and locked. Create a new draft version to make changes, or ask an administrator to use the Override Approved Spread Lock permission.</errorMessage>
+</ValidationRule>

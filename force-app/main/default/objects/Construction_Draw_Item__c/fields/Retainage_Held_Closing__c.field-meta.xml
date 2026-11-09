@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Retainage_Held_Closing__c</fullName>
+    <description>Running balance: PREV_PERIOD(Retainage_Held_Closing__c) + Retainage_Withheld_This_Period__c - Retainage_Released__c, scoped per cost code. Computed by application code using the same PREV_PERIOD roll-forward semantics as the spread-level formula engine (formula-engine-contract.md), not a Salesforce roll-up formula field (Salesforce cannot express a self-referencing prior-period lookup this way declaratively).</description>
+    <label>Retainage Held (Closing Balance)</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

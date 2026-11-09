@@ -10,5 +10,5 @@
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
     <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
-    <values><field>Formula__c</field><value xsi:type="xsd:string">PREV_PERIOD(BS.FIXED_ASSETS) - BS.FIXED_ASSETS</value></values>
+    <values><field>Formula__c</field><value xsi:type="xsd:string">ASSET_SALE_PROCEEDS - CASH_CAPEX</value></values>
 </CustomMetadata>

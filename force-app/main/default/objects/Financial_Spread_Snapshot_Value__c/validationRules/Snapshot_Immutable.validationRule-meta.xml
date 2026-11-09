@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Snapshot_Immutable</fullName>
+    <active>true</active>
+    <description>FS-12. A frozen snapshot value must never change after creation, for the same reason as Financial_Spread_Approval__c.Approval_Record_Immutable -- "immutable" is the entire point of this object.</description>
+    <errorConditionFormula>NOT(ISNEW())</errorConditionFormula>
+    <errorMessage>Snapshot values are immutable once created and cannot be edited.</errorMessage>
+</ValidationRule>

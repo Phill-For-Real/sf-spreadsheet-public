@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Occupancy_Status__c</fullName>
+    <label>Occupancy Status</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <description>NF-101 (A10, FS-10/FS-22). Separates occupied, vacant, and unavailable (e.g. under renovation, not currently marketable) space -- the field that makes FS-22's "a vacant unit is treated consistently" gate meaningful: a Vacant row's Market_Rent__c (not Amount__c) is what should feed REV_GPR's gross-potential-rent aggregation, per cre-noi-contract.md section 2. Null for HNW_Holding/SponsorCashFlow rows. Defaults to Occupied since every existing Rent_Roll_Tenant row today represents a signed, occupying tenant.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Occupied</fullName>
+                <default>true</default>
+                <label>Occupied</label>
+            </value>
+            <value>
+                <fullName>Vacant</fullName>
+                <default>false</default>
+                <label>Vacant</label>
+            </value>
+            <value>
+                <fullName>Unavailable</fullName>
+                <default>false</default>
+                <label>Unavailable</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

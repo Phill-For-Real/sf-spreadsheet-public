@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reserve_Used__c</fullName>
+    <description>NF-123. For rows where Cost_Code__c is RES_HARD/RES_SOFT/RES_INT: the cumulative Draw_Paid__c for that reserve code to date. A denormalized convenience read, not an independent source of truth -- the real source is the Draw_Paid__c sum, same mechanism as CUMUL_DRAW's own redefinition. Null/not-applicable for non-reserve cost codes.</description>
+    <label>Reserve Used</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

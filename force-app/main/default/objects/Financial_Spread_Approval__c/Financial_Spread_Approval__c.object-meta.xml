@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Financial Spread Approval</label>
+    <pluralLabel>Financial Spread Approvals</pluralLabel>
+    <description>NF-013 (ApprovalRecord). One row per submission-decision event for a Financial_Spread__c -- a spread can have more than one of these over its life (e.g. a Rejected decision followed later by a fresh Approved decision after rework), so this is a repeatable history, not a single field on the parent. See docs/financial-spreading/approval-lifecycle-contract.md. Child object Financial_Spread_Snapshot_Value__c carries NF-018 (ApprovedSnapshot)'s actual frozen input/output values for an Approved decision.</description>
+    <nameField>
+        <label>Approval Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>FSA-{00000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <deploymentStatus>InDevelopment</deploymentStatus>
+    <enableReports>true</enableReports>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

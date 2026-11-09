@@ -10,5 +10,5 @@
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">Subtotal</value></values>
     <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
-    <values><field>Formula__c</field><value xsi:type="xsd:string">REVOLVER_INTEREST + TLA_INTEREST + TLB_INTEREST</value></values>
+    <values><field>Formula__c</field><value xsi:type="xsd:string">REVOLVER_INTEREST + TLA_INTEREST + TLB_INTEREST + MEZZ_CASH_INTEREST</value></values>
 </CustomMetadata>

@@ -15,8 +15,14 @@ export const INCOME_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "IncomeStatement", code: "COGS", label: "Cost of Goods Sold", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "IncomeStatement", code: "GROSS_PROFIT", label: "Gross Profit", sortOrder: 40, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "NET_REVENUE - COGS" },
 	{ statementType: "IncomeStatement", code: "OPEX", label: "Operating Expenses", sortOrder: 50, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "IncomeStatement", code: "EBITDA", label: "EBITDA", sortOrder: 55, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "GROSS_PROFIT - OPEX" },
 	{ statementType: "IncomeStatement", code: "DandA", label: "Depreciation and Amortization", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "IncomeStatement", code: "NET_INCOME", label: "Profit for the Year", sortOrder: 70, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "GROSS_PROFIT - OPEX - DandA" },
+	{ statementType: "IncomeStatement", code: "EBIT", label: "EBIT", sortOrder: 63, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "EBITDA - DandA" },
+	{ statementType: "IncomeStatement", code: "INTEREST_EXPENSE", label: "Interest Expense", sortOrder: 65, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "IncomeStatement", code: "OTHER_NONOPERATING", label: "Other Non-Operating Income/(Expense)", sortOrder: 67, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "IncomeStatement", code: "PROFIT_BEFORE_TAX", label: "Profit Before Tax", sortOrder: 68, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "EBIT - INTEREST_EXPENSE + OTHER_NONOPERATING" },
+	{ statementType: "IncomeStatement", code: "INCOME_TAX", label: "Income Tax", sortOrder: 69, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "IncomeStatement", code: "NET_INCOME", label: "Profit for the Year", sortOrder: 70, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PROFIT_BEFORE_TAX - INCOME_TAX" },
 ];
 
 export const BALANCE_SHEET_TEMPLATE: LineItemTemplateRow[] = [
@@ -24,14 +30,25 @@ export const BALANCE_SHEET_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "BalanceSheet", code: "CASH", label: "Cash and Cash Equivalents", sortOrder: 20, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "BalanceSheet", code: "AR", label: "Trade Debtors", sortOrder: 30, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "BalanceSheet", code: "INVENTORY", label: "Stock", sortOrder: 40, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "OTHER_CURRENT_ASSETS", label: "Other Current Assets", sortOrder: 45, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "CURRENT_ASSETS", label: "Total Current Assets", sortOrder: 47, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "CASH + AR + INVENTORY + OTHER_CURRENT_ASSETS" },
 	{ statementType: "BalanceSheet", code: "FIXED_ASSETS", label: "Net Fixed Assets", sortOrder: 50, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "BalanceSheet", code: "TOTAL_ASSETS", label: "Total Assets", sortOrder: 60, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CASH + AR + INVENTORY + FIXED_ASSETS" },
+	{ statementType: "BalanceSheet", code: "TOTAL_ASSETS", label: "Total Assets", sortOrder: 60, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CASH + AR + INVENTORY + OTHER_CURRENT_ASSETS + FIXED_ASSETS" },
 	{ statementType: "BalanceSheet", code: "BS_LIABILITIES_HEADER", label: "Liabilities", sortOrder: 70, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "BalanceSheet", code: "AP", label: "Trade Creditors", sortOrder: 80, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "SHORT_TERM_DEBT", label: "Short-Term Debt", sortOrder: 82, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "CURRENT_LT_DEBT", label: "Current Portion of Long-Term Debt", sortOrder: 84, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "ACCRUED_LIABILITIES", label: "Accrued Liabilities", sortOrder: 86, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "TAX_PAYABLE", label: "Tax Payable", sortOrder: 88, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "CURRENT_LIABILITIES", label: "Total Current Liabilities", sortOrder: 89, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AP + SHORT_TERM_DEBT + CURRENT_LT_DEBT + ACCRUED_LIABILITIES + TAX_PAYABLE" },
 	{ statementType: "BalanceSheet", code: "LT_DEBT", label: "Long Term Debt", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
-	{ statementType: "BalanceSheet", code: "TOTAL_LIABILITIES", label: "Total Liabilities", sortOrder: 100, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "AP + LT_DEBT" },
+	{ statementType: "BalanceSheet", code: "TOTAL_LIABILITIES", label: "Total Liabilities", sortOrder: 100, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "CURRENT_LIABILITIES + LT_DEBT" },
 	{ statementType: "BalanceSheet", code: "EQUITY", label: "Shareholders' Funds", sortOrder: 110, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "BalanceSheet", code: "TOTAL_LIAB_EQUITY", label: "Total Liabilities and Equity", sortOrder: 120, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "TOTAL_LIABILITIES + EQUITY" },
+	{ statementType: "BalanceSheet", code: "BS_DIFFERENCE", label: "Balance Sheet Difference Check", sortOrder: 125, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "TOTAL_ASSETS - TOTAL_LIAB_EQUITY" },
+	{ statementType: "BalanceSheet", code: "CASH_INTEREST", label: "Cash Interest (Period)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "SCHEDULED_PRINCIPAL", label: "Scheduled Principal (Period)", sortOrder: 140, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "BalanceSheet", code: "DEBT_SERVICE", label: "Total Debt Service (Period)", sortOrder: 150, indentLevel: 0, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "CASH_INTEREST + SCHEDULED_PRINCIPAL" },
 ];
 
 /**
@@ -44,12 +61,16 @@ export const BALANCE_SHEET_TEMPLATE: LineItemTemplateRow[] = [
  * plain LineItem row to enter, unlike every other statement template, since
  * nothing on this statement is ever directly keyed in.
  *
- * DSCR (Debt Service Coverage Ratio) approximates "cash available to
- * service debt" as Net Income + D&A, divided by the balance sheet's
- * long-term debt as a stand-in for annual debt service (this app has no
- * separate "current portion of long-term debt" or "interest expense" line
- * item yet, so LT_DEBT is the best available proxy — a real lender
- * underwriting model would use scheduled principal + interest instead).
+ * DSCR (Debt Service Coverage Ratio) is Net Income + D&A, divided by
+ * BS.DEBT_SERVICE — a real period debt-service figure (BS.CASH_INTEREST +
+ * BS.SCHEDULED_PRINCIPAL for that period), not a debt BALANCE — see FS-01
+ * and docs/financial-spreading/business-statements-contract.md section 5.
+ * (An earlier version of this ratio divided by BS.LT_DEBT, a balance, as a
+ * stand-in for period debt service; that was the confirmed FS-01 defect.)
+ *
+ * CURRENT_RATIO uses BS.CURRENT_ASSETS / BS.CURRENT_LIABILITIES — both real
+ * subtotals now that the Balance Sheet has a complete current-asset and
+ * current-liability section (FS-02), not the former AP-only proxy.
  */
 export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 	{
@@ -61,7 +82,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "IS.NET_INCOME + IS.DandA / BS.LT_DEBT",
+		formula: "IS.NET_INCOME + IS.DandA / BS.DEBT_SERVICE",
 	},
 	{
 		statementType: "KeyRatios",
@@ -72,7 +93,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "BS.CASH + BS.AR + BS.INVENTORY / BS.AP",
+		formula: "BS.CURRENT_ASSETS / BS.CURRENT_LIABILITIES",
 	},
 	{
 		statementType: "KeyRatios",
@@ -83,7 +104,10 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "BS.TOTAL_LIABILITIES / BS.EQUITY",
+		// FS-01 fix: debt-only numerator (interest-bearing debt), not
+		// BS.TOTAL_LIABILITIES (which also included trade payables/accruals,
+		// not a "debt" figure despite the ratio's own name).
+		formula: "BS.LT_DEBT + BS.SHORT_TERM_DEBT + BS.CURRENT_LT_DEBT / BS.EQUITY",
 	},
 	{
 		statementType: "KeyRatios",
@@ -94,7 +118,9 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "CRENOI.NOI / BS.LT_DEBT",
+		// FS-10 fix (A10): CRENOI.PROPERTY_DEBT_SVC replaces BS.LT_DEBT (a Business-only
+		// balance, never populated for a Location subject) — see cre-noi-contract.md section 1.
+		formula: "CRENOI.NOI / CRENOI.PROPERTY_DEBT_SVC",
 	},
 	{
 		statementType: "KeyRatios",
@@ -105,7 +131,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "CRENOI.NOI / BS.LT_DEBT",
+		formula: "CRENOI.NOI / CRENOI.SECURED_DEBT_BAL",
 	},
 	{
 		statementType: "KeyRatios",
@@ -116,7 +142,7 @@ export const KEY_RATIOS_TEMPLATE: LineItemTemplateRow[] = [
 		rowType: "LineItem",
 		isCalculated: true,
 		isEditable: false,
-		formula: "CRENOI.NOI / BS.FIXED_ASSETS",
+		formula: "CRENOI.NOI / CRENOI.PROPERTY_VALUE",
 	},
 	{
 		statementType: "KeyRatios",
@@ -162,6 +188,13 @@ export const CRE_NOI_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "CRE_NOI_Statement", code: "CAP_EX", label: "Capital Additions & Replacements", sortOrder: 220, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "CRE_NOI_Statement", code: "TOTAL_CAP", label: "Total Capital Costs", sortOrder: 230, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "CAP_REPLACE + CAP_TI + CAP_LC + CAP_EX" },
 	{ statementType: "CRE_NOI_Statement", code: "NCF", label: "Net Cash Flow (NCF / Below-the-line)", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "NOI - TOTAL_CAP" },
+	// FS-10 fix (A10): explicit, visible CRE funding/valuation panel, replacing the
+	// hidden dependency on BS.LT_DEBT/BS.FIXED_ASSETS (Business-only fields a
+	// Location subject never populates) — see docs/financial-spreading/cre-noi-contract.md.
+	{ statementType: "CRE_NOI_Statement", code: "SEC_FUNDING", label: "Funding and Valuation", sortOrder: 250, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "PROPERTY_VALUE", label: "Property Value", sortOrder: 260, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "SECURED_DEBT_BAL", label: "Secured Debt Balance", sortOrder: 270, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CRE_NOI_Statement", code: "PROPERTY_DEBT_SVC", label: "Period Debt Service (Principal + Interest)", sortOrder: 280, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 ];
 
 export const CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE: LineItemTemplateRow[] = [
@@ -184,11 +217,30 @@ export const CRE_CONSTRUCTION_DRAWDOWN_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "CRE_Construction_Drawdown", code: "RES_INT", label: "Interest Reserve", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "CRE_Construction_Drawdown", code: "RES_TOTAL", label: "Total Contingency & Reserves", sortOrder: 180, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "RES_HARD + RES_SOFT + RES_INT" },
 	{ statementType: "CRE_Construction_Drawdown", code: "SEC_TOTALS", label: "Drawdown Reconciliation", sortOrder: 190, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
-	{ statementType: "CRE_Construction_Drawdown", code: "TOTAL_COST", label: "Gross Project Costs Incurred", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "HC_TOTAL + SC_TOTAL + RES_TOTAL" },
+	{ statementType: "CRE_Construction_Drawdown", code: "TOTAL_COST", label: "Gross Project Costs Incurred", sortOrder: 200, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "HC_TOTAL + SC_TOTAL" },
 	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_RATE", label: "Retainage Withholding Rate (%)", sortOrder: 210, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
 	{ statementType: "CRE_Construction_Drawdown", code: "RETAIN_HOLD", label: "Retainage Amount Withheld", sortOrder: 220, indentLevel: 1, rowType: "Subtotal", isCalculated: true, isEditable: false, formula: "TOTAL_COST * RETAIN_RATE" },
 	{ statementType: "CRE_Construction_Drawdown", code: "NET_DRAW", label: "Net Approved Draw Request", sortOrder: 230, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "TOTAL_COST - RETAIN_HOLD" },
-	{ statementType: "CRE_Construction_Drawdown", code: "CUMUL_DRAW", label: "Cumulative Disbursements to Date", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(CUMUL_DRAW) + NET_DRAW" },
+	// FS-16 fix: no longer PREV_PERIOD(CUMUL_DRAW) + NET_DRAW (that chained an
+	// APPROVED figure forward every period, so approval alone inflated
+	// cumulative disbursements — AT-030's exact defect). formula is now null
+	// because the real fix is Construction_Draw_Item__c.Draw_Paid__c summed
+	// across paid periods (see src/editing/constructionDrawdown.ts's
+	// calculateCumulativeDrawPaid, and construction-drawdown-contract.md §2) —
+	// NOT isDetailAggregated, since that flag's one existing meaning
+	// (evaluateRowForPeriod's detail-aggregation branch) sums
+	// Financial_Detail_Item__c rows specifically, a different object than
+	// Construction_Draw_Item__c; setting it here would make the live grid read
+	// the wrong source. isCalculated stays true (this is still a read-only,
+	// non-editable Total row) but there is no wiring yet that populates its
+	// value from Construction_Draw_Item__c — no GraphQL query or repository
+	// method for that object exists in this codebase yet (confirmed via
+	// grep — zero references outside its own schema files and this fix's new
+	// test). Until that data-fetch layer is built, this cell renders blank in
+	// the live grid, which is correct: a cleared formula with no replacement
+	// wiring is an honest "not yet computed," not a silent revert to the old
+	// wrong number.
+	{ statementType: "CRE_Construction_Drawdown", code: "CUMUL_DRAW", label: "Cumulative Disbursements to Date", sortOrder: 240, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: null },
 ];
 
 export const PERSONAL_FINANCIAL_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
@@ -301,17 +353,31 @@ export const CASH_FLOW_STATEMENT_TEMPLATE: LineItemTemplateRow[] = [
 	{ statementType: "CashFlowStatement", code: "CF_CHG_AP", label: "Add: Increase/(Decrease) in AP", sortOrder: 60, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.AP - PREV_PERIOD(BS.AP)" },
 	{ statementType: "CashFlowStatement", code: "CF_OPERATING", label: "Net Cash from Operations", sortOrder: 70, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_NET_INCOME + CF_ADD_DandA + CF_CHG_AR + CF_CHG_INV + CF_CHG_AP" },
 	{ statementType: "CashFlowStatement", code: "CF_INVESTING_HEADER", label: "Cash Flow from Investing", sortOrder: 80, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
-	{ statementType: "CashFlowStatement", code: "CF_CAPEX", label: "Capital Expenditures (Fixed Assets)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(BS.FIXED_ASSETS) - BS.FIXED_ASSETS" },
+	// FS-04 fix: actual cash capex/disposal proceeds, not a derived net-fixed-asset
+	// balance delta (which wrongly counted a depreciation-only decrease as investing cash).
+	{ statementType: "CashFlowStatement", code: "CASH_CAPEX", label: "Cash Capital Expenditures", sortOrder: 81, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CashFlowStatement", code: "ASSET_SALE_PROCEEDS", label: "Proceeds from Asset Disposals", sortOrder: 83, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CashFlowStatement", code: "CF_CAPEX", label: "Capital Expenditures (Fixed Assets)", sortOrder: 90, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "ASSET_SALE_PROCEEDS - CASH_CAPEX" },
 	{ statementType: "CashFlowStatement", code: "CF_INVESTING", label: "Net Cash from Investing", sortOrder: 100, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_CAPEX" },
 	{ statementType: "CashFlowStatement", code: "CF_FINANCING_HEADER", label: "Cash Flow from Financing", sortOrder: 110, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "CashFlowStatement", code: "CF_CHG_LT_DEBT", label: "Proceeds/(Repayment) of Long-Term Debt", sortOrder: 120, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.LT_DEBT - PREV_PERIOD(BS.LT_DEBT)" },
-	{ statementType: "CashFlowStatement", code: "CF_CHG_EQUITY", label: "Equity Contributions/(Distributions)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.EQUITY - PREV_PERIOD(BS.EQUITY)" },
+	// FS-05 fix: actual owner cash contributions/distributions, not the whole
+	// equity-balance delta (which wrongly counted retained-earnings movement as financing cash).
+	{ statementType: "CashFlowStatement", code: "EQUITY_CONTRIBUTIONS", label: "Owner Cash Contributions", sortOrder: 125, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CashFlowStatement", code: "DISTRIBUTIONS", label: "Distributions to Owners", sortOrder: 127, indentLevel: 1, rowType: "LineItem", isCalculated: false, isEditable: true, formula: null },
+	{ statementType: "CashFlowStatement", code: "CF_CHG_EQUITY", label: "Equity Contributions/(Distributions)", sortOrder: 130, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "EQUITY_CONTRIBUTIONS - DISTRIBUTIONS" },
 	{ statementType: "CashFlowStatement", code: "CF_FINANCING", label: "Net Cash from Financing", sortOrder: 140, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_CHG_LT_DEBT + CF_CHG_EQUITY" },
 	{ statementType: "CashFlowStatement", code: "CF_NET_CHANGE_HEADER", label: "Cash Reconciliation", sortOrder: 150, indentLevel: 0, rowType: "SectionHeader", isCalculated: false, isEditable: false, formula: null },
 	{ statementType: "CashFlowStatement", code: "CF_BEGINNING_CASH", label: "Cash at Beginning of Period", sortOrder: 160, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "PREV_PERIOD(BS.CASH)" },
 	{ statementType: "CashFlowStatement", code: "CF_NET_CHANGE", label: "Net Change in Cash", sortOrder: 170, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "CF_OPERATING + CF_INVESTING + CF_FINANCING" },
 	{ statementType: "CashFlowStatement", code: "CF_ENDING_CASH", label: "Cash at End of Period", sortOrder: 180, indentLevel: 0, rowType: "Total", isCalculated: true, isEditable: false, formula: "CF_BEGINNING_CASH + CF_NET_CHANGE" },
 	{ statementType: "CashFlowStatement", code: "CF_TIE_OUT_CHECK", label: "Tie-Out: Balance Sheet Cash (check)", sortOrder: 190, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "BS.CASH" },
+	// FS-07 fix: CF_TIE_OUT_CHECK above is kept as a reference display (it was
+	// never a real reconciliation, just BS.CASH echoed back) — this is the
+	// actual difference check, with an explicit pass/fail state a scale-aware
+	// tolerance can gate approval on, instead of a bare reference value being
+	// silently treated as a passed tie-out.
+	{ statementType: "CashFlowStatement", code: "CASH_DIFFERENCE", label: "Cash Difference Check", sortOrder: 195, indentLevel: 1, rowType: "LineItem", isCalculated: true, isEditable: false, formula: "CF_ENDING_CASH - BS.CASH" },
 ];
 
 export const BORROWING_BASE_CERTIFICATE_TEMPLATE: LineItemTemplateRow[] = [

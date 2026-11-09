@@ -10,5 +10,5 @@
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">LineItem</value></values>
     <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
-    <values><field>Formula__c</field><value xsi:type="xsd:string">BS.EQUITY - PREV_PERIOD(BS.EQUITY)</value></values>
+    <values><field>Formula__c</field><value xsi:type="xsd:string">EQUITY_CONTRIBUTIONS - DISTRIBUTIONS</value></values>
 </CustomMetadata>

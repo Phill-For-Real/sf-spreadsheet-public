@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Tranche_Type__c</fullName>
+    <description>Identifies which of the existing period-level line-item-code families (REVOLVER_*, TLA_*, TLB_*, MEZZ_*) this tranche's calculated balances feed. Restricted picklist, extensible with a 5th value later without a new object.</description>
+    <label>Tranche Type</label>
+    <type>Picklist</type>
+    <required>true</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Revolver</fullName><default>true</default><label>Revolver</label></value>
+            <value><fullName>TermLoanA</fullName><default>false</default><label>Term Loan A</label></value>
+            <value><fullName>TermLoanB</fullName><default>false</default><label>Term Loan B</label></value>
+            <value><fullName>Mezzanine</fullName><default>false</default><label>Mezzanine</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

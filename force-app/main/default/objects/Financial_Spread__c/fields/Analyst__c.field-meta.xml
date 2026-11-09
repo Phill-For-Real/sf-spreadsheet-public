@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Analyst__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>NF-011. The preparer who owns this spread. Optional for backward compatibility with existing records (none of which have this populated); new Financial_Spreading_Preparer-created spreads should set this going forward. Distinct from CreatedById -- CreatedById is immutable and reflects who technically inserted the record, while Analyst__c is a reassignable business-ownership field (e.g. if work is handed off to another preparer before submission).</description>
+    <label>Analyst</label>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Financial Spreads (as Analyst)</relationshipLabel>
+    <relationshipName>Financial_Spreads_As_Analyst</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

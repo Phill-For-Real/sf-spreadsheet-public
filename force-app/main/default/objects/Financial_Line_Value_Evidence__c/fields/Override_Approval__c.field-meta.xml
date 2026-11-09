@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Override_Approval__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>NF-032. Links to the Financial_Spread_Approval__c decision record that authorized this specific line-level adjustment/exception, when one was required by policy (e.g. an adjustment large enough to need independent sign-off -- the exact threshold, if any, is a domain-owner policy call per financial-policy.md SS8's RequiredForApproval discipline, not fixed here). Optional -- most ordinary adjustments do not need a separate override approval.</description>
+    <label>Override Approval</label>
+    <referenceTo>Financial_Spread_Approval__c</referenceTo>
+    <relationshipLabel>Line Value Evidence Overrides</relationshipLabel>
+    <relationshipName>Line_Value_Evidence_Overrides</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

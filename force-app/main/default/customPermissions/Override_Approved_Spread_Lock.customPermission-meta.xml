@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Override Approved Spread Lock</label>
+    <description>Bypasses the server-locked edit rules on an Approved spread and its children. Administrator-only, for genuine data corrections. See approval-lifecycle-contract.md.</description>
+    <isLicensed>false</isLicensed>
+</CustomPermission>

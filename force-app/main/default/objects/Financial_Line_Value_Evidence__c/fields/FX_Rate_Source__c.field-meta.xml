@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>FX_Rate_Source__c</fullName>
+    <description>NF-034 (FXRateReference, source+date half). Free text naming where FX_Rate__c came from and as of what date (e.g. "XE.com spot, 2026-03-14" or "Bank-quoted forward rate, contract #4471"). This program does not integrate a live FX-rate feed -- every rate here is a manually-recorded reference, consistent with there being no existing FX mechanism anywhere in this schema (schema-inventory.md SC-011 confirms no CurrencyIsoCode usage in Financial Spreading today).</description>
+    <label>FX Rate Source and Date</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

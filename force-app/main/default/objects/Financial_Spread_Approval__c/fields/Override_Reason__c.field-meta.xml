@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Override_Reason__c</fullName>
+    <description>Populated only when this decision involved an authorized exception to a normal policy (e.g. a RequiredForApproval field was missing but a documented override was accepted -- see financial-policy.md SS8 and NF-007). Blank for an ordinary clean approval.</description>
+    <label>Override Reason</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

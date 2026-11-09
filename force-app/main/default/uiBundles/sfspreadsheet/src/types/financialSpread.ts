@@ -70,6 +70,15 @@ export type DetailType = "Rent_Roll_Tenant" | "HNW_Holding";
  * fields whose meaning depends on `detailType` — see DetailItemList.tsx for
  * the label mapping.
  */
+/** Occupied/Vacant/Unavailable — NF-101 (A10, FS-10/FS-22). See `Occupancy_Status__c`'s field description. Null for HNW_Holding/SponsorCashFlow rows. */
+export type OccupancyStatus = "Occupied" | "Vacant" | "Unavailable";
+
+/** SqFt/SqM — NF-100 (A10, FS-10/FS-22). See `Area_Unit__c`'s field description. */
+export type AreaUnit = "SqFt" | "SqM";
+
+/** Monthly/Quarterly/Annual — NF-106 (A10, FS-10/FS-22). See `Rent_Frequency__c`'s field description. */
+export type RentFrequency = "Monthly" | "Quarterly" | "Annual";
+
 export interface FinancialDetailItem {
 	detailItemId: string;
 	periodId: string;
@@ -80,6 +89,31 @@ export interface FinancialDetailItem {
 	detail1: string | null;
 	detail2: string | null;
 	detail3: string | null;
+	/**
+	 * NF-098 through NF-107 (A10, FS-10/FS-22) — typed rent-roll fields
+	 * replacing the ad-hoc Detail_1/2/3__c free-text encoding. All optional/
+	 * undefined for HNW_Holding/SponsorCashFlow rows and for existing
+	 * Rent_Roll_Tenant rows predating this field set; see
+	 * cre-noi-contract.md section 2. Optional (not `| null`-required) so
+	 * every pre-existing FinancialDetailItem literal in mocks/tests/mappers
+	 * remains valid without modification — this is a strictly additive
+	 * schema extension, consistent with every other agent's "no existing
+	 * shape breaks" discipline this round. `unitIdentifier`/`leaseEnd` are
+	 * NOT a rename of detail1/detail2/detail3 — both the old free-text
+	 * fields and these new typed ones are populated on new
+	 * Rent_Roll_Tenant rows during the transition (see each field's own
+	 * .field-meta.xml description).
+	 */
+	unitIdentifier?: string | null;
+	lettableArea?: number | null;
+	areaUnit?: AreaUnit | null;
+	occupancyStatus?: OccupancyStatus | null;
+	leaseStart?: string | null;
+	leaseEnd?: string | null;
+	marketRent?: number | null;
+	rentFrequency?: RentFrequency | null;
+	freeRentStart?: string | null;
+	freeRentEnd?: string | null;
 }
 
 /** The fields needed to create a new FinancialDetailItem, without record identity — the shape `createDetailItem` accepts. */
@@ -91,6 +125,16 @@ export interface NewDetailItemInput {
 	detail1?: string | null;
 	detail2?: string | null;
 	detail3?: string | null;
+	unitIdentifier?: string | null;
+	lettableArea?: number | null;
+	areaUnit?: AreaUnit | null;
+	occupancyStatus?: OccupancyStatus | null;
+	leaseStart?: string | null;
+	leaseEnd?: string | null;
+	marketRent?: number | null;
+	rentFrequency?: RentFrequency | null;
+	freeRentStart?: string | null;
+	freeRentEnd?: string | null;
 }
 
 /**
@@ -105,6 +149,16 @@ export interface UpdateDetailItemInput {
 	detail1?: string | null;
 	detail2?: string | null;
 	detail3?: string | null;
+	unitIdentifier?: string | null;
+	lettableArea?: number | null;
+	areaUnit?: AreaUnit | null;
+	occupancyStatus?: OccupancyStatus | null;
+	leaseStart?: string | null;
+	leaseEnd?: string | null;
+	marketRent?: number | null;
+	rentFrequency?: RentFrequency | null;
+	freeRentStart?: string | null;
+	freeRentEnd?: string | null;
 }
 
 export type SpreadStatus = "Draft" | "In Review" | "Finalized";
@@ -249,8 +303,8 @@ export interface AssumptionsInput {
  */
 export interface FinancialSpreadRepository {
 	listSpreadsForSubject(subject: SubjectRef): Promise<SpreadSummary[]>;
-	/** Lists the most recently modified spreads across every subject, for the Financial Spreading landing page's "Recent spreads" list — org-wide, not scoped to the current user. */
-	listRecentSpreads(limit?: number): Promise<SpreadSummary[]>;
+	/** Lists the most recently modified spreads across every subject, for the Financial Spreading landing page's "Recent spreads" list — org-wide, not scoped to the current user. When `category` is given, restricts to spreads of that Statement_Category__c only (e.g. so clicking the "Business" Home tile doesn't surface CRE/LBO/etc. spreads alongside it). */
+	listRecentSpreads(limit?: number, category?: string): Promise<SpreadSummary[]>;
 	/** Loads one spread's own summary (including its subject) by ID — needed by the workbench page, which is reached by spreadId alone and must resolve which subject/statement types apply before it can render anything. */
 	getSpread(spreadId: string): Promise<SpreadSummary | null>;
 	loadSpread(spreadId: string): Promise<{ periods: Period[]; values: LineValue[] }>;

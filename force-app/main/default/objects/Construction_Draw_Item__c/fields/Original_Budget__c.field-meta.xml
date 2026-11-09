@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Original_Budget__c</fullName>
+    <description>NF-113. The approved original budget for this cost code. SignConvention: PositiveExpense (financial-policy.md SS4).</description>
+    <label>Original Budget</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

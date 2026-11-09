@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>FX_Rate__c</fullName>
+    <description>NF-034 (FXRateReference, rate half). The actual exchange rate applied to convert Reported_Value__c (in Input_Currency__c) to the spread's Reporting_Currency__c. Only meaningful when Input_Currency__c differs from the spread's Reporting_Currency__c.</description>
+    <label>FX Rate Applied</label>
+    <required>false</required>
+    <type>Number</type>
+    <precision>18</precision>
+    <scale>8</scale>
+</CustomField>

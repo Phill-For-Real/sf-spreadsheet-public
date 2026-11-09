@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Mezzanine_Cash_Interest_Flag__c</fullName>
+    <description>NF-078 (flag half). True only for a Tranche_Type__c = Mezzanine row with a cash-pay interest component (produces the new MEZZ_CASH_INTEREST line-item value, FS-19) -- false means PIK-only (all accrued interest capitalizes into principal via the existing MEZZ_PIK_INTEREST code, zero cash interest). Meaningless for non-Mezzanine tranche types; defaults to false.</description>
+    <label>Mezzanine Cash Interest Flag</label>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+</CustomField>

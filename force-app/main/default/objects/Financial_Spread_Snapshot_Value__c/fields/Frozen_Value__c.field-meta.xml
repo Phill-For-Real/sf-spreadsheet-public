@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Frozen_Value__c</fullName>
+    <description>The actual number at the moment of approval -- for an editable code, a copy of the source Financial_Line_Value__c.Value__c; for a calculated code, the RECOMPUTED result at approval time (per FS-12: "recompute and store," not "copy whatever the browser last rendered"). Nullable -- a Frozen_Value_Status__c of Missing/NotApplicable/Invalid legitimately has no numeric value.</description>
+    <label>Frozen Value</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Currency</type>
+    <scale>6</scale>
+    <precision>18</precision>
+</CustomField>

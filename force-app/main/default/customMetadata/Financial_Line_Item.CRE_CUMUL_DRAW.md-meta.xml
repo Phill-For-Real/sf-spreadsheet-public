@@ -10,5 +10,5 @@
     <values><field>Row_Type__c</field><value xsi:type="xsd:string">Total</value></values>
     <values><field>Is_Calculated__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Is_Editable__c</field><value xsi:type="xsd:boolean">false</value></values>
-    <values><field>Formula__c</field><value xsi:type="xsd:string">PREV_PERIOD(CUMUL_DRAW) + NET_DRAW</value></values>
+    <values><field>Formula__c</field><value xsi:nil="true"/></values>
 </CustomMetadata>

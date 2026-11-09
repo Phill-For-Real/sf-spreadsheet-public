@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Encumbered_Amount__c</fullName>
+    <description>NF-063. The portion of THIS specific holding's Amount__c that is pledged, secured, or otherwise restricted (e.g. the secured debt or lien against one specific property or investment) -- distinct from the lump-sum Financial_Spread__c-level PFS_MORTGAGES figure, which is not holding-specific. Net equity for this one holding = Amount__c - Encumbered_Amount__c. See docs/financial-spreading/guarantor-cashflow-contract.md's double-deduction rule: this field is informational (gross-vs-net visibility per holding) and must never be separately re-subtracted again when PFS_TOTAL_LIAB already counts the same secured debt in full -- PFS_NET_WORTH's own formula (PFS_TOTAL_ASSETS - PFS_TOTAL_LIAB) is unchanged by this field; only the new PFS_ADJUSTED_NET_WORTH metric may use it, and only as an additional liquidity-focused haircut on top of (not instead of) the existing liability subtraction. Null/blank means unencumbered (0).</description>
+    <label>Encumbered Amount</label>
+    <type>Currency</type>
+    <precision>18</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

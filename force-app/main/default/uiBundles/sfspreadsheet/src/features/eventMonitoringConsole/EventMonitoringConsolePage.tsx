@@ -6,7 +6,12 @@ import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Badge } from "../../components/ui/badge";
 import { ensureGridModulesRegistered } from "../../components/SpreadsheetGrid/gridSetup";
 import { spreadsheetGridTheme } from "../../components/SpreadsheetGrid/gridTheme";
-import { getEventLogs, getEventLogPayload, type EventLogSummary } from "../../data/eventMonitoringService";
+import {
+	getEventLogs,
+	getEventLogPayload,
+	EventLogNotFoundError,
+	type EventLogSummary,
+} from "../../data/eventMonitoringService";
 import {
 	parseEventLogCsv,
 	parseFieldNames,
@@ -89,6 +94,7 @@ export default function EventMonitoringConsolePage() {
 	const [fieldOrder, setFieldOrder] = useState<string[]>([]);
 	const [loadingPayload, setLoadingPayload] = useState(false);
 	const [payloadError, setPayloadError] = useState<string | null>(null);
+	const [payloadNotFound, setPayloadNotFound] = useState<string | null>(null);
 
 	// Load the log list on mount.
 	useEffect(() => {
@@ -134,6 +140,7 @@ export default function EventMonitoringConsolePage() {
 		setSelectedLog(log);
 		setLoadingPayload(true);
 		setPayloadError(null);
+		setPayloadNotFound(null);
 		setRows([]);
 		setFieldOrder([]);
 
@@ -144,7 +151,11 @@ export default function EventMonitoringConsolePage() {
 			setFieldOrder(headers);
 			setRows(parsedRows);
 		} catch (err) {
-			setPayloadError(err instanceof Error ? err.message : "Failed to load log payload");
+			if (err instanceof EventLogNotFoundError) {
+				setPayloadNotFound(err.message);
+			} else {
+				setPayloadError(err instanceof Error ? err.message : "Failed to load log payload");
+			}
 		} finally {
 			setLoadingPayload(false);
 		}
@@ -278,7 +289,15 @@ export default function EventMonitoringConsolePage() {
 						</div>
 					)}
 
-					{selectedLog && !loadingPayload && payloadError && (
+					{selectedLog && !loadingPayload && payloadNotFound && (
+						<div className="flex flex-1 flex-col items-center justify-center text-center px-6">
+							<Inbox className="h-12 w-12 text-gray-400" />
+							<h2 className="mt-4 text-lg font-semibold text-gray-900">Log no longer available</h2>
+							<p className="mt-2 max-w-md text-sm text-gray-600">{payloadNotFound}</p>
+						</div>
+					)}
+
+					{selectedLog && !loadingPayload && !payloadNotFound && payloadError && (
 						<div className="p-4">
 							<Alert variant="destructive">
 								<AlertCircle className="h-4 w-4" />
@@ -288,7 +307,7 @@ export default function EventMonitoringConsolePage() {
 						</div>
 					)}
 
-					{selectedLog && !loadingPayload && !payloadError && (
+					{selectedLog && !loadingPayload && !payloadError && !payloadNotFound && (
 						<>
 							<div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-2">
 								<div className="text-sm text-gray-700">

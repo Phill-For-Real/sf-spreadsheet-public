@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_Record_Immutable</fullName>
+    <active>true</active>
+    <description>FS-12/FS-25. Approval decision records are immutable after creation. See approval-lifecycle-contract.md.</description>
+    <errorConditionFormula>NOT(ISNEW())</errorConditionFormula>
+    <errorMessage>Approval decision records are immutable once created and cannot be edited. Create a new record to record a correction or a later decision.</errorMessage>
+</ValidationRule>

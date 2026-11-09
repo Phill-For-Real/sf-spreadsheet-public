@@ -92,6 +92,38 @@ describe("detailItemSaveCoordinator: buildDetailItemSavePlan", () => {
 		expect(plan.updates).toHaveLength(0);
 	});
 
+	it("blocks the create and reports the colliding sibling when the synthetic row's name matches an already-loaded sibling, case/whitespace-insensitively", () => {
+		setDetailItemCell("real-1", "Item_Name__c", "Acme Retail");
+		setDetailItemCell("synthetic-1", "Item_Name__c", "  acme retail  ");
+		setDetailItemCell("synthetic-1", "Amount__c", 50_000);
+
+		const plan = buildDetailItemSavePlan("Rent_Roll_Tenant", "REV_GPR", ["real-1"], "synthetic-1");
+
+		expect(plan.create).toBeNull();
+		expect(plan.duplicateOfSiblingId).toBe("real-1");
+	});
+
+	it("does not block the create when names differ", () => {
+		setDetailItemCell("real-1", "Item_Name__c", "Acme Retail");
+		setDetailItemCell("synthetic-1", "Item_Name__c", "Beta Corp");
+		setDetailItemCell("synthetic-1", "Amount__c", 50_000);
+
+		const plan = buildDetailItemSavePlan("Rent_Roll_Tenant", "REV_GPR", ["real-1"], "synthetic-1");
+
+		expect(plan.create).not.toBeNull();
+		expect(plan.duplicateOfSiblingId).toBeNull();
+	});
+
+	it("does not flag a duplicate when the sibling has no loaded Item_Name__c draft to compare against", () => {
+		setDetailItemCell("synthetic-1", "Item_Name__c", "New Tenant");
+		setDetailItemCell("synthetic-1", "Amount__c", 50_000);
+
+		const plan = buildDetailItemSavePlan("Rent_Roll_Tenant", "REV_GPR", ["real-1"], "synthetic-1");
+
+		expect(plan.duplicateOfSiblingId).toBeNull();
+		expect(plan.create).not.toBeNull();
+	});
+
 	it("skips a real id whose draft has a validation error, same as the financial-line-value coordinator's blockedCells rule", () => {
 		useDraftStore.getState().setFieldMetadata(DETAIL_ITEM_OBJECT, [
 			{ objectApiName: DETAIL_ITEM_OBJECT, fieldApiName: "Item_Name__c", label: "Name", dataType: "string", updateable: true, calculated: false, required: true },

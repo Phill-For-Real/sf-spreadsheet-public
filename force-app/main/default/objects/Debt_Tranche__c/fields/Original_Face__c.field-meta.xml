@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Original_Face__c</fullName>
+    <description>Supporting field for NF-074 (MandatoryAmortisation): the ORIGINAL face amount this tranche was funded at, which Mandatory_Amortisation_Percent__c is always a percent OF -- not the current/beginning balance, which falls over time as the loan amortizes. Blank for Revolver/Mezzanine, neither of which amortizes on a fixed schedule.</description>
+    <label>Original Face</label>
+    <type>Currency</type>
+    <precision>18</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

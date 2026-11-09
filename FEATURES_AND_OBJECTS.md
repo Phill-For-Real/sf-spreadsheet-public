@@ -1,6 +1,6 @@
 # Financial Spreading App — Features & Objects
 
-A reference for everything the Financial Spreading sub-system does and every Salesforce object/field it reads or writes. Scoped to Financial Spreading specifically — it's one of 20 use-case tools in this app (see [README.md](README.md) for the full app and [MARKETING.md](MARKETING.md) for a product-facing tour); the 5 Apex classes backing the other 19 tools are mentioned only in passing in §10, since they share this app's one permission set but have no other connection to Financial Spreading. Reflects the app as of the most recent merge (UK terminology, ABL NOLV Waterfall, automated Cash Flow Statement, Scenario Management, grid-based autosaving detail-item entry).
+A reference for everything the Financial Spreading sub-system does and every Salesforce object/field it reads or writes. Scoped to Financial Spreading specifically — it's one of 20 use-case tools in this app (see [README.md](README.md) for the full app and [MARKETING.md](MARKETING.md) for a product-facing tour); the 5 Apex classes backing the other 19 tools are mentioned only in passing in §10, since they share this app's one permission set but have no other connection to Financial Spreading. Reflects the app as of the most recent merge (UK terminology, ABL NOLV Waterfall, automated Cash Flow Statement, Scenario Management, grid-based autosaving detail-item entry) **plus the Financial Spreading agent-pack programme's A01–A13 passes** (§12) — real, tested source changes, none yet deployed to any org.
 
 ---
 
@@ -100,7 +100,9 @@ One `Financial_Assumption__c` per spread holds three growth-rate assumptions (Re
 - `PREFIX.CODE` — a line item in another loaded statement type, for the same period.
 - `PREV_PERIOD(PREFIX.CODE)` — a line item in another statement, one period earlier (added for the Cash Flow Statement's working-capital-delta formulas).
 
-Current statement-type prefixes: `IS` → Income Statement, `BS` → Balance Sheet, `PFS` → Personal Financial Statement, `CF` → Cash Flow Statement, `KR` → Key Ratios, `LBO` → LBO Cash Flow, `LBO_DS` → LBO Debt Schedule, `LBO_RW` → LBO Returns Waterfall, `CRENOI` → CRE NOI Statement. No prefix exists yet for the Borrowing Base Certificate, the ABL NOLV Waterfall, or CRE Construction Drawdown — nothing outside the 9 types above can be cross-referenced by a formula today.
+Current statement-type prefixes: `IS` → Income Statement, `BS` → Balance Sheet, `PFS` → Personal Financial Statement, `CF` → Cash Flow Statement, `KR` → Key Ratios, `LBO` → LBO Cash Flow, `LBO_DS` → LBO Debt Schedule, `LBO_RW` → LBO Returns Waterfall, `CRENOI` → CRE NOI Statement. No prefix exists yet for the Borrowing Base Certificate, the ABL NOLV Waterfall, or CRE Construction Drawdown — nothing outside the 9 types above can be cross-referenced by a formula today. (The agent-pack programme's A03 pass reserved `BBC`/`NOLV`/`CCD` as the intended future prefixes for these three but did not add them to code, since no formula yet needs them — see §12.)
+
+**CRE Key Ratios no longer depend on the Business-only Balance Sheet** (fixed by the agent-pack programme's A10 pass, §12): `CRE_DSCR`/`DEBT_YIELD`/`CAP_RATE` now read `CRENOI.PROPERTY_DEBT_SVC`/`CRENOI.SECURED_DEBT_BAL`/`CRENOI.PROPERTY_VALUE` — three new CRE NOI Statement line items — instead of `BS.LT_DEBT`/`BS.FIXED_ASSETS`, which a Location-subject CRE spread could never populate (confirmed, that was never a working calculation for CRE). These three new fields are undeployed source; every existing CRE_NOI spread will show these three ratios as blank until an analyst populates them.
 
 ---
 
@@ -109,7 +111,7 @@ Current statement-type prefixes: `IS` → Income Statement, `BS` → Balance She
 ### Custom objects
 
 **`Financial_Spread__c`** — one record per spread.
-`Account__c` / `Contact__c` / `Location__c` (Lookups — exactly one populated, enforced by the `Exactly_One_Subject` validation rule) · `Related_Opportunity__c` (Lookup → Opportunity) · `Statement_Category__c` (free-form Text, no enum — see §1) · `Status__c` (Picklist: Draft\*/In Review/Finalized) · `Spread_Label__c` (Text) · `Parent_Spread__c` (Lookup → itself, for consolidation) · `Is_Consolidated__c` (Checkbox).
+`Account__c` / `Contact__c` / `Location__c` (Lookups — exactly one populated, enforced by the `Exactly_One_Subject` validation rule) · `Related_Opportunity__c` (Lookup → Opportunity) · `Primary_Asset__c` (Lookup → Asset, optional — for ABL NOLV Waterfall spreads; linked for reference only, not read by any formula, see §9 Standard objects) · `Statement_Category__c` (free-form Text, no enum — see §1) · `Status__c` (Picklist: Draft\*/In Review/Finalized) · `Spread_Label__c` (Text) · `Parent_Spread__c` (Lookup → itself, for consolidation) · `Is_Consolidated__c` (Checkbox). (The agent-pack programme's A04 pass adds 6 more fields here as undeployed source — see §12.)
 
 **`Financial_Period__c`** — one record per period per spread per scenario; master-detail to `Financial_Spread__c`.
 `Period_Label__c` (Text) · `Period_End_Date__c` (Date) · `Period_Type__c` (Picklist: Historical/Interim/Projected) · `Sequence__c` (Number — ordering within a scenario) · `Scenario__c` (Picklist: Base\*/Downside/Stress/Upside).
@@ -131,7 +133,7 @@ Current statement-type prefixes: `IS` → Income Statement, `BS` → Balance She
 
 ### Standard objects
 
-`Account`, `Contact`, `Location` — the three subject types. `Opportunity` — linked only via `Related_Opportunity__c`, no deeper integration. **`Asset` is not integrated anywhere** despite being named in the ABL NOLV Waterfall's original spec — that integration was deliberately documented as a future design, not built in this pass (NOLV/OLV rates come from third-party appraisers, not from any Asset record today).
+`Account`, `Contact`, `Location` — the three subject types. `Opportunity` — linked only via `Related_Opportunity__c`, no deeper integration, **and also via `Financial_Spread__c.Primary_Asset__c`'s target object, `Asset`** (see below — this section previously said `Asset` is "not integrated anywhere," which contradicted a field in this same document's own §9 custom-object list; corrected here). `Asset` — referenced by the real, deployed, permission-granted `Financial_Spread__c.Primary_Asset__c` lookup field (optional; its own description: "links an Asset record for reference and traceability when evaluating collateral"), but **no formula or calculation anywhere reads this field** — confirmed by direct search of every NOLV/OLV formula string. So `Asset` is linked for reference, not integrated into any calculation; NOLV/OLV rates still come from third-party appraisers entered directly, not derived from any Asset record.
 
 ---
 
@@ -146,7 +148,25 @@ Current statement-type prefixes: `IS` → Income Statement, `BS` → Balance She
 
 ---
 
-## 11. Known gaps (not fixed in this pass, worth tracking)
+## 11. Known gaps (as of this pass)
 
-- **4 Key Ratios rows have no real-org backing.** `CRE_DSCR`, `DEBT_YIELD`, `CAP_RATE`, `OER` exist in the mock template but have no matching `Financial_Line_Item__mdt` record — they're invisible in a real org even though they render in the browser preview. Their formulas (`CRENOI.NOI` etc.) now resolve correctly once a CMT record exists, since `CRENOI` is a valid prefix (§8) — adding the 4 CMT records is the only remaining step.
-- **Asset-Based Lending's NOLV Waterfall has no `Asset` object integration**, despite being named in its own spec — appraisal rates are entered directly, not sourced from any Asset record.
+- **Asset-Based Lending's NOLV Waterfall has no `Asset` calculation integration.** `Primary_Asset__c` (§9) links a record for reference, but appraisal rates are entered directly, not sourced from or computed against any Asset record.
+- **`Spread_Subject_Mapping__mdt` has a stale `Location_CRE` record** (`Statement_Type__c = "CRE"`, which matches none of the 12 real statement-type names anywhere in the app) — found by the agent-pack programme's discovery pass; not cleaned up in this pass pending confirmation it's genuinely dead rather than serving an undiscovered purpose.
+- **This document (`FINANCIAL_SPREADING_FIELDS.md` at the repo root) is stale for the 3 rewritten CRE Key Ratios formulas** (§8) — it still shows their pre-fix, `BS.*`-dependent formula strings. Not yet regenerated from the current metadata as of this pass.
+- The previous version of this section claimed 4 Key Ratios rows (`CRE_DSCR`/`DEBT_YIELD`/`CAP_RATE`/`OER`) had no `Financial_Line_Item__mdt` record at all. That was already false by the time this pass started — all 7 KeyRatios rows have had real CMT records since an earlier commit (`6fdf323`), confirmed via live org query and git history; the stale claim here was simply never corrected after that fix landed. This is now fixed.
+
+## 12. Financial Spreading agent-pack programme (A01–A13), undeployed
+
+A structured, multi-agent development pass (see `docs/financial-spreading/`) reviewed and extended Financial Spreading against a 410-item requirements backlog. **Everything in this section is real, tested, version-controlled source — none of it has been deployed to any org, assigned to any user, or run against any live data.** Full detail, evidence, and the complete per-item disposition trace live in `docs/financial-spreading/implementation-plan.md` and `implementation-trace.md`; this section is a structural summary only.
+
+**New objects**: `Debt_Tranche__c` (shared LBO/CRE loan-contract terms — commitment, rate, margin, floor, amortization, sweep), `Financial_Spread_Approval__c` + `Financial_Spread_Snapshot_Value__c` (a real approval lifecycle: reviewer, approver, decision, and an immutable frozen snapshot of inputs/outputs/formula-version at approval time — replacing today's self-declared `Status__c` label), `Financial_Line_Value_Evidence__c` (source document/location, reported-vs-adjusted value, adjustment reason, FX — one evidence record per line value), `Construction_Draw_Item__c` (requested/certified/approved/paid as genuinely separate states, replacing the conflated `CUMUL_DRAW` behavior below).
+
+**New fields** across `Financial_Spread__c` (analyst, reviewer, template/engine version, reporting currency, accounting basis), `Financial_Period__c`, `Financial_Line_Value__c` (notably `Statement_Type__c` — a discriminator fixing a confirmed live defect where the Borrowing Base Certificate and ABL NOLV Waterfall silently overwrote each other's `INV_RAW`/`INV_WIP`/`INV_FG` figures for the same period; see `docs/financial-spreading/decisions/DEC-001-inventory-identity.md`), `Financial_Line_Item__mdt` (unit/scale/sign-convention/precision/required-for-approval metadata), and `Financial_Detail_Item__c` (rent-roll and guarantor-holding fields: lease dates, market rent, ownership share, encumbered amount, mortgage/guarantee linkage).
+
+**New permission sets**: `Financial_Spreading_Preparer/Reviewer/Approver/Administrator`, splitting the single existing `Spreadsheet_Workbench_Access` grant (which bundles Account-delete rights and 4 unrelated admin tools' Apex access into ordinary spreading CRUD — see §10) into role-scoped access. Deployment and user reassignment are left to an administrator's own judgment and timeline (no scripted cutover) — see `docs/financial-spreading/decisions/DEC-003-permission-rollout.md`.
+
+**Formula/behavior fixes**: DSCR and Current Ratio now use real period debt-service and a complete current-liabilities figure instead of a raw debt balance and an accounts-payable-only proxy; cash-flow capex/equity-financing lines now use real cash movements instead of derived balance-sheet changes; CRE Key Ratios no longer depend on a Business-only field (§8); LBO sponsor proceeds now apply actual ownership percentage instead of giving 100% of exit equity to the sponsor regardless of stake; construction retainage is now a real running balance that can't double-withhold a release.
+
+**One migration script exists and has not been run**: `scripts/apex/backfillLineValueStatementType.apex`, implementing the `Statement_Type__c` fix above. It carries a permanent, explicit disclosure that any ABL spread where both statements were ever edited for the same period has already and irrecoverably lost one of the two original figures to the pre-existing bug — see the script's own header comment and `docs/financial-spreading/release-readiness-report.md` for the full migration dependency order.
+
+**Open items requiring the user's decision**: `docs/financial-spreading/decisions/DEC-004-joint-liability-allocation.md` (does a joint mortgage split a guarantor's personal liability proportionally by ownership share, or is each co-borrower liable for the full amount — the shipped code defaults to proportional, configurably). DEC-001 through DEC-003 are resolved.

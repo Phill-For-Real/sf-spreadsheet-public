@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Value_Status__c</fullName>
+    <label>Value Status</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <description>NF-026. Distinguishes an entered zero from missing, not-applicable, and invalid, so a dependent formula never silently treats a missing input as zero. See financial-policy.md section 11 for the propagation rules.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>EnteredZero</fullName>
+                <default>false</default>
+                <label>Entered Zero</label>
+            </value>
+            <value>
+                <fullName>Missing</fullName>
+                <default>false</default>
+                <label>Missing</label>
+            </value>
+            <value>
+                <fullName>NotApplicable</fullName>
+                <default>false</default>
+                <label>Not Applicable</label>
+            </value>
+            <value>
+                <fullName>Invalid</fullName>
+                <default>false</default>
+                <label>Invalid</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

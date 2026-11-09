@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Property_Value_Date__c</fullName>
+    <label>Property Value Date</label>
+    <type>Date</type>
+    <required>false</required>
+    <description>NF-110 (A10, FS-10). The as-of/cut-off date of CRENOI.PROPERTY_VALUE and Property_Value_Basis__c -- see Property_Value_Basis__c's description for why this lives on Financial_Period__c rather than a generic evidence child object. Often, but not necessarily, the same as Period_End_Date__c (an appraisal can be dated earlier than the period it's being used for). Null/not-applicable for every statement type other than CRE_NOI_Statement.</description>
+</CustomField>

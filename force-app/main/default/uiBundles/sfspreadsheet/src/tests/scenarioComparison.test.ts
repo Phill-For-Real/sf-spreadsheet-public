@@ -49,10 +49,12 @@ describe("ScenarioComparison: Scenario-specific ratio computation", () => {
 	});
 
 	it("computes DSCR and Current Ratio independently for Base and Downside scenarios with different values", () => {
-		// DSCR = (IS.NET_INCOME + IS.DandA) / BS.LT_DEBT
+		// DSCR = (IS.NET_INCOME + IS.DandA) / BS.DEBT_SERVICE (FS-01 fix: a real period
+		// debt-service figure, not a debt balance)
 		// NET_INCOME = GROSS_PROFIT - OPEX - DandA
 		// GROSS_PROFIT = NET_REVENUE - COGS
-		// Current Ratio = (BS.CASH + BS.AR + BS.INVENTORY) / BS.AP
+		// Current Ratio = BS.CURRENT_ASSETS / BS.CURRENT_LIABILITIES (FS-02 fix: complete
+		// current-asset/current-liability subtotals, not an AP-only proxy)
 
 		// Seed Base scenario Income Statement
 		seedCellForPeriod(BASE_PERIOD, "NET_REVENUE", 2_000_000);
@@ -62,11 +64,12 @@ describe("ScenarioComparison: Scenario-specific ratio computation", () => {
 		// DSCR = (600,000 + 200,000) / 1,000,000 = 0.8x
 
 		// Seed Base scenario Balance Sheet
-		seedCellForPeriod(BASE_PERIOD, "LT_DEBT", 1_000_000);
+		seedCellForPeriod(BASE_PERIOD, "CASH_INTEREST", 700_000);
+		seedCellForPeriod(BASE_PERIOD, "SCHEDULED_PRINCIPAL", 300_000); // DEBT_SERVICE = 1,000,000
 		seedCellForPeriod(BASE_PERIOD, "CASH", 300_000);
 		seedCellForPeriod(BASE_PERIOD, "AR", 250_000);
 		seedCellForPeriod(BASE_PERIOD, "INVENTORY", 200_000);
-		seedCellForPeriod(BASE_PERIOD, "AP", 300_000);
+		seedCellForPeriod(BASE_PERIOD, "AP", 300_000); // CURRENT_LIABILITIES = 300,000 (only AP seeded; other components default to 0)
 		// Current Ratio = (300,000 + 250,000 + 200,000) / 300,000 = 2.5x
 
 		// Seed Downside scenario Income Statement with DIFFERENT values
@@ -77,7 +80,8 @@ describe("ScenarioComparison: Scenario-specific ratio computation", () => {
 		// DSCR = (150,000 + 200,000) / 1,000,000 = 0.35x
 
 		// Seed Downside scenario Balance Sheet with DIFFERENT values
-		seedCellForPeriod(DOWNSIDE_PERIOD, "LT_DEBT", 1_000_000);
+		seedCellForPeriod(DOWNSIDE_PERIOD, "CASH_INTEREST", 700_000);
+		seedCellForPeriod(DOWNSIDE_PERIOD, "SCHEDULED_PRINCIPAL", 300_000); // DEBT_SERVICE = 1,000,000
 		seedCellForPeriod(DOWNSIDE_PERIOD, "CASH", 100_000);
 		seedCellForPeriod(DOWNSIDE_PERIOD, "AR", 150_000);
 		seedCellForPeriod(DOWNSIDE_PERIOD, "INVENTORY", 100_000);
@@ -108,16 +112,19 @@ describe("ScenarioComparison: Scenario-specific ratio computation", () => {
 		seedCellForPeriod(BASE_PERIOD, "OPEX", 400_000);
 		seedCellForPeriod(BASE_PERIOD, "DandA", 200_000);
 
-		// Seed only LT_DEBT for DSCR
-		seedCellForPeriod(BASE_PERIOD, "LT_DEBT", 1_000_000);
+		// Seed only period debt service for DSCR
+		seedCellForPeriod(BASE_PERIOD, "CASH_INTEREST", 700_000);
+		seedCellForPeriod(BASE_PERIOD, "SCHEDULED_PRINCIPAL", 300_000); // DEBT_SERVICE = 1,000,000
 
-		// Intentionally NOT seeding CASH, AR, INVENTORY, AP for Current Ratio
+		// Intentionally NOT seeding CASH, AR, INVENTORY, or any CURRENT_LIABILITIES
+		// component for Current Ratio — every contributing code defaults to 0,
+		// so the denominator (CURRENT_LIABILITIES) is exactly 0.
 
 		const metrics = computeScenarioMetrics(BASE_PERIOD, [BASE_PERIOD], templatesByStatementType);
 
 		// DSCR should compute fine: (600,000 + 200,000) / 1,000,000 = 0.8x
 		expect(metrics.dscr).toBeCloseTo(0.8, 1);
-		// Current Ratio should be null (missing data)
+		// Current Ratio should be null (zero denominator, safe division)
 		expect(metrics.currentRatio).toBeNull();
 	});
 
@@ -128,8 +135,9 @@ describe("ScenarioComparison: Scenario-specific ratio computation", () => {
 		seedCellForPeriod(BASE_PERIOD, "OPEX", 400_000);
 		seedCellForPeriod(BASE_PERIOD, "DandA", 200_000);
 
-		// Seed zero LT_DEBT to trigger division-by-zero guard in DSCR
-		seedCellForPeriod(BASE_PERIOD, "LT_DEBT", 0);
+		// Seed zero period debt service to trigger division-by-zero guard in DSCR
+		seedCellForPeriod(BASE_PERIOD, "CASH_INTEREST", 0);
+		seedCellForPeriod(BASE_PERIOD, "SCHEDULED_PRINCIPAL", 0);
 
 		// Seed Balance Sheet for Current Ratio
 		seedCellForPeriod(BASE_PERIOD, "CASH", 300_000);

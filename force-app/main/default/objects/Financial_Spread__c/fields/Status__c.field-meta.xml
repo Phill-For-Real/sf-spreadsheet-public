@@ -5,6 +5,7 @@
     <required>true</required>
     <trackTrending>false</trackTrending>
     <type>Picklist</type>
+    <description>Lifecycle state. Approved is server-locked (see Approved_Spread_Lock/Approved_Spread_Self_Lock rules) and backed by an immutable Financial_Spread_Approval__c decision record. Finalized is a preserved legacy value; do not set it on new records. See approval-lifecycle-contract.md and decisions/DEC-002-status-migration.md.</description>
     <valueSet>
         <restricted>true</restricted>
         <valueSetDefinition>
@@ -22,7 +23,22 @@
             <value>
                 <fullName>Finalized</fullName>
                 <default>false</default>
-                <label>Finalized</label>
+                <label>Finalized (legacy -- see DEC-002)</label>
+            </value>
+            <value>
+                <fullName>Approved</fullName>
+                <default>false</default>
+                <label>Approved</label>
+            </value>
+            <value>
+                <fullName>Superseded</fullName>
+                <default>false</default>
+                <label>Superseded</label>
+            </value>
+            <value>
+                <fullName>Archived</fullName>
+                <default>false</default>
+                <label>Archived</label>
             </value>
         </valueSetDefinition>
     </valueSet>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Accounting_Basis__c</fullName>
+    <description>NF-016. Declares which accounting policy the SOURCE financial statements this spread is built from were prepared under. This is a label for traceability only -- per SHARED_RULES.md, this field and this programme make no automatic claim that Financial Spreading's own calculations comply with the selected framework. "Other" exists for bases not in the restricted list below; do not leave this blank to mean "other" -- blank means not yet declared.</description>
+    <label>Accounting Basis</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>US_GAAP</fullName>
+                <default>false</default>
+                <label>US GAAP</label>
+            </value>
+            <value>
+                <fullName>IFRS</fullName>
+                <default>false</default>
+                <label>IFRS</label>
+            </value>
+            <value>
+                <fullName>UK_GAAP</fullName>
+                <default>false</default>
+                <label>UK GAAP (FRS 102)</label>
+            </value>
+            <value>
+                <fullName>Tax_Basis</fullName>
+                <default>false</default>
+                <label>Tax Basis</label>
+            </value>
+            <value>
+                <fullName>Cash_Basis</fullName>
+                <default>false</default>
+                <label>Cash Basis</label>
+            </value>
+            <value>
+                <fullName>Other</fullName>
+                <default>false</default>
+                <label>Other</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

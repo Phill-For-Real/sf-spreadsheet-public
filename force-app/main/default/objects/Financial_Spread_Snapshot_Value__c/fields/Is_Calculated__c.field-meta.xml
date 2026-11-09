@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Calculated__c</fullName>
+    <description>Frozen copy of Financial_Line_Item__mdt.Is_Calculated__c for this code at approval time -- tells a later reader whether Frozen_Value__c is a recomputed result or a direct copy of an analyst-entered input, without needing to look up the template (which may itself have changed since).</description>
+    <label>Is Calculated (frozen)</label>
+    <defaultValue>false</defaultValue>
+    <type>Checkbox</type>
+</CustomField>

@@ -8,6 +8,7 @@ import { evaluateFormula } from "../../editing/formulaEvaluator";
 import { FINANCIAL_LINE_VALUE_OBJECT } from "../../editing/financialSaveCoordinator";
 import { isProjectionDriven } from "../../editing/projectionEngine";
 import { isCollapsibleRow } from "./lineItemHierarchy";
+import { ExplainValuePanel } from "../financialSpreads/ExplainValuePanel";
 
 /** Every itemized detail row for a spread, keyed by `periodId` — what a detail-aggregated row (see `LineItemTemplateRow.isDetailAggregated`) sums over. */
 export type DetailItemsByPeriod = Record<string, FinancialDetailItem[]>;
@@ -56,7 +57,13 @@ export type TemplatesByStatementType = Record<string, FinancialGridRowData[]>;
  * React component/element crashes with "Objects are not valid as a React
  * child" — the exact bug this column previously avoided entirely by not
  * using a `cellRenderer` at all. Non-header rows render their label as
- * plain text with no chevron (nothing to collapse).
+ * plain text with no chevron (nothing to collapse), plus an
+ * `ExplainValuePanel` trigger (FS-31's "Explain this value" — see that
+ * component's own header comment) when the row is calculated or
+ * detail-aggregated; `ExplainValuePanel` itself renders nothing for a plain
+ * editable row or a SectionHeader, so it's always mounted here rather than
+ * conditionally, keeping the "should this row show a trigger" decision in
+ * one place (`shouldShowExplainTrigger`) instead of duplicated here too.
  */
 function LineItemLabelCellRenderer(
 	props: CustomCellRendererProps<FinancialGridRowData> & {
@@ -68,7 +75,12 @@ function LineItemLabelCellRenderer(
 	if (!row) return null;
 
 	if (!isCollapsibleRow(row)) {
-		return <span>{row.label}</span>;
+		return (
+			<span className="flex w-full items-center gap-1">
+				<span>{row.label}</span>
+				<ExplainValuePanel row={row} statementType={row.statementType} />
+			</span>
+		);
 	}
 
 	const isCollapsed = props.collapsedSectionCodes.has(row.code);
@@ -272,9 +284,31 @@ export function evaluateRowForPeriod(
 		return items
 			.filter((item) => item.targetLineItemCode === row.code)
 			.reduce((sum, item) => {
-				const cell = useDraftStore.getState().getCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: item.detailItemId, fieldApiName: "Amount__c" });
-				const amount = cell.isDirty ? Number(cell.value) || 0 : item.amount;
-				return sum + amount;
+				// FS-22 fix (A10): a Vacant unit contributes its MARKET rent (the
+				// potential-income figure REV_GPR is meant to represent), never
+				// its Amount__c, which is meaningless/stale for a unit with no
+				// paying tenant — contributing amount for a Vacant row would
+				// either silently add 0 (understating gross potential rent) or
+				// double-count a prior tenant's leftover figure. An Occupied or
+				// Unavailable row (or any row with no occupancyStatus set at
+				// all — the default for every pre-existing Rent_Roll_Tenant row
+				// predating this field, which are all occupied by construction)
+				// keeps using Amount__c exactly as before this fix. See
+				// docs/financial-spreading/cre-noi-contract.md section 2.
+				const isVacant = item.occupancyStatus === "Vacant";
+				const fieldApiName = isVacant ? "Market_Rent__c" : "Amount__c";
+				const baseline = isVacant ? item.marketRent ?? 0 : item.amount;
+				const cell = useDraftStore.getState().getCellValue({ objectApiName: DETAIL_ITEM_OBJECT, recordId: item.detailItemId, fieldApiName });
+				const rawAmount = cell.isDirty ? Number(cell.value) || 0 : baseline;
+				// FL-166 fix (A10): normalise every tenant's figure to an annual
+				// basis before summing — a Monthly/Quarterly entry must not be
+				// added directly to an Annual one. Defaults to Annual (x1) for
+				// every row with no rentFrequency set, matching the behavior
+				// every existing Rent_Roll_Tenant row already had before this
+				// field existed (all were implicitly annual).
+				const periodsPerYear = item.rentFrequency === "Monthly" ? 12 : item.rentFrequency === "Quarterly" ? 4 : 1;
+				const annualizedAmount = rawAmount * periodsPerYear;
+				return sum + annualizedAmount;
 			}, 0);
 	}
 	if (!row.formula) return null;

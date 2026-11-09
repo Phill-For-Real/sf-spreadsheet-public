@@ -138,6 +138,31 @@ describe("MockFinancialSpreadRepository: spreads, periods, and seeded demo data"
 		const recent = await repo.listRecentSpreads(1);
 		expect(recent).toHaveLength(1);
 	});
+
+	it("listRecentSpreads, given a category, returns only that category's spreads (regression: clicking the Business Home tile must not surface CRE/LBO/etc. spreads)", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const [accountA, accountB] = repo.accounts;
+
+		const business = await repo.createSpread({ objectApiName: "Account", recordId: accountA.id }, { label: "Business Spread", statementCategory: "Business" });
+		await repo.createSpread({ objectApiName: "Account", recordId: accountB.id }, { label: "LBO Spread", statementCategory: "Leveraged_Buyout" });
+
+		const recent = await repo.listRecentSpreads(10, "Business");
+		expect(recent.length).toBeGreaterThan(0);
+		expect(recent.every((s) => s.statementCategory === "Business")).toBe(true);
+		expect(recent.map((s) => s.spreadId)).toContain(business.spreadId);
+	});
+
+	it("listRecentSpreads, given no category, still returns spreads across every category (unscoped fallback for the generic landing page)", async () => {
+		const repo = new MockFinancialSpreadRepository({ accountCount: 3 });
+		const [accountA, accountB] = repo.accounts;
+
+		await repo.createSpread({ objectApiName: "Account", recordId: accountA.id }, { label: "Business Spread", statementCategory: "Business" });
+		await repo.createSpread({ objectApiName: "Account", recordId: accountB.id }, { label: "LBO Spread", statementCategory: "Leveraged_Buyout" });
+
+		const recent = await repo.listRecentSpreads(10);
+		const categories = new Set(recent.map((s) => s.statementCategory));
+		expect(categories.size).toBeGreaterThan(1);
+	});
 });
 
 describe("MockFinancialSpreadRepository: listConsolidationCandidates", () => {

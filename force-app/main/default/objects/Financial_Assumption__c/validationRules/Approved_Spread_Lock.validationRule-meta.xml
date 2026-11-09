@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_Spread_Lock</fullName>
+    <active>true</active>
+    <description>AT-040 (child-record half -- see Financial_Spread__c's Approved_Spread_Self_Lock for the parent-record half and full rationale). Direct master-detail child of Financial_Spread__c, same single-hop pattern as Financial_Period__c.</description>
+    <errorConditionFormula>AND(
+    ISPICKVAL(Financial_Spread__r.Status__c, &quot;Approved&quot;),
+    NOT($Permission.Override_Approved_Spread_Lock)
+)</errorConditionFormula>
+    <errorMessage>The Financial Spread this assumption belongs to is Approved and server-locked. No assumption may be created, changed, or deleted. Create a new draft version of the spread instead.</errorMessage>
+</ValidationRule>

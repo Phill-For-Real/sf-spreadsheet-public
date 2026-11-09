@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Adjustment_Reason_Required</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+    NOT(ISBLANK(Adjustment_Value__c)),
+    Adjustment_Value__c &lt;&gt; 0,
+    ISBLANK(Adjustment_Reason__c)
+)</errorConditionFormula>
+    <errorMessage>An adjustment reason is required whenever a non-zero adjustment value is recorded. An unexplained override from the reported source figure is not acceptable (see SHARED_RULES.md: analyst adjustments must be explained, not silent).</errorMessage>
+</ValidationRule>

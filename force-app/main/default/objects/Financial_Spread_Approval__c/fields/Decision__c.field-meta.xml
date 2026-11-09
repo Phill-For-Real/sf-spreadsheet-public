@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Decision__c</fullName>
+    <description>NF-013. The actual decision. Approved_With_Conditions requires Conditions__c to be populated -- enforced by the Conditions_Required_If_Conditional validation rule on this object.</description>
+    <label>Decision</label>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Approved</fullName>
+                <default>false</default>
+                <label>Approved</label>
+            </value>
+            <value>
+                <fullName>Approved_With_Conditions</fullName>
+                <default>false</default>
+                <label>Approved With Conditions</label>
+            </value>
+            <value>
+                <fullName>Rejected</fullName>
+                <default>false</default>
+                <label>Rejected</label>
+            </value>
+            <value>
+                <fullName>Returned_For_Revision</fullName>
+                <default>false</default>
+                <label>Returned For Revision</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

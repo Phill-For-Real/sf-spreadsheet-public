@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Debt Tranche</label>
+    <pluralLabel>Debt Tranches</pluralLabel>
+    <description>NF-069 through NF-079. One row per debt tranche (Revolver/TermLoanA/TermLoanB/Mezzanine) per LBO spread, holding the unchanging LOAN CONTRACT TERMS (commitment, rate, margin, floor, day-count, amortization schedule, sweep terms, priority, maturity) that today's period-level Financial_Line_Value__c roll-forward codes (REVOLVER_BEG_BAL, TLA_END_BAL, etc.) have no shared concept of. This object does NOT replace those period-level codes -- it is the new input layer src/editing/lboDebtSchedule.ts's calculation core reads from to PRODUCE those period-level values, instead of requiring them to be typed in by hand every period. See docs/financial-spreading/lbo-loan-schedule-contract.md for the full field-by-field rationale and the 5-step, non-circular calculation order this feeds.</description>
+    <nameField>
+        <label>Tranche Name</label>
+        <type>Text</type>
+    </nameField>
+    <deploymentStatus>InDevelopment</deploymentStatus>
+    <enableReports>true</enableReports>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

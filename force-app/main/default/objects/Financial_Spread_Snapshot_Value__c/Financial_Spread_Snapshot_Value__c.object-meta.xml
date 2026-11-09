@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Financial Spread Snapshot Value</label>
+    <pluralLabel>Financial Spread Snapshot Values</pluralLabel>
+    <description>NF-018 (ApprovedSnapshot). One row per (period, statement type, code) frozen at the moment of a Financial_Spread_Approval__c decision -- the actual immutable copy of inputs, derived outputs, and the value status each had at approval time. This is what makes FS-12's "the approved report can be reproduced without an open browser" true: these rows are plain stored data, not a live formula re-evaluation, so they survive a later Financial_Line_Item__mdt.Formula__c change untouched. Populated exclusively by the server-side approval-submission code path (A04/A03's remit) -- never created or edited by hand, and never backfilled for historical Draft/In-Review/Finalized spreads that were never actually approved under this mechanism (there is nothing valid to snapshot for those).</description>
+    <nameField>
+        <label>Snapshot Value Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>FSSV-{000000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <deploymentStatus>InDevelopment</deploymentStatus>
+    <enableReports>true</enableReports>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

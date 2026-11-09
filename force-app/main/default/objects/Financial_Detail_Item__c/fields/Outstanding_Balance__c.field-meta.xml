@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Outstanding_Balance__c</fullName>
+    <description>FL-052. Meaningful only for Detail_Type__c = Mortgage_Detail: this loan's outstanding principal balance. Separate from Amount__c, which carries the loan's annual payment (summed into PFS_DEBT_SERVICE). Informational only; not reconciled against the spread-level PFS_MORTGAGES figure in this pass. See guarantor-cashflow-contract.md.</description>
+    <label>Outstanding Balance</label>
+    <type>Currency</type>
+    <precision>18</precision>
+    <scale>2</scale>
+    <required>false</required>
+</CustomField>

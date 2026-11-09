@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Free_Rent_End__c</fullName>
+    <label>Free Rent End</label>
+    <type>Date</type>
+    <required>false</required>
+    <description>NF-107 (A10, FS-10/FS-22), second half of the Free_Rent_Start__c/Free_Rent_End__c pair -- see Free_Rent_Start__c's description for the full rationale. Null for HNW_Holding/SponsorCashFlow rows, and for a tenant with no free-rent period.</description>
+</CustomField>

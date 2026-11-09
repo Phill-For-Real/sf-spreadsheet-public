@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Guaranteed_Exposure__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>NF-068 (stable-identifier half). Meaningful only for Detail_Type__c = Guarantee_Detail rows: the specific borrower exposure (Opportunity) this one guarantee backs -- the same stable-reference pattern Financial_Spread__c.Related_Opportunity__c already uses. Linking through this field, rather than a free-text borrower name, is what lets a duplicate-guarantee check compare "same guarantor + same Guaranteed_Exposure__c" across every Guarantor spread in the org and flag a repeat, instead of silently re-counting the same guarantee twice because two rows happened to use slightly different free-text wording for the same borrower -- see docs/financial-spreading/guarantor-cashflow-contract.md and FS-21/AT-026. Optional, not required: a guarantee may be recorded before the specific deal/Opportunity it backs is created in Salesforce.</description>
+    <label>Guaranteed Exposure</label>
+    <referenceTo>Opportunity</referenceTo>
+    <relationshipLabel>Guarantee Detail Items</relationshipLabel>
+    <relationshipName>Guarantee_Detail_Items</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

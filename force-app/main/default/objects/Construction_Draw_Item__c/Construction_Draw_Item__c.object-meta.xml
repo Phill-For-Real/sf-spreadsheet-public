@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Construction Draw Item</label>
+    <pluralLabel>Construction Draw Items</pluralLabel>
+    <description>FS-16/FS-17, NF-113 through NF-126. One row per (period, cost code) for a CRE_Construction_Drawdown spread, separating requested/certified/approved/paid disbursement states and reserve budget/use/retainage tracking that the spread-level Financial_Line_Item__mdt formulas alone cannot represent. CUMUL_DRAW and RETAIN_HOLD are derived from this object's Draw_Paid__c and Retainage_Withheld_This_Period__c fields respectively (AggregationMethod = DetailSum), not from a PREV_PERIOD-chained formula. See docs/financial-spreading/construction-drawdown-contract.md for the full design.</description>
+    <nameField>
+        <label>Draw Item Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>CDI-{000000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <deploymentStatus>InDevelopment</deploymentStatus>
+    <enableReports>true</enableReports>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

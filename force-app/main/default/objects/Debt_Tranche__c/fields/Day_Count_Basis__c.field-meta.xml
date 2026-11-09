@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Day_Count_Basis__c</fullName>
+    <description>NF-073. Governs interest accrual for irregular periods -- see src/editing/lboDebtSchedule.ts's dayCountFraction().</description>
+    <label>Day Count Basis</label>
+    <type>Picklist</type>
+    <required>true</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Actual360</fullName><default>true</default><label>Actual/360</label></value>
+            <value><fullName>Actual365</fullName><default>false</default><label>Actual/365</label></value>
+            <value><fullName>Thirty360</fullName><default>false</default><label>30/360</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

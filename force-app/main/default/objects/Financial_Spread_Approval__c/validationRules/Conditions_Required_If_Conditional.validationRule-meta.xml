@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Conditions_Required_If_Conditional</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+    ISPICKVAL(Decision__c, &quot;Approved_With_Conditions&quot;),
+    ISBLANK(Conditions__c)
+)</errorConditionFormula>
+    <errorMessage>Conditions must be specified when the decision is Approved With Conditions.</errorMessage>
+</ValidationRule>

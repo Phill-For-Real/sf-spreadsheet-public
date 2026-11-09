@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Unit_Identifier__c</fullName>
+    <label>Unit Identifier</label>
+    <type>Text</type>
+    <length>80</length>
+    <required>false</required>
+    <description>NF-098 (A10, FS-10/FS-22). The lettable unit/space this tenant occupies (e.g. "Suite 100"), for a Rent_Roll_Tenant row -- including a VACANT unit, which still needs a row here with no tenant name so FS-22's "represent both occupied and vacant lettable units" gate is met. Replaces the ad-hoc convention of storing this in Detail_1__c (still populated for backward compatibility on existing rows; new rows should populate both during the transition, then only this field once the UI is updated to read it). Null for HNW_Holding/SponsorCashFlow rows.</description>
+</CustomField>

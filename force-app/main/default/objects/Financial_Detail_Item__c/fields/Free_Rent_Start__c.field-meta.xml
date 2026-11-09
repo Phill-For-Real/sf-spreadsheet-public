@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Free_Rent_Start__c</fullName>
+    <label>Free Rent Start</label>
+    <type>Date</type>
+    <required>false</required>
+    <description>NF-107 (A10, FS-10/FS-22), half of a 2-field scoped implementation -- not a full "schedule reference" object (deferred, see cre-noi-contract.md section 2's disposition note), since a simple start/end window on the tenant row itself already satisfies NF-107's actual purpose ("prevent duplicated concessions") for the common single-free-rent-period case. When this and Free_Rent_End__c are both set, any portion of the period overlapping this window should be excluded from this tenant's contribution to REV_GPR -- making the concession visible at the SOURCE (the tenant detail) rather than relying solely on the separate, centrally-entered CONCESS line, which reduces (but per cre-noi-contract.md section 3, does not fully eliminate) the double-deduction risk between the two. Null for HNW_Holding/SponsorCashFlow rows, and for a tenant with no free-rent period.</description>
+</CustomField>

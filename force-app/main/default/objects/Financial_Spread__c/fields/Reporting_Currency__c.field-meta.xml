@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reporting_Currency__c</fullName>
+    <description>NF-015. Declares the currency this spread's Financial_Line_Value__c.Value__c figures are reported in. Confirmed via schema-inventory.md SC-011 that this org has no CurrencyIsoCode/multi-currency enabled anywhere in Financial Spreading today, so this is a plain ISO-4217 code label for now (e.g. "USD", "GBP"), not a live Salesforce multi-currency conversion field -- it does not itself convert anything. Optional; defaulting/required-on-submission behavior is an application-layer decision for whichever agent builds the submission form, not fixed here.</description>
+    <label>Reporting Currency</label>
+    <length>3</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

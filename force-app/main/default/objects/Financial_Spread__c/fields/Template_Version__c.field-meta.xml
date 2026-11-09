@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Template_Version__c</fullName>
+    <description>NF-014. Pins the version identifier of the Financial_Line_Item__mdt template set this spread was built against, so a later template/formula change (see financial-policy.md SS7, Formula_Version__c on Financial_Line_Item__mdt) cannot silently change what an already-Approved spread's inputs meant. The exact version-identifier SHAPE (integer, string, composite) is A03's formula-engine-contract.md call, not redefined here -- this field stores whatever that shape turns out to be, as Text pending that contract landing. Populated automatically by the save/approval code path, never typed by hand.</description>
+    <label>Template Version</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

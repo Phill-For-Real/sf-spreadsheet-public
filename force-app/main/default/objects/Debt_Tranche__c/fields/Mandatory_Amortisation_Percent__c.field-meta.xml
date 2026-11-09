@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Mandatory_Amortisation_Percent__c</fullName>
+    <description>NF-074. Required principal as a percent of Original_Face__c (not the current balance) due each period, the standard term-loan convention. Blank for Revolver/Mezzanine.</description>
+    <label>Mandatory Amortisation Percent</label>
+    <type>Percent</type>
+    <precision>7</precision>
+    <scale>4</scale>
+    <required>false</required>
+</CustomField>

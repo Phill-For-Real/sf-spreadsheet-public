@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Period_Label__c</fullName>
+    <description>Frozen copy of the originating Financial_Period__c.Period_Label__c -- a label, not a live lookup, so this snapshot remains readable even if the original period is later deleted (periods are deletable per schema-inventory.md SC-016, though deleting a period under an Approved spread is blocked by the Approved_Spread_Lock validation rule -- this field's independence from a live reference is still correct defense in depth, e.g. for a Superseded spread whose periods a cleanup process might later remove).</description>
+    <label>Period Label (frozen)</label>
+    <length>255</length>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

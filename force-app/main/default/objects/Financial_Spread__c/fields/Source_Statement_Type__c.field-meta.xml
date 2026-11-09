@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_Statement_Type__c</fullName>
+    <description>NF-017. Declares the evidence class of the SOURCE financial statements this spread is built from (not to be confused with Financial_Line_Item__mdt.Statement_Type__c, which names the internal template/grid type -- e.g. BalanceSheet, LBO_CashFlow -- a completely different concept sharing a similar name). An Audited source carries more evidentiary weight than a self-reported Management source; this label makes that distinction visible to a reviewer/approver without asserting an opinion on reliability.</description>
+    <label>Source Statement Type</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Audited</fullName>
+                <default>false</default>
+                <label>Audited</label>
+            </value>
+            <value>
+                <fullName>Reviewed</fullName>
+                <default>false</default>
+                <label>Reviewed</label>
+            </value>
+            <value>
+                <fullName>Compiled</fullName>
+                <default>false</default>
+                <label>Compiled</label>
+            </value>
+            <value>
+                <fullName>Management</fullName>
+                <default>false</default>
+                <label>Management-prepared</label>
+            </value>
+            <value>
+                <fullName>Other</fullName>
+                <default>false</default>
+                <label>Other</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

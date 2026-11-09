@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approver__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>The user who made this decision. A Lookup to User can only use SetNull (never Cascade/Restrict), which Salesforce disallows pairing with required=true on a custom field -- so this field is schema-optional and enforced as mandatory by the Approver_Required_On_Create validation rule instead. See Approval_Record_Immutable.</description>
+    <label>Approver</label>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Financial Spread Approvals</relationshipLabel>
+    <relationshipName>Financial_Spread_Approvals</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

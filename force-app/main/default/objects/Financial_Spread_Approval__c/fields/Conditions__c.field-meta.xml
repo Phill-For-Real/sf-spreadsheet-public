@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Conditions__c</fullName>
+    <description>Free-text conditions attached to an Approved_With_Conditions decision. Required when Decision__c = Approved_With_Conditions (see Conditions_Required_If_Conditional validation rule); optional otherwise.</description>
+    <label>Conditions</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>6</visibleLines>
+</CustomField>

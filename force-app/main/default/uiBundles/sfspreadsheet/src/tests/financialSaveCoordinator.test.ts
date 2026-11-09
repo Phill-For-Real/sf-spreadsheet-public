@@ -154,6 +154,47 @@ describe("financialSaveCoordinator: saveFinancialChanges", () => {
 
 		expect(secondOutcome.successes[0].lineValueId).toBe(firstId);
 	});
+
+	it("FS-26/NF-019: a successful Create resolves its pending-Create marker, so it is never later reported as a retry", async () => {
+		useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: "period-1", fieldApiName: "NET_REVENUE" }, 5000);
+
+		expect(financialLineValueRegistry.hasPendingCreate("period-1", "NET_REVENUE")).toBe(false);
+
+		await saveFinancialChanges(repository);
+
+		expect(financialLineValueRegistry.hasPendingCreate("period-1", "NET_REVENUE")).toBe(false);
+		expect(financialLineValueRegistry.get("period-1", "NET_REVENUE")).toBeDefined();
+	});
+
+	it("FS-26/NF-019: a FAILED Create also resolves its pending-Create marker (the failure is a definite answer, not a lost response) so a corrected retry is not mis-flagged", async () => {
+		repository.setFailingPairs([{ periodId: "period-1", lineItemCode: "NET_REVENUE" }]);
+		useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: "period-1", fieldApiName: "NET_REVENUE" }, 5000);
+
+		await saveFinancialChanges(repository);
+
+		expect(financialLineValueRegistry.hasPendingCreate("period-1", "NET_REVENUE")).toBe(false);
+	});
+
+	it("FS-26/NF-019: a Create interrupted before the repository call resolves (simulated lost response) leaves the cell flagged as having a pending Create, and the next save plan built for that same still-dirty cell reports it as a retry", async () => {
+		useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: "period-1", fieldApiName: "NET_REVENUE" }, 5000);
+
+		// Simulate exactly what `saveFinancialChanges` does before awaiting the
+		// network call, then simulate the response being lost (no `set`/
+		// `resolveCreate` ever runs) — the real-world case this guards against.
+		financialLineValueRegistry.beginCreate("period-1", "NET_REVENUE");
+
+		const plan = buildFinancialSavePlan();
+
+		expect(plan.retriedCreateCells).toEqual([{ periodId: "period-1", lineItemCode: "NET_REVENUE" }]);
+	});
+
+	it("FS-26/NF-019: a cell with no prior Create attempt is never flagged as a retry", () => {
+		useDraftStore.getState().setCellValue({ objectApiName: FINANCIAL_LINE_VALUE_OBJECT, recordId: "period-1", fieldApiName: "NET_REVENUE" }, 5000);
+
+		const plan = buildFinancialSavePlan();
+
+		expect(plan.retriedCreateCells).toEqual([]);
+	});
 });
 
 describe("financialSaveCoordinator: projected values save exactly like manually entered data", () => {
@@ -171,9 +212,11 @@ describe("financialSaveCoordinator: projected values save exactly like manually 
 
 		// Simulate the live-recompute hook's write path directly (no React
 		// rendering needed to prove the save coordinator treats this cell like
-		// any other draft) — see hooks/useProjectionRecompute.ts.
+		// any other draft) — see hooks/useProjectionRecompute.ts. Both fixture
+		// periods above are scenario "Base", so the assumptions map needs only
+		// that one key (A12/NF-038's scenario-scoped call shape).
 		const getActualValue = () => 1_480_000;
-		const projectedValues = computeAllProjectedValues([historical, projected], new Set(["NET_REVENUE"]), assumptions, getActualValue);
+		const projectedValues = computeAllProjectedValues([historical, projected], new Set(["NET_REVENUE"]), { Base: assumptions }, getActualValue);
 		const revenueValue = projectedValues.find((v) => v.lineItemCode === "NET_REVENUE")?.value as number;
 
 		useDraftStore.getState().setCellValue(

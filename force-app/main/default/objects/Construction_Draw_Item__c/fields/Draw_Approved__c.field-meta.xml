@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Draw_Approved__c</fullName>
+    <description>NF-118. The authorised draw amount for this cost code, this period -- may be less than Draw_Requested__c, and is never automatically equal to it. Approval alone must not increase Draw_Paid__c or CUMUL_DRAW (FS-16's core acceptance gate).</description>
+    <label>Draw Approved</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

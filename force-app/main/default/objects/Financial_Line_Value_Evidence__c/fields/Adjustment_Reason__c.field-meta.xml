@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Adjustment_Reason__c</fullName>
+    <description>NF-031. Required whenever Adjustment_Value__c is non-zero -- see Adjustment_Reason_Required validation rule on this object.</description>
+    <label>Adjustment Reason</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

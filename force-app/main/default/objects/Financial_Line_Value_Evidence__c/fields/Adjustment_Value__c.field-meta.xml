@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Adjustment_Value__c</fullName>
+    <description>NF-030. The signed delta an analyst applied on top of Reported_Value__c (positive or negative -- SignConvention per financial-policy.md SS4 is SignedMovement for this field). Financial_Line_Value__c.Value__c should equal Reported_Value__c + Adjustment_Value__c once both are populated (not enforced by a formula field here, since Value__c lives on a different object and a cross-object validation formula traversing a master-detail child back up is not reliable for this direction -- enforced at the application/save layer instead). Required to be accompanied by Adjustment_Reason__c whenever non-zero -- see Adjustment_Reason_Required validation rule.</description>
+    <label>Adjustment Value</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>6</scale>
+    <precision>18</precision>
+</CustomField>

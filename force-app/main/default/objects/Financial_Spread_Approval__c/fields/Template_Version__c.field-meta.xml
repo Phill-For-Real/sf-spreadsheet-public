@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Template_Version__c</fullName>
+    <description>Frozen copy of Financial_Spread__c.Template_Version__c at the exact moment of this decision -- intentionally duplicated (not a live lookup) so this approval record's meaning can never drift if the parent's own field is later changed by a subsequent version. This is what "immutable" actually requires: a copy, not a reference.</description>
+    <label>Template Version (frozen)</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

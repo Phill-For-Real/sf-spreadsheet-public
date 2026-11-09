@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Draw_Requested__c</fullName>
+    <description>NF-117. The borrower's draw request for this cost code, this period -- recorded separately from approval (FS-16). Does not itself feed any approval or payment total.</description>
+    <label>Draw Requested</label>
+    <required>false</required>
+    <type>Currency</type>
+    <scale>2</scale>
+    <precision>18</precision>
+</CustomField>

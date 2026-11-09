@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Property_Value_Basis__c</fullName>
+    <label>Property Value Basis</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <description>NF-109 (A10, FS-10). What CRENOI.PROPERTY_VALUE (cre-noi-contract.md section 1) actually represents for this period -- appraisal, purchase price, broker opinion of value, or an internally modeled estimate. Lives on the period, not on Financial_Line_Value__c, because exactly one property value applies per period (there is one property per CRE_NOI spread, confirmed via Financial_Spread__c's Location__c subject), making the period the natural, already-existing scope rather than inventing a parallel per-value metadata mechanism alongside A04's Financial_Line_Value_Evidence__c (which models adjustment/evidence trails for ARBITRARY line values, not this one CRE-specific valuation concept). Null/not-applicable for every statement type other than CRE_NOI_Statement.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Appraisal</fullName>
+                <default>true</default>
+                <label>Appraisal</label>
+            </value>
+            <value>
+                <fullName>PurchasePrice</fullName>
+                <default>false</default>
+                <label>Purchase Price</label>
+            </value>
+            <value>
+                <fullName>BrokerOpinion</fullName>
+                <default>false</default>
+                <label>Broker Opinion of Value</label>
+            </value>
+            <value>
+                <fullName>InternalEstimate</fullName>
+                <default>false</default>
+                <label>Internal Estimate</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lease_End__c</fullName>
+    <label>Lease End</label>
+    <type>Date</type>
+    <required>false</required>
+    <description>NF-103 (A10, FS-10/FS-22). Lease expiry date -- used for partial-period proration (a lease ending mid-period) and rollover-risk reporting. Replaces the ad-hoc convention of storing this as a date-shaped string in Detail_3__c (still populated for backward compatibility on existing rows). Null for HNW_Holding/SponsorCashFlow rows, and for a Vacant unit with no active lease.</description>
+</CustomField>

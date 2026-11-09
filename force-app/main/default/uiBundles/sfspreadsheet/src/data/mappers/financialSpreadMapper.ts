@@ -114,6 +114,17 @@ export interface DetailItemNode {
 	Detail_1__c?: GraphQLFieldValue<string> | null;
 	Detail_2__c?: GraphQLFieldValue<string> | null;
 	Detail_3__c?: GraphQLFieldValue<string> | null;
+	/** NF-098 through NF-107 (A10, FS-10/FS-22) — see cre-noi-contract.md section 2. All optional: absent on existing rows/queries that haven't been updated to request them yet, not deployed as of this pass. */
+	Unit_Identifier__c?: GraphQLFieldValue<string> | null;
+	Lettable_Area__c?: GraphQLFieldValue<number> | null;
+	Area_Unit__c?: GraphQLFieldValue<string> | null;
+	Occupancy_Status__c?: GraphQLFieldValue<string> | null;
+	Lease_Start__c?: GraphQLFieldValue<string> | null;
+	Lease_End__c?: GraphQLFieldValue<string> | null;
+	Market_Rent__c?: GraphQLFieldValue<number> | null;
+	Rent_Frequency__c?: GraphQLFieldValue<string> | null;
+	Free_Rent_Start__c?: GraphQLFieldValue<string> | null;
+	Free_Rent_End__c?: GraphQLFieldValue<string> | null;
 }
 
 export function mapDetailItemNode(node: DetailItemNode): FinancialDetailItem {
@@ -127,5 +138,15 @@ export function mapDetailItemNode(node: DetailItemNode): FinancialDetailItem {
 		detail1: node.Detail_1__c?.value ? decodeHtmlEntities(node.Detail_1__c.value) : null,
 		detail2: node.Detail_2__c?.value ? decodeHtmlEntities(node.Detail_2__c.value) : null,
 		detail3: node.Detail_3__c?.value ? decodeHtmlEntities(node.Detail_3__c.value) : null,
+		unitIdentifier: node.Unit_Identifier__c?.value ? decodeHtmlEntities(node.Unit_Identifier__c.value) : null,
+		lettableArea: node.Lettable_Area__c?.value ?? null,
+		areaUnit: (node.Area_Unit__c?.value as FinancialDetailItem["areaUnit"]) ?? null,
+		occupancyStatus: (node.Occupancy_Status__c?.value as FinancialDetailItem["occupancyStatus"]) ?? null,
+		leaseStart: node.Lease_Start__c?.value ?? null,
+		leaseEnd: node.Lease_End__c?.value ?? null,
+		marketRent: node.Market_Rent__c?.value ?? null,
+		rentFrequency: (node.Rent_Frequency__c?.value as FinancialDetailItem["rentFrequency"]) ?? null,
+		freeRentStart: node.Free_Rent_Start__c?.value ?? null,
+		freeRentEnd: node.Free_Rent_End__c?.value ?? null,
 	};
 }

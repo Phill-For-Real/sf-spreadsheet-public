@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lease_Start__c</fullName>
+    <label>Lease Start</label>
+    <type>Date</type>
+    <required>false</required>
+    <description>NF-102 (A10, FS-10/FS-22). Lease commencement date -- used to detect a partial-period lease (one that starts mid-period) for proration, per cre-noi-contract.md section 2. Null for HNW_Holding/SponsorCashFlow rows, and for a Vacant unit with no active lease.</description>
+</CustomField>
