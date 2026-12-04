@@ -10,6 +10,8 @@ force-app/main/default/uiBundles/sfspreadsheet/
 
 All application code, tests, and the dev server live inside that directory. See [FEATURES_AND_OBJECTS.md](FEATURES_AND_OBJECTS.md) for the full Financial Spreading reference (statement types, objects, formula engine) and [MARKETING.md](MARKETING.md) for a product-facing tour of every tool.
 
+Released under the [MIT License](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks and [SECURITY.md](SECURITY.md) for private vulnerability reporting and credential handling. Third-party dependencies retain their own licenses.
+
 ## What's here
 
 | Area | Status |
@@ -79,11 +81,16 @@ sf org login web --alias my-org
 cd force-app/main/default/uiBundles/sfspreadsheet
 npm install
 npm run build
-sf project deploy start --source-dir ../../../../force-app --target-org my-org
+cd ../../../../..
+sf project deploy start --source-dir force-app --target-org my-org
 sf org assign permset --name Spreadsheet_Workbench_Access --target-org my-org
 ```
 
+Back in the UI Bundle directory, run `npm run graphql:schema` and `npm run graphql:codegen` after deploying metadata and assigning permissions. The exported `schema.graphql` is specific to your org and is ignored by Git. Checked-in operation types allow mock mode, builds, and tests to run without an org or a schema export.
+
 Then run `npm run dev` (without `?mock=1`) for anything that goes through GraphQL/UI API, or deploy the built UI Bundle into the org (see "Deploying" below) to exercise the Apex-REST-backed tools, since the local dev proxy can't reach them (see above).
+
+Use Node.js 22 or later. Sample datasets are demonstration fixtures; load them only into a development org. The import scripts create records in the currently selected Salesforce org.
 
 ### Field metadata and permissions
 
@@ -95,7 +102,7 @@ Field editability (`updateable`, `calculated`, `required`, `length`, picklist va
 cd force-app/main/default/uiBundles/sfspreadsheet
 npm run build   # tsc -b && vite build — must pass with zero TypeScript errors
 npm run lint    # ESLint
-npm run test    # Vitest unit + component tests (598 tests)
+npm run test -- --run  # Vitest unit + component tests, then exit
 ```
 
 ## Deploying

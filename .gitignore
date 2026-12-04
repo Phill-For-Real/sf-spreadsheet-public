@@ -22,7 +22,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Dependency directories
-node_modules/
+node_modules
 
 # ApexPMD cache
 .pmdCache
@@ -39,8 +39,33 @@ ehthumbs.db
 [Dd]esktop.ini
 $RECYCLE.BIN/
 
-# Local environment variables
+# Local environment variables and credentials
 .env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+auth*.json
+
+# Local worktrees and agent configuration
+.worktrees/
+.claude/
+.cursor/
+.codex/
+.agents/
+
+# Org-specific schema, generated bundles and test reports
+/schema.graphql
+**/uiBundles/*/dist/
+**/uiBundles/*/build/
+*.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+use cases/19-duplicate-record-resolution-workbench/duplicate-record-sets.json
 
 # Python Salesforce Functions
 **/__pycache__/
